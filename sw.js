@@ -1,5 +1,5 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
-const SURUM = 'bm-v1';
+const SURUM = 'bm-v2';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
