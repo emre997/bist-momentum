@@ -1,0 +1,17 @@
+{
+  "name": "BIST Momentum",
+  "short_name": "BIST M",
+  "description": "BIST momentum sistemi: günlük kararlar, ay sonu listesi, altın ve PPF",
+  "lang": "tr",
+  "start_url": "./#bugun",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070809",
+  "theme_color": "#070809",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
