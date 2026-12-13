@@ -155,15 +155,18 @@ function ayPlani(p, V) {
   const listeKod = ok ? L.top.map((x) => x.code) : [];
   const elde = V.hisseler.map((h) => h.code);
   const kalan = elde.filter((c) => listeKod.includes(c));
-  ap = {
-    date: K, ok,
-    tutar: V.toplam * 0.10,
-    slot: ok ? HISSE_SAYISI - kalan.length : 0,
-    haric: [...new Set([...(ap ? ap.haric : []), ...elde])],
-    cands: ok ? L.top.concat(L.reserve).map((x) => ({ code: x.code, rank: x.rank, price: x.price })) : [],
-    sat: elde.filter((c) => !listeKod.includes(c)),
-    skips: ap ? ap.skips : [], trDone: ap ? ap.trDone : false
-  };
+  const kom = ayar.kom();
+  const skips = ap ? ap.skips : [], trDone = ap ? ap.trDone : false;
+  const haric = [...new Set([...(ap ? ap.haric : []), ...elde])];
+  const cands = ok ? L.top.concat(L.reserve).map((x) => ({ code: x.code, rank: x.rank, price: x.price })) : [];
+  const slot = ok ? HISSE_SAYISI - kalan.length : 0;
+  // her alım toplamın %10'u; boştaki para (satışlar dahil) yetmezse eşit bölünür, eldekiler satılıp dengelenmez
+  const nb = Math.min(slot, cands.filter((c) => !haric.includes(c.code) && !skips.includes(c.code)).length);
+  const satilacak = V.hisseler.filter((h) => !listeKod.includes(h.code) || (h.s && h.s.x));
+  const bos = V.bos + satilacak.reduce((t, h) => t + h.deger * (1 - kom), 0);
+  const hedef = V.toplam * 0.10;
+  const tutar = nb > 0 ? Math.min(hedef, bos / (nb * (1 + kom))) : hedef;
+  ap = { date: K, ok, tutar, hedefTutar: hedef, slot, haric, cands, sat: elde.filter((c) => !listeKod.includes(c)), skips, trDone };
   p.ayPlan = ap; pfYaz(p);
   return ap;
 }
@@ -322,6 +325,7 @@ function ekranBugun() {
     <div class="card stat"><div class="lbl">ALTIN TRENDİ</div><div class="v ${D.gold.today.up ? 'gold-t' : 'dn'}">${D.gold.today.up ? '✓ Yukarı' : '✕ Aşağı'}</div><div class="d">Gram altın ortalamanın ${yuzde1(D.gold.today.diffPct)} ${D.gold.today.diffPct >= 0 ? 'üstünde' : 'altında'}</div></div></div>`;
 
   h += dagilimKarti(kalan.length ? P.hedef : { hisse: V.hisse, altin: V.altin, ppf: V.ppf, toplam: V.toplam, n: V.hisseler.length }, kalan.length ? 'İŞLEMLERDEN SONRA HEDEF DAĞILIM' : 'ŞU ANKİ DAĞILIM');
+  if (P.alis.length && P.ap.tutar < P.ap.hedefTutar * 0.98) h += `<div class="note">Boştaki para her alıma %10 (${tl(P.ap.hedefTutar)}) vermeye yetmiyor: kalan para alımlara eşit bölündü, her biri ≈ ${tl(P.ap.tutar)}. Eldeki hisseler satılıp dengelenmez.</div>`;
   if (P.bosSlot > 0 && P.ap && P.ap.ok && kalan.length) h += `<div class="note">Şartları geçen hisse sayısı ${HISSE_SAYISI}'dan az: ${P.bosSlot} hissenin payı boşta (${payYazi(P.pay)}) kalır.</div>`;
   if (gecerliAltinPayi() === null) h += `<div class="banner red">${ICON.warn}<span>İki koşul kuralı seçili ama ZP8'in 1 yıllık getirisi girilmemiş. Altın sekmesinden gir.</span></div>`;
   if (D.isMonthEnd) h += `<div class="banner red">${ICON.cal}<span>Ayın son işlem günü: yeni ayın kararları hazır.</span></div>`;
