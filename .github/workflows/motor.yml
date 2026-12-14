@@ -25,9 +25,9 @@ jobs:
       FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
       BILDIRIM_EPOSTA: ${{ secrets.BILDIRIM_EPOSTA }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -36,13 +36,13 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Motoru çalıştır
-        run: python motor.py
+        run: python -u motor.py
 
       - name: Sonucu kaydet
         run: |
           git config user.name "bist-motor"
           git config user.email "bist-motor@users.noreply.github.com"
-          git add data.json
+          git add data.json semboller.json
           if git diff --cached --quiet; then
             echo "Değişiklik yok"
           else
