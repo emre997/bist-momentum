@@ -101,16 +101,35 @@ def ayarlari_oku():
 
 # ---------------------------------------------------------------- Yahoo
 def bist_listesi():
+    """Yahoo'daki Borsa İstanbul hisseleri. Yahoo listeyi vermezse depodaki semboller.json kullanılır."""
     q = EquityQuery("eq", ["exchange", "IST"])
-    semboller, off = set(), 0
-    for _ in range(10):
-        r = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
-        qs = r.get("quotes", [])
-        semboller |= {x["symbol"] for x in qs if x.get("quoteType", "EQUITY") == "EQUITY"}
-        if len(qs) < 250:
-            break
-        off += 250
-    return sorted(semboller)
+    semboller = set()
+    for deneme in range(3):
+        try:
+            off = 0
+            for _ in range(10):
+                r = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
+                qs = r.get("quotes", [])
+                semboller |= {x["symbol"] for x in qs if x.get("quoteType", "EQUITY") == "EQUITY"}
+                if len(qs) < 250:
+                    break
+                off += 250
+            if len(semboller) >= 300:
+                break
+        except Exception as e:
+            print(f"Hisse listesi alınamadı (deneme {deneme + 1}):", type(e).__name__, e)
+            time.sleep(15)
+    if len(semboller) >= 300:
+        with open("semboller.json", "w", encoding="utf-8") as f:
+            json.dump(sorted(semboller), f)
+        return sorted(semboller)
+    try:
+        with open("semboller.json", encoding="utf-8") as f:
+            yedek = json.load(f)
+        print("Yahoo listesi yerine kayıtlı liste kullanılıyor:", len(yedek), "hisse")
+        return yedek
+    except FileNotFoundError:
+        raise RuntimeError("Hisse listesi alınamadı ve kayıtlı liste (semboller.json) yok")
 
 
 def indir(semboller, period="2y"):
@@ -162,6 +181,8 @@ def bolunme_olaylari(ham_c, gun_sayisi=60):
 
 
 def tek_seri(ticker, period="2y", zorunlu=True):
+    simdi = datetime.now(TR)
+    kes = pd.Timestamp(simdi.date()) if simdi.hour * 60 + simdi.minute < 18 * 60 + 10 else None
     for _ in range(3):
         try:
             d = yf.download(ticker, period=period, auto_adjust=True, progress=False)
@@ -169,6 +190,10 @@ def tek_seri(ticker, period="2y", zorunlu=True):
             if isinstance(s, pd.DataFrame):
                 s = s.iloc[:, 0]
             s = s.dropna()
+            if getattr(s.index, "tz", None) is not None:
+                s.index = s.index.tz_localize(None)
+            if kes is not None:
+                s = s[s.index < kes]
             if len(s):
                 return s
         except Exception as e:
@@ -358,6 +383,10 @@ def main():
     semboller = bist_listesi()
     print(len(semboller), "hisse bulundu")
     ham_c, v = indir(semboller)
+    # Seans içinde elle çalıştırılırsa bugünün yarım mumu kullanılmaz
+    if simdi.hour * 60 + simdi.minute < 18 * 60 + 10:
+        bugun_ts = pd.Timestamp(simdi.date())
+        ham_c, v = ham_c[ham_c.index < bugun_ts], v[v.index < bugun_ts]
     if ham_c.shape[1] < 300:
         raise RuntimeError(f"Çok az hisse indirildi ({ham_c.shape[1]}), veri kaynağında sorun olabilir")
     kaynaklar["yahoo"] = {"ok": True, "n": int(ham_c.shape[1])}
@@ -590,5 +619,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        print("HATA:", e)
+        import traceback
+        traceback.print_exc()
+        print("HATA:", type(e).__name__, e, flush=True)
         sys.exit(1)
