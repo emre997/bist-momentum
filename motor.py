@@ -87,6 +87,19 @@ def r2(x, n=2):
     return round(x, n)
 
 
+def json_cevir(x):
+    """numpy sayı ve doğru/yanlış değerlerini JSON'a yazılabilir hale getirir."""
+    if isinstance(x, np.bool_):
+        return bool(x)
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, np.floating):
+        return None if (np.isnan(x) or np.isinf(x)) else float(x)
+    if isinstance(x, (pd.Timestamp, date)):
+        return x.isoformat()[:10]
+    raise TypeError(f"{type(x).__name__} JSON'a yazılamıyor")
+
+
 def ayarlari_oku():
     ayar = dict(VARSAYILAN_AYAR)
     try:
@@ -609,7 +622,7 @@ def main():
                    "runs": (eski + [calisma])[-15:]},
     }
     with open(CIKTI, "w", encoding="utf-8") as f:
-        json.dump(veri, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(veri, f, ensure_ascii=False, separators=(",", ":"), default=json_cevir)
     print("Yazıldı:", CIKTI, "| veri", veri_tarihi, "| karar", karar["date"], tur, "| piyasa", piyasa["ok"],
           "| PPF eşiği", karar["ppfThr"], "| altın seçimi", altin_karar["pick"], "| uygun", karar["eligible"],
           "| süre", calisma["sec"], "sn")
