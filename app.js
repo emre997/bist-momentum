@@ -80,7 +80,7 @@ const ayar = {
   ppfAd: () => store.get('ppfAd', (D && D.config && D.config.ppfCode) || 'ZP8'),
   altinAd: () => store.get('altinAd', (D && D.config && D.config.goldCodes && D.config.goldCodes[0]) || 'ZGOLD'),
   stopaj: () => ((D && D.config && D.config.stopajPct) ?? 17.5) / 100,
-  ucret: () => ((D && D.config && D.config.ppfFeePct) ?? 1) / 100,
+  ucret: () => (((D && D.config && D.config.ppfFeePct) ?? 1) + ((D && D.config && D.config.ppfSpreadPct) ?? 7)) / 100,
   tavsiye: () => store.get('tavsiye', true)
 };
 const ppfEt = () => `PPF (${esc(ayar.ppfAd())})`;
@@ -615,7 +615,7 @@ function ekranAltin() {
       <div>${ppfEt()} 12 ay (net)<div style="font-size:19px;font-weight:800;color:#fff;margin-top:2px">${P.ret12 !== null ? pct(P.ret12 * 100) : '–'}</div></div></div></div>`;
   h += `<div class="card"><div class="lbl" style="margin-bottom:8px">KURAL</div><div class="note" style="color:var(--sub)">Ayın son işlem günü gram altının son 12 aylık getirisi PPF'nin son 12 aylık net getirisinden yüksekse boştaki paranın tamamı altın fonunda, değilse PPF'de durur. Karar ay boyunca değişmez.</div></div>`;
   if (V.toplam > 0) h += `<div class="card tight"><div class="row"><span><span style="color:var(--plat)">■</span> ${ppfEt()}</span><b>${tl(V.ppf)}</b></div><div class="row"><span><span style="color:var(--gold)">■</span> ${AltinEt()}</span><b>${tl(V.altin)}</b></div></div>`;
-  const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? `Otomatik değer: EVDS mevduat faizinden hesaplandı. Fon sayfasındaki gerçek 1 yıllık getiriyi girersen bu ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
+  const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı. Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
   h += `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     ${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="small sub">${kay} Bu değer hem altın kararında hem de hisse şartında (12-1 ay getirisi PPF'yi geçmeli) kullanılır.</div></div>`;

@@ -1,7 +1,11 @@
 {
   "ppfCode": "ZP8",
-  "goldCodes": ["ZGOLD", "GLDTR"],
+  "goldCodes": [
+    "ZGOLD",
+    "GLDTR"
+  ],
   "ppfFeePct": 1.0,
+  "ppfSpreadPct": 7.0,
   "stopajPct": 17.5,
   "costPct": 0.2,
   "shadowStart": "2026-12-31"

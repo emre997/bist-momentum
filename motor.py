@@ -39,7 +39,7 @@ TAVAN_EN_FAZLA = 1
 BOLUNME_ESIK = 0.11        # ±%10 fiyat limiti varken bundan büyük günlük fark bedelsiz/bölünme demektir
 CIKTI = "data.json"
 TR = timezone(timedelta(hours=3))
-VARSAYILAN_AYAR = {"ppfCode": "ZP8", "goldCodes": ["ZGOLD", "GLDTR"], "ppfFeePct": 1.0, "stopajPct": 17.5,
+VARSAYILAN_AYAR = {"ppfCode": "ZP8", "goldCodes": ["ZGOLD", "GLDTR"], "ppfFeePct": 1.0, "ppfSpreadPct": 7.0, "stopajPct": 17.5,
                    "costPct": 0.2, "shadowStart": "2026-12-31"}
 
 # Borsa İstanbul'un tam gün kapalı olduğu günler (hafta içi). 2027 bayramları resmi takvim çıkınca kontrol edilmeli.
@@ -256,7 +256,10 @@ def ppf_gunluk_net(gun, ayar):
         return None, None, "EVDS mevduat serisi eksik"
     gunler = pd.date_range(oran.index[0], gun, freq="D")
     brut = oran.reindex(gunler).ffill() / 100
-    ucret, stopaj = ayar["ppfFeePct"] / 100, ayar["stopajPct"] / 100
+    # ppfSpreadPct: mevduat faizi ile fonun gerçek getirisi arasındaki fark. ZP8'in Aralık 2026'daki
+    # 1 yıllık getirisine (%45, stopaj öncesi) göre ayarlandı; tahmin gerçeğin biraz altında kalacak şekilde.
+    ucret = (ayar["ppfFeePct"] + ayar.get("ppfSpreadPct", 0.0)) / 100
+    stopaj = ayar["stopajPct"] / 100
     net = ((1 + (brut - ucret) / 12) ** 12) ** (1 / 365) - 1
     return net * (1 - stopaj), float(oran.iloc[-1]), None
 
@@ -601,7 +604,7 @@ def main():
         "isMonthEnd": bool(ay_sonu),
         "nextMonthEnd": sonraki_ay_sonu.isoformat(),
         "warnings": uyarilar,
-        "config": {k: ayar[k] for k in ("ppfCode", "goldCodes", "ppfFeePct", "stopajPct", "costPct", "shadowStart")},
+        "config": {k: ayar[k] for k in ("ppfCode", "goldCodes", "ppfFeePct", "ppfSpreadPct", "stopajPct", "costPct", "shadowStart")},
         "market": piyasa,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2),
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
