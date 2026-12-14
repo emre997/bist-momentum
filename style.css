@@ -115,3 +115,11 @@ input.in:focus{outline:2px solid var(--red);outline-offset:1px}
 .sheet h3{margin:0;font-family:var(--cond);font-size:26px;font-weight:800;letter-spacing:.5px}
 .sheet .msg{min-height:16px;font-weight:700}
 .btn.xs{white-space:nowrap}
+
+/* v3 */
+button.fresh{font-family:inherit;cursor:pointer}
+.tag{background:rgba(245,184,74,.14);color:#F5B84A}
+.tag.elde,.tag.yeni{}
+details summary{list-style:none}
+details summary::-webkit-details-marker{display:none}
+.head .btn{white-space:nowrap}

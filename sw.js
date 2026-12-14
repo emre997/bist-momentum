@@ -1,6 +1,7 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
-const SURUM = 'bm-v2';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// Bildirimler: GitHub'daki bildirim.py Firebase üzerinden veri mesajı yollar, burada gösterilir.
+const SURUM = 'bm-v3';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
@@ -15,7 +16,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.endsWith('data.json')) return; // veri: uygulama kendisi yönetir
-  // Uygulama dosyaları: önce internet, olmazsa saklanan kopya
   e.respondWith(
     fetch(e.request).then((r) => {
       const kopya = r.clone();
@@ -23,4 +23,24 @@ self.addEventListener('fetch', (e) => {
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+
+self.addEventListener('push', (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (er) { p = { body: e.data ? e.data.text() : '' }; }
+  const d = Object.assign({}, p.data || {}, p.notification || {}, p.title ? p : {});
+  const baslik = d.title || 'BIST Momentum';
+  e.waitUntil(self.registration.showNotification(baslik, {
+    body: d.body || '', tag: d.tag || 'bm', renotify: true,
+    icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './#bugun' }
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const hedef = new URL((e.notification.data && e.notification.data.url) || './#bugun', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
+    for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.navigate(hedef); return w.focus(); }
+    return self.clients.openWindow(hedef);
+  }));
 });
