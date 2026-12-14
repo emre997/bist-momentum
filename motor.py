@@ -622,4 +622,12 @@ if __name__ == "__main__":
         import traceback
         traceback.print_exc()
         print("HATA:", type(e).__name__, e, flush=True)
+        try:  # hata kaydı depoya yazılır; GitHub kayıt ekranı açılmasa da görülebilsin
+            with open("motor_hata.txt", "w", encoding="utf-8") as f:
+                f.write(datetime.now(TR).isoformat(timespec="minutes") + "\n" + traceback.format_exc())
+        except Exception:
+            pass
         sys.exit(1)
+    else:
+        if os.path.exists("motor_hata.txt"):
+            os.remove("motor_hata.txt")
