@@ -2,6 +2,7 @@ name: Motor
 
 on:
   schedule:
+    # Saatler UTC: 15:45 = 18:45, 16:30 = 19:30, 18:00 = 21:00 (Türkiye saati), hafta içi
     - cron: "45 15 * * 1-5"
     - cron: "30 16 * * 1-5"
     - cron: "0 18 * * 1-5"
@@ -18,15 +19,25 @@ jobs:
   calistir:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Anahtarlar sadece GitHub'ın gizli değişkenlerinde durur, kodda ya da depoda yazmaz.
+      EVDS_KEY: ${{ secrets.EVDS_KEY }}
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      BILDIRIM_EPOSTA: ${{ secrets.BILDIRIM_EPOSTA }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+
       - name: Paketleri kur
         run: pip install -r requirements.txt
+
       - name: Motoru çalıştır
         run: python motor.py
+
       - name: Sonucu kaydet
         run: |
           git config user.name "bist-motor"
@@ -36,5 +47,12 @@ jobs:
             echo "Değişiklik yok"
           else
             git commit -m "Veri güncellendi $(TZ=Europe/Istanbul date '+%Y-%m-%d %H:%M')"
+            git pull --rebase --quiet || true
             git push
           fi
+
+      - name: Telefona bildirim gönder
+        if: ${{ env.FIREBASE_SA != '' }}
+        run: |
+          pip install --quiet firebase-admin
+          python bildirim.py
