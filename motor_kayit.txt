@@ -1,8 +1,4 @@
-Başladı: 2026-12-15T11:28:06.128759+03:00
+Başladı: 2026-12-15T11:30:39.972342+03:00
 626 hisse bulundu
 Resmi bültenle tamamlandı: ['2026-12-14'] | düzeltilen kapanış: 0
-TANI TP.BISTTLREF.ORAN n 276 son 2026-12-14 38.99 | 12ay basit-gunluk birikim % 46.85 | 30gun % 3.155
-TANI TP.APIFON4 n 276 son 2026-12-14 39.0 | 12ay basit-gunluk birikim % 46.98 | 30gun % 3.146
-TANI TP.AOFOBAP n 274 son 2026-12-14 38.99 | 12ay basit-gunluk birikim % 46.85 | 30gun % 3.155
-TANI TP.TRYTAS.MT01 n 56 son 2026-12-04 43.46 | 12ay basit-gunluk birikim % 58.31 | 30gun % 3.597
-Yazıldı: data.json | veri 2026-12-14 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 33.5 | boştaki para PPF (fark -34.1) | evren 165 | uygun 1 | tedbirli 138 | pazar thm 2026-12-15 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 87 sn
+Yazıldı: data.json | veri 2026-12-14 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 34.2 | boştaki para PPF (fark -35.1) | evren 165 | uygun 1 | tedbirli 138 | pazar thm 2026-12-15 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 88 sn
