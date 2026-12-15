@@ -1,10 +1,10 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
 // Bildirimler: GitHub'daki bildirim.py Firebase üzerinden veri mesajı yollar, burada gösterilir.
-const SURUM = 'bm-v5.0';
+const SURUM = 'bm-v5.1';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.endsWith('data.json')) return; // veri: uygulama kendisi yönetir
   e.respondWith(
-    fetch(e.request).then((r) => {
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
       const kopya = r.clone();
       caches.open(SURUM).then((c) => c.put(e.request, kopya));
       return r;

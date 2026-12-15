@@ -1310,7 +1310,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 (async function basla() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    const vardi = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (vardi && !window.__yenilendi) { window.__yenilendi = true; location.reload(); } });
+  }
   await veriYukle(); ciz();
   if (window.BMCloud) window.BMCloud.baslat().then(() => ciz()).catch(() => {});
   document.addEventListener('visibilitychange', async () => {
