@@ -1021,6 +1021,9 @@ def main():
     xu_son, xu_ort = float(xu.asof(gun)), float(XU_SMA.asof(gun))
     piyasa = {"xu100": r2(xu_son, 0), "sma200": r2(xu_ort, 0), "diffPct": r2((xu_son / xu_ort - 1) * 100, 1),
               "ok": bool(xu_son > xu_ort)}
+    _xh, _xs = xu[xu.index <= gun].resample("W").last().tail(53), XU_SMA[XU_SMA.index <= gun].resample("W").last().tail(53)
+    piyasa["chart"] = {"xu": [r2(x, 0) for x in _xh.values], "sma": [r2(x, 0) if pd.notna(x) else None for x in _xs.reindex(_xh.index).values],
+                       "from": _xh.index[0].date().isoformat(), "to": min(_xh.index[-1].date(), gun.date()).isoformat()}
 
     # ---- altın (gram = ons x USD/TRY / 31,1035)
     gunler = ons.index.union(usdtry.index)

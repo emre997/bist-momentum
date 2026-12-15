@@ -131,3 +131,16 @@ details summary::-webkit-details-marker{display:none}
 select.in{appearance:none;-webkit-appearance:none;padding:0 10px;font-size:14px}
 .grid3 .in{padding:0 10px;font-size:14px}
 details summary.lbl{display:block;padding:2px 0}
+
+/* v4.3: sade ana ekran */
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.10);background:var(--surf2);color:var(--sub);cursor:pointer;padding:0}
+.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cmp{display:grid;grid-template-columns:96px 1fr;align-items:center;column-gap:10px;margin:6px 0 8px}
+.cmp .stack{margin:6px 0}
+.gauge{position:relative;height:8px;border-radius:4px;margin:12px 0 6px;background:linear-gradient(90deg,rgba(255,106,85,.30) 0 50%,rgba(34,208,122,.30) 50% 100%)}
+.gauge .mid{position:absolute;left:50%;top:-4px;width:2px;height:16px;margin-left:-1px;background:var(--sub)}
+.gauge b{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:7px;border:2px solid var(--bg)}
+.gauge b.no{background:var(--dn)} .gauge b.ok{background:var(--up)}
+.mini{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:6px;font-size:11px;color:var(--sub);margin-top:6px}
+.mini i{display:block;height:6px;border-radius:3px}
+.mini b{font-size:11px;color:var(--txt)}

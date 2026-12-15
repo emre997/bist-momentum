@@ -1,7 +1,7 @@
 {
-  "name": "BIST Momentum",
-  "short_name": "BIST M",
-  "description": "BIST momentum sistemi: günlük kararlar, ay sonu listesi, altın ve PPF",
+  "name": "İvme",
+  "short_name": "İvme",
+  "description": "İvme: BIST momentum sistemi: günlük kararlar, ay sonu listesi, altın ve PPF",
   "lang": "tr",
   "start_url": "./#bugun",
   "scope": "./",
