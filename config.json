@@ -8,5 +8,16 @@
   "ppfSpreadPct": 7.0,
   "stopajPct": 17.5,
   "costPct": 0.2,
-  "shadowStart": "2026-12-31"
+  "shadowStart": "2026-12-31",
+  "universeTurnover": 200,
+  "universeMcap": 300,
+  "segments": ["Z", "N"],
+  "tedbirMinLevel": 2,
+  "capPct": 15.0,
+  "trimToPct": 10.0,
+  "sellLimitPct": 0.5,
+  "goldFeePct": 0.35,
+  "goldStopajPct": 17.5,
+  "idleMarginPts": 5.0,
+  "idleStart": {"date": "2026-09-30", "pick": "PPF"}
 }

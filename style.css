@@ -123,3 +123,11 @@ button.fresh{font-family:inherit;cursor:pointer}
 details summary{list-style:none}
 details summary::-webkit-details-marker{display:none}
 .head .btn{white-space:nowrap}
+
+/* v4 */
+.chip.azalt{background:#F5B84A;color:#1A1405}
+.tag.red{background:rgba(225,6,0,.18);color:#FF8A7D}
+.card.calm{border-color:rgba(158,167,179,.35);background:linear-gradient(160deg,rgba(158,167,179,.08),rgba(158,167,179,.02)),var(--surf)}
+select.in{appearance:none;-webkit-appearance:none;padding:0 10px;font-size:14px}
+.grid3 .in{padding:0 10px;font-size:14px}
+details summary.lbl{display:block;padding:2px 0}

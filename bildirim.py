@@ -1,4 +1,4 @@
-"""Telefon bildirimleri (isteğe bağlı).
+"""Telefon bildirimleri (isteğe bağlı), sürüm 4.
 
 Motor çalıştıktan sonra GitHub Actions tarafından çalıştırılır. Firebase'deki portföyünü okur,
 data.json'daki kararlara göre kısa bir mesaj hazırlar ve telefonuna gönderir.
@@ -11,14 +11,15 @@ Bu dosya emir göndermez, sadece bilgi verir.
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
-from motor import is_gunu, sonraki_is_gunu
+from motor import is_gunu, limit_fiyat, sonraki_is_gunu
 
 TR = timezone(timedelta(hours=3))
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 HISSE_SAYISI = 10
+TEDBIR_KISA = {1: "kredili yasağı", 2: "brüt takas", 3: "emir paketi", 4: "tek fiyat", 5: "internet yasağı"}
 
 
 def kisa_tarih(s):
@@ -34,19 +35,26 @@ def tl(x):
     return f"{x:,.0f}".replace(",", ".") + " TL"
 
 
-def portfoy(u):
+def fiyat(x):
+    return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def yerel(u, k, varsayilan=None):
+    """Uygulamanın telefonda sakladığı (buluta da yedeklenen) değerler JSON metni olarak durur."""
     try:
-        return json.loads((u.get("veri") or {}).get("pf") or "null") or {}
+        v = json.loads((u.get("veri") or {}).get(k) or "null")
+        return varsayilan if v is None else v
     except Exception:
-        return {}
+        return varsayilan
+
+
+def portfoy(u):
+    return yerel(u, "pf", {}) or {}
 
 
 def ppf_esik(D, u):
     """Uygulamadaki gibi: önce kullanıcının o ay için girdiği PPF getirisi, sonra motorun EVDS değeri."""
-    try:
-        el = json.loads((u.get("veri") or {}).get("ppfElle") or "null")
-    except Exception:
-        el = None
+    el = yerel(u, "ppfElle")
     ay = D["decision"]["monthEnd"][:7]
     if el and el.get("ay") == ay and el.get("v") is not None:
         net = el["v"] / 100 * (1 - D["config"]["stopajPct"] / 100)
@@ -54,6 +62,48 @@ def ppf_esik(D, u):
     if D["decision"].get("ppfThr") is not None:
         return D["decision"]["ppfThr"], D["gold"]["decision"].get("ppf12")
     return None, None
+
+
+def tedbir_seviye(D, u, kod):
+    lv = (D.get("tedbir") or {}).get(kod, {}).get("lv", 0)
+    ex = D.get("execDate") or D["dataDate"]
+    for x in yerel(u, "tedbirElle", []) or []:
+        if x.get("code") == kod and (not x.get("son") or x["son"] >= ex):
+            lv = max(lv, int(x.get("lv", 0)))
+    return lv
+
+
+def bosta(D, u, pf, ppf12):
+    """Boştaki para: altın fonunun net getirisi PPF'yi 5 puan geçerse altına, 5 puan geride kalırsa PPF'ye."""
+    C = D.get("config", {})
+    g = D["gold"]["decision"].get("ret12m")
+    if g is None or ppf12 is None:
+        return None, None
+    stopaj = yerel(u, "altinStopaj", C.get("goldStopajPct", 17.5))
+    x = g - C.get("goldFeePct", 0.35)
+    net = x * (1 - float(stopaj) / 100) if x > 0 else x
+    ay = D["decision"]["monthEnd"][:7]
+    kayit = pf.get("bosta") or {}
+    once = sorted(k for k in kayit if k < ay)
+    onceki = kayit[once[-1]] if once else (D["gold"]["decision"].get("prev") or (C.get("idleStart") or {}).get("pick", "PPF"))
+    fark, pay = net - ppf12, C.get("idleMarginPts", 5)
+    secim = onceki
+    if onceki == "PPF" and fark > pay:
+        secim = "ALTIN"
+    elif onceki == "ALTIN" and fark < -pay:
+        secim = "PPF"
+    return onceki, secim
+
+
+def portfoy_degeri(D, u, pf, elde):
+    S = D["stocks"]
+    hisse = {h["code"]: h.get("lot", 0) * S.get(h["code"], {}).get("p", h.get("cost", 0)) for h in elde}
+    nakit = pf.get("cash", {})
+    ppf = (nakit.get("ppf") or {}).get("tl", 0) or 0
+    gold = nakit.get("gold") or {}
+    fon = (D["gold"].get("funds") or {}).get(yerel(u, "altinAd") or (D["config"].get("goldCodes") or ["ZGOLD"])[0], {})
+    altin = (gold.get("units") or 0) * (fon.get("p") or 0) + (gold.get("tl") or 0)
+    return hisse, sum(hisse.values()) + ppf + altin
 
 
 def mesaj_olustur(D, u, simdi):
@@ -65,12 +115,14 @@ def mesaj_olustur(D, u, simdi):
                     "body": "Motor bugünün borsa verisini alamadı. Uygulamada Sistem durumu'na bak; veri gelene kadar işlem yapma."}
         return None
 
+    C = D.get("config", {})
     pf = portfoy(u)
     elde = [h for h in pf.get("holdings", []) if h.get("lot", 0) > 0 or h.get("eksik")]
     kodlar = [h["code"] for h in elde]
     S = D["stocks"]
     K = D["decision"]
-    satis, alis, notlar = [], [], []
+    satis, azalt, alis, notlar = [], [], [], []
+    esik_lv = C.get("tedbirMinLevel", 2)
 
     for h in elde:
         s = S.get(h["code"])
@@ -83,57 +135,78 @@ def mesaj_olustur(D, u, simdi):
             if esik is None:
                 notlar.append("Alım listesi için PPF getirisini gir")
             else:
-                aday = [x["code"] for x in K["ranked"] if x["mom"] > esik]
+                aday = [x["code"] for x in K["ranked"] if x["mom"] > esik
+                        and not (tedbir_seviye(D, u, x["code"]) >= esik_lv and x["code"] not in kodlar)]
                 liste = aday[:HISSE_SAYISI]
                 if K["kind"] == "aysonu":
                     satis = sorted(set(satis) | {k for k in kodlar if k not in liste})
+                    deger, toplam = portfoy_degeri(D, u, pf, elde)
+                    tavan = C.get("capPct", 15) / 100
+                    for k in kodlar:
+                        if k in liste and k not in satis and toplam > 0 and deger.get(k, 0) / toplam > tavan:
+                            azalt.append(k)
                 kalan = [k for k in kodlar if k not in satis]
                 bos = max(0, HISSE_SAYISI - len(kalan))
                 alis = [k for k in aday if k not in kodlar][:bos]
         elif K["kind"] == "aysonu":
             satis = sorted(set(kodlar))
         if K["kind"] == "aysonu":
-            gd = D["gold"]["decision"]
-            if ppf12 is not None and gd.get("ret12m") is not None:
-                secim = "altın fonu" if gd["ret12m"] > ppf12 else "PPF"
-                notlar.append(f"Boştaki para: {secim}")
+            onceki, secim = bosta(D, u, pf, ppf12)
+            if secim:
+                if secim == onceki:
+                    notlar.append("Boştaki para: " + ("altında kal" if secim == "ALTIN" else "PPF'de kal"))
+                else:
+                    notlar.append("Boştaki para: " + ("PPF'den altın fonuna geç" if secim == "ALTIN" else "altın fonundan PPF'ye geç"))
 
     olay = [e["code"] for e in D.get("events", {}).get("splits", []) if e["date"] == veri_gunu and e["code"] in kodlar]
     if olay:
         notlar.append(", ".join(olay) + ": bedelsiz/bölünme, lot sayını gir")
     riskli = [k for k in alis if S.get(k, {}).get("tr")]
     if riskli:
-        notlar.append(", ".join(riskli) + " tedbir riski, kontrol et")
+        notlar.append(", ".join(riskli) + " son 10 günde çok yükseldi, kontrol et")
+    tedbirli = [f"{k} {TEDBIR_KISA.get(tedbir_seviye(D, u, k), 'tedbir')}" for k in kodlar if tedbir_seviye(D, u, k) >= esik_lv]
+    if tedbirli:
+        notlar.append("Tedbir: " + ", ".join(tedbirli))
 
-    from datetime import date as _d
-    x = sonraki_is_gunu(_d.fromisoformat(veri_gunu))
+    x = sonraki_is_gunu(date.fromisoformat(veri_gunu))
     gun_adi = "yarın" if (x - bugun).days == 1 else GUNLER[x.weekday()]
-    if satis or alis:
+    pay = C.get("sellLimitPct", 0.5)
+
+    def sat_yazi(k):
+        p = S.get(k, {}).get("p")
+        if tedbir_seviye(D, u, k) >= 4:
+            return f"{k} (kapanış seansı)"
+        return f"{k} (limit {fiyat(limit_fiyat(p, pay))})" if p else k
+
+    if satis or alis or azalt:
         if K.get("isToday") and K["kind"] == "erken":
             baslik = "Erken giriş kararı"
         elif K.get("isToday"):
             baslik = "Ay sonu kararı"
         else:
-            baslik = f"{len(satis) + len(alis)} işlem var"
+            baslik = f"{len(satis) + len(alis) + len(azalt)} işlem var"
         parca = []
         if satis:
-            parca.append("SAT " + ", ".join(satis))
+            parca.append("SAT " + ", ".join(sat_yazi(k) for k in satis))
+        if azalt:
+            parca.append("AZALT " + ", ".join(sat_yazi(k) for k in azalt) + " %10'a")
         if alis:
             parca.append("AL " + ", ".join(alis))
-        govde = " · ".join(parca + notlar) + f". İşlemler {gun_adi} kapanışa yakın; ayrıntı uygulamada."
+        govde = " · ".join(parca + notlar) + f". Satışlar {gun_adi} limitli, alımlar kapanışa yakın; ayrıntı uygulamada."
         return {"key": f"islem-{veri_gunu}", "title": baslik, "body": govde}
 
-    # işlem yoksa kısa günlük özet
-    once = simdi_deger = 0.0
-    for h in elde:
-        s = S.get(h["code"])
-        if s and s.get("d") is not None and h.get("lot"):
-            d = h["lot"] * s["p"]
-            simdi_deger += d
-            once += d / (1 + s["d"] / 100)
+    # işlem yoksa kısa günlük özet (günlük değişim sadece kullanıcı açtıysa)
     parca = []
-    if once:
-        parca.append(f"Hisselerin bugün {yuzde((simdi_deger / once - 1) * 100)} ({tl(simdi_deger)})")
+    if yerel(u, "gunlukGoster", False):
+        once = simdi_deger = 0.0
+        for h in elde:
+            s = S.get(h["code"])
+            if s and s.get("d") is not None and h.get("lot"):
+                d = h["lot"] * s["p"]
+                simdi_deger += d
+                once += d / (1 + s["d"] / 100)
+        if once:
+            parca.append(f"Hisselerin bugün {yuzde((simdi_deger / once - 1) * 100)} ({tl(simdi_deger)})")
     parca.append(f"Sıradaki ay sonu {kisa_tarih(D['nextMonthEnd'])}")
     if K.get("isToday") and not K["marketOk"]:
         parca.insert(0, "Piyasa şartı yok, alım yapılmayacak")

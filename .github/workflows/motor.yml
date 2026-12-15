@@ -18,7 +18,7 @@ concurrency:
 jobs:
   calistir:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       # Anahtarlar sadece GitHub'ın gizli değişkenlerinde durur, kodda ya da depoda yazmaz.
       EVDS_KEY: ${{ secrets.EVDS_KEY }}
@@ -43,7 +43,7 @@ jobs:
         run: |
           git config user.name "bist-motor"
           git config user.email "bist-motor@users.noreply.github.com"
-          for f in data.json semboller.json motor_kayit.txt motor_hata.txt; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data.json semboller.json hisse_adet.json borsa_bilgi.json motor_kayit.txt motor_hata.txt; do if [ -f "$f" ]; then git add "$f"; fi; done
           git add -u
           if git diff --cached --quiet; then
             echo "Değişiklik yok"
