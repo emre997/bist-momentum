@@ -800,6 +800,16 @@ def golge_portfoy(ctx, ayar):
 
 
 # ---------------------------------------------------------------- ana akış
+def seyrek_gunleri_at(ham_c, v):
+    """Hisselerin çoğunun (son 30 günün en dolu gününün %60'ından azının) verisi olmayan günleri çıkarır."""
+    dolu = ham_c.notna().sum(axis=1)
+    ref = dolu.rolling(30, min_periods=1).max()
+    seyrek = (dolu < ref * 0.6) & (ref >= 50)
+    atlanan = [(g.date().isoformat(), int(dolu[g])) for g in dolu.index[seyrek]]
+    tut = ~seyrek
+    return ham_c[tut], v[v.index.isin(ham_c.index[tut])], atlanan
+
+
 def main():
     t0 = time.time()
     simdi = datetime.now(TR)
@@ -816,11 +826,12 @@ def main():
         ham_c, v = ham_c[ham_c.index < bugun_ts], v[v.index < bugun_ts]
     if ham_c.shape[1] < 300:
         raise RuntimeError(f"Çok az hisse indirildi ({ham_c.shape[1]}), veri kaynağında sorun olabilir")
-    # Yahoo son günü bazen sadece birkaç hisse için verir: hisselerin çoğunun verisi olmayan son günler kullanılmaz
-    dolu = ham_c.notna().sum(axis=1)
-    while len(dolu) > 300 and dolu.iloc[-1] < dolu.iloc[-30:].max() * 0.6:
-        print("Eksik gün atlandı:", ham_c.index[-1].date(), int(dolu.iloc[-1]), "hisse")
-        ham_c, v, dolu = ham_c.iloc[:-1], v.iloc[:-1], dolu.iloc[:-1]
+    # Yahoo bazı günleri sadece birkaç hisse için verir (son gün ya da aradaki bir gün). Hisselerin çoğunun
+    # verisi olmayan gün tamamen atlanır; yoksa 200 günlük ortalama o günden sonra 200 gün boyunca hesaplanamaz.
+    ham_c, v, atlanan = seyrek_gunleri_at(ham_c, v)
+    for g, n in atlanan:
+        print("Eksik gün atlandı:", g, n, "hisse")
+    atlanan_gunler = {g for g, _ in atlanan}
     kaynaklar["yahoo"] = {"ok": True, "n": int(ham_c.shape[1])}
     C = ham_c.apply(bolunme_duzelt)
     # yüksek/açılış fiyatları da aynı bölünme düzeltmesiyle (gölge portföydeki limitli satış için)
@@ -1065,7 +1076,7 @@ def main():
     # ---- eksik iş günü (tatil listesi kontrolü)
     eksik = []
     for d in pd.bdate_range(C.index[-15], gun):
-        if is_gunu(d.date()) and d not in C.index:
+        if is_gunu(d.date()) and d not in C.index and d.date().isoformat() not in atlanan_gunler:
             eksik.append(d.date().isoformat())
     if eksik:
         uyarilar.append("Şu iş günlerinde veri yok: " + ", ".join(eksik)
