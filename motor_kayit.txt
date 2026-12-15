@@ -1,4 +1,4 @@
-Başladı: 2026-12-15T11:05:39.751788+03:00
-625 hisse bulundu
-Eksik gün atlandı: 2026-12-14 3 hisse
-Yazıldı: data.json | veri 2026-12-11 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 33.5 | boştaki para PPF (fark -34.1) | evren 165 | uygun 1 | tedbirli 138 | pazar thm 2026-12-15 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 86 sn
+Başladı: 2026-12-15T11:18:06.620804+03:00
+626 hisse bulundu
+Resmi bültenle tamamlandı: ['2026-12-14'] | düzeltilen kapanış: 0
+Yazıldı: data.json | veri 2026-12-14 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 33.5 | boştaki para PPF (fark -34.1) | evren 165 | uygun 1 | tedbirli 138 | pazar thm 2026-12-15 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 82 sn
