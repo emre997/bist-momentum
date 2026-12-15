@@ -54,7 +54,7 @@ BILGI_DOSYASI = "borsa_bilgi.json"
 TR = timezone(timedelta(hours=3))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 VARSAYILAN_AYAR = {
-    "ppfCode": "ZP8", "goldCodes": ["ZGOLD", "GLDTR"], "ppfFeePct": 1.0, "ppfSpreadPct": 7.0, "stopajPct": 17.5,
+    "ppfCode": "ZP8", "goldCodes": ["ZGOLD", "GLDTR"], "ppfFeePct": 1.0, "ppfSpreadPct": 7.0, "ppfTlrefSpreadPct": 0.0, "stopajPct": 17.5,
     "costPct": 0.2, "shadowStart": "2026-12-31",
     "universeTurnover": 200, "universeMcap": 300, "segments": ["Z", "N"], "tedbirMinLevel": 2,
     "capPct": 15.0, "trimToPct": 10.0, "sellLimitPct": 0.5,
@@ -568,22 +568,29 @@ def evds(seriler, bas, son):
 
 
 def ppf_gunluk_net(gun, ayar):
-    """1 aya kadar vadeli mevduat faizinden (TP.TRYTAS.MT01, haftalık) PPF'nin günlük net getirisi."""
+    """PPF'nin günlük net getirisi. Önce TLREF (Türk Lirası gecelik referans faizi, günlük): para piyasası
+    fonları gecelik repo ve mevduatla çalıştığı için ZP8'in getirisi TLREF'i yakından izler (Aralık 2026:
+    TLREF'in 12 aylık birikimi %46,9, ZP8'in 1 yıllık getirisi %47). TLREF alınamazsa 1 aya kadar vadeli
+    mevduat faizi (haftalık) ve ppfSpreadPct farkı kullanılır."""
     bas = (gun - pd.Timedelta(days=800)).date()
+    stopaj = ayar["stopajPct"] / 100
+    veri, hata = evds(["TP.BISTTLREF.ORAN"], bas, gun.date())
+    if not hata and veri and len(veri["TP.BISTTLREF.ORAN"]) >= 200:
+        oran = veri["TP.BISTTLREF.ORAN"]
+        gunler = pd.date_range(oran.index[0], gun, freq="D")
+        brut = oran.reindex(gunler).ffill() / 100 - ayar.get("ppfTlrefSpreadPct", 0.0) / 100
+        return brut / 365 * (1 - stopaj), float(oran.iloc[-1]), None, "tlref"
     veri, hata = evds(["TP.TRYTAS.MT01"], bas, gun.date())
     if hata:
-        return None, None, hata
+        return None, None, hata, None
     oran = veri["TP.TRYTAS.MT01"]
     if len(oran) < 30:
-        return None, None, "EVDS mevduat serisi eksik"
+        return None, None, "EVDS mevduat serisi eksik", None
     gunler = pd.date_range(oran.index[0], gun, freq="D")
     brut = oran.reindex(gunler).ffill() / 100
-    # ppfSpreadPct: mevduat faizi ile fonun gerçek getirisi arasındaki fark. ZP8'in Aralık 2026'daki
-    # 1 yıllık getirisine (%45, stopaj öncesi) göre ayarlandı; tahmin gerçeğin biraz altında kalacak şekilde.
     ucret = (ayar["ppfFeePct"] + ayar.get("ppfSpreadPct", 0.0)) / 100
-    stopaj = ayar["stopajPct"] / 100
     net = ((1 + (brut - ucret) / 12) ** 12) ** (1 / 365) - 1
-    return net * (1 - stopaj), float(oran.iloc[-1]), None
+    return net * (1 - stopaj), float(oran.iloc[-1]), None, "mevduat"
 
 
 def ppf_getiri(net, bas, son):
@@ -984,23 +991,7 @@ def main():
         return {k: {"lv": lv, "ad": TEDBIR_ADI.get(lv, "Tedbir"), "son": None} for k, lv in x.items()}
 
     # ---- PPF (EVDS mevduat faizi)
-    ppf_net, ppf_oran, hata = ppf_gunluk_net(gun, ayar)
-    # GEÇİCİ TANI: PPF tahmini için aday gecelik faiz serileri (sonuç kayda yazılır, hesaba girmez)
-    for _seri in ["TP.BISTTLREF.ORAN", "TP.APIFON4", "TP.AOFOBAP", "TP.TRYTAS.MT01"]:
-        try:
-            _v, _h = evds([_seri], (gun - pd.Timedelta(days=400)).date(), gun.date())
-            _s = _v[_seri] if _v else None
-            if _s is None or not len(_s):
-                print("TANI", _seri, "yok", _h)
-                continue
-            _g = _s.reindex(pd.date_range(_s.index[0], gun, freq="D")).ffill() / 100
-            _y = _g[_g.index > gun - pd.Timedelta(days=365)]
-            _a = _g[_g.index > gun - pd.Timedelta(days=30)]
-            print("TANI", _seri, "n", len(_s), "son", _s.index[-1].date(), round(float(_s.iloc[-1]), 2),
-                  "| 12ay basit-gunluk birikim %", round((np.prod(1 + _y.values / 365) - 1) * 100, 2),
-                  "| 30gun %", round((np.prod(1 + _a.values / 365) - 1) * 100, 3))
-        except Exception as _e:
-            print("TANI", _seri, "hata", type(_e).__name__)
+    ppf_net, ppf_oran, hata, ppf_kaynak = ppf_gunluk_net(gun, ayar)
     kaynaklar["evdsPpf"] = {"ok": hata is None, "msg": hata}
     if hata:
         uyarilar.append(f"PPF getirisi otomatik alınamadı: {hata}. Uygulama ay sonunda bu rakamı senden isteyecek.")
@@ -1206,7 +1197,8 @@ def main():
                                        "universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct",
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart")},
         "market": piyasa,
-        "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2),
+        "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
+                "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
                 "ytd": r2(ppf_getiri(ppf_net, pd.Timestamp(veri_tarihi.year - 1, 12, 31), gun) * 100, 2)
                 if ppf_net is not None else None},

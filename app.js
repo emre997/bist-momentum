@@ -215,7 +215,8 @@ function pfOku() {
 }
 const pfYaz = (p, sessiz = false) => store.set('pf', p, sessiz);
 
-function ppfGunlukNet() { // EVDS'in son mevduat faizinden günlük net getiri
+function ppfGunlukNet() { // motorun TLREF'ten hesapladığı günlük net getiri; eski veride mevduat faizinden tahmin
+  if (D.ppf && D.ppf.dailyNet !== null && D.ppf.dailyNet !== undefined) return D.ppf.dailyNet / 100;
   const r = D.ppf && D.ppf.rate1m !== null && D.ppf.rate1m !== undefined ? D.ppf.rate1m / 100 : 0.40;
   return (Math.pow(1 + (r - ayar.ucret()) / 12, 12 / 365) - 1) * (1 - ayar.stopaj());
 }
@@ -769,7 +770,7 @@ function ekranPortfoy() {
 
   const f = altinFiyat();
   h += `<h2>BOŞTAKİ PARA</h2><div class="card tight">
-    <div class="row"><span><span style="color:var(--plat)">■</span> ${ppfEt()} <span class="small muted">(EVDS faiziyle tahmini)</span></span><b>${tl(V.ppf)}</b></div>
+    <div class="row"><span><span style="color:var(--plat)">■</span> ${ppfEt()} <span class="small muted">(${D.ppf && D.ppf.basis === 'tlref' ? 'TLREF ile tahmini' : 'EVDS faiziyle tahmini'})</span></span><b>${tl(V.ppf)}</b></div>
     <div class="row"><span><span style="color:var(--gold)">■</span> ${AltinEt()}${p.cash.gold.units ? ` <span class="small muted">${num(p.cash.gold.units, 0)} adet${f ? ' × ' + num(f, 2) : ''}</span>` : ''}</span><b>${tl(V.altin)}</b></div>
     <div class="row"><span class="small sub">Kurala göre şu an</span><span class="small" style="font-weight:700">${payYazi(altinSecimi())}</span></div></div>
     <div class="grid2"><button class="btn ghost sm" data-act="mutabakat" data-ay="">BAKİYEYİ DÜZELT</button><button class="btn ghost sm" data-act="akis">PARA EKLE / ÇEK</button></div>`;
@@ -876,7 +877,7 @@ function ekranAltin() {
       ${kutu('Karar', sec === null ? '–' : payYazi(sec))}</div></div>`;
   h += `<div class="card"><div class="lbl" style="margin-bottom:8px">KURAL</div><div class="note" style="color:var(--sub)">Ayın son işlem günü altın fonunun 12 aylık <b>net</b> getirisi (yıllık gider %${virgul(cfg('goldFeePct', 0.35), 2)} ve stopaj %${virgul(ayar.altinStopaj(), 1)} düşülmüş) PPF'nin 12 aylık net getirisiyle karşılaştırılır. PPF'deysen altın en az ${virgul(B.pay, 0)} puan öndeyse altına geçilir; altındaysan en az ${virgul(B.pay, 0)} puan geride kalırsa PPF'ye dönülür. Arada kalırsa boştaki para olduğu yerde kalır. Karar ay boyunca değişmez.</div></div>`;
   if (V.toplam > 0) h += `<div class="card tight"><div class="row"><span><span style="color:var(--plat)">■</span> ${ppfEt()}</span><b>${tl(V.ppf)}</b></div><div class="row"><span><span style="color:var(--gold)">■</span> ${AltinEt()}</span><b>${tl(V.altin)}</b></div></div>`;
-  const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı. Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
+  const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
   h += `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     ${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="small sub">${kay} Bu değer hem altın kararında hem de hisse şartında (12-1 ay getirisi PPF'yi geçmeli) kullanılır.</div>
