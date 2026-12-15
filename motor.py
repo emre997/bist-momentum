@@ -800,6 +800,69 @@ def golge_portfoy(ctx, ayar):
 
 
 # ---------------------------------------------------------------- ana akış
+def bulten_oku(g):
+    """Borsa İstanbul'un resmi günlük bülteni (thb): her payın kapanış, açılış, en yüksek fiyatı ve işlem adedi."""
+    url = f"https://borsaistanbul.com/data/thb/{g:%Y}/{g:%m}/thb{g:%Y%m%d}1.zip"
+    z = zipfile.ZipFile(io.BytesIO(http_al(url, zaman=40)))
+    s = z.read(z.namelist()[0]).decode("latin-1")
+    df = pd.read_csv(io.StringIO(s), sep=";", skiprows=[1], dtype=str)
+    df.columns = [" ".join(str(c).split()) for c in df.columns]
+    kod_s = [c for c in df.columns if c.startswith("ISLEM KODU")][0]
+    e = df[df[kod_s].astype(str).str.endswith(".E")]
+    sayi = lambda c: pd.to_numeric(e[c], errors="coerce").values
+    out = pd.DataFrame({"c": sayi("KAPANIS FIYATI"), "o": sayi("ACILIS FIYATI"), "h": sayi("EN YUKSEK FIYAT"),
+                        "v": sayi("TOPLAM ISLEM ADEDI")}, index=e[kod_s].astype(str).str[:-2].values)
+    out = out[out.c > 0]
+    if len(out) < 300:
+        raise ValueError(f"beklenmeyen içerik ({len(out)} pay)")
+    return out
+
+
+def bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi):
+    """Yahoo'nun eksik bıraktığı son günleri resmi bültenle doldurur; son günün kapanışlarını bültenle sağlar.
+    Bülten akşam yayımlandığı için 18:45 çalışmasında son gün henüz olmayabilir; sonraki çalışmalar tamamlar."""
+    son = simdi.date() if simdi.hour * 60 + simdi.minute >= 18 * 60 + 10 else simdi.date() - timedelta(days=1)
+    gunler, d = [], son
+    while len(gunler) < 7:
+        if is_gunu(d):
+            gunler.append(d)
+        d -= timedelta(days=1)
+    ref = int(ham_c.notna().sum(axis=1).iloc[-40:].max())
+    rapor = {"ok": True, "doldurulan": [], "duzeltilen": 0, "son": None, "msg": None}
+    tablolar = {"c": ham_c, "v": v, "h": ham_h, "o": ham_o}
+    for g in sorted(gunler):
+        ts = pd.Timestamp(g)
+        n = int(ham_c.loc[ts].notna().sum()) if ts in ham_c.index else 0
+        if n >= ref * 0.9 and g != gunler[0]:
+            continue
+        try:
+            b = bulten_oku(g)
+        except Exception as ex:
+            if n < ref * 0.9:
+                rapor["msg"] = f"{g}: {type(ex).__name__}"
+            continue
+        kod = [k for k in b.index if k in ham_c.columns]
+        for k, t in tablolar.items():
+            if ts not in t.index:
+                t.loc[ts] = np.nan
+            eski = t.loc[ts, kod]
+            yeni = b.loc[kod, k]
+            if k == "c":
+                fark = ((eski / yeni - 1).abs() > 0.01) & eski.notna()
+                rapor["duzeltilen"] += int(fark.sum())
+                t.loc[ts, kod] = eski.where(eski.notna() & ~fark, yeni)
+            else:
+                t.loc[ts, kod] = eski.fillna(yeni)
+        if n < ref * 0.9:
+            rapor["doldurulan"].append(g.isoformat())
+        rapor["son"] = g.isoformat()
+    for k in tablolar:
+        tablolar[k] = tablolar[k].sort_index()
+    if rapor["msg"] and not rapor["son"]:
+        rapor["ok"] = False
+    return tablolar["c"], tablolar["v"], tablolar["h"], tablolar["o"], rapor
+
+
 def seyrek_gunleri_at(ham_c, v):
     """Hisselerin çoğunun (son 30 günün en dolu gününün %60'ından azının) verisi olmayan günleri çıkarır."""
     dolu = ham_c.notna().sum(axis=1)
@@ -826,6 +889,9 @@ def main():
         ham_c, v = ham_c[ham_c.index < bugun_ts], v[v.index < bugun_ts]
     if ham_c.shape[1] < 300:
         raise RuntimeError(f"Çok az hisse indirildi ({ham_c.shape[1]}), veri kaynağında sorun olabilir")
+    ham_c, v, ham_h, ham_o, bulten = bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi)
+    if bulten["doldurulan"] or bulten["duzeltilen"]:
+        print("Resmi bültenle tamamlandı:", bulten["doldurulan"], "| düzeltilen kapanış:", bulten["duzeltilen"])
     # Yahoo bazı günleri sadece birkaç hisse için verir (son gün ya da aradaki bir gün). Hisselerin çoğunun
     # verisi olmayan gün tamamen atlanır; yoksa 200 günlük ortalama o günden sonra 200 gün boyunca hesaplanamaz.
     ham_c, v, atlanan = seyrek_gunleri_at(ham_c, v)
@@ -833,6 +899,7 @@ def main():
         print("Eksik gün atlandı:", g, n, "hisse")
     atlanan_gunler = {g for g, _ in atlanan}
     kaynaklar["yahoo"] = {"ok": True, "n": int(ham_c.shape[1])}
+    kaynaklar["bulten"] = bulten
     C = ham_c.apply(bolunme_duzelt)
     # yüksek/açılış fiyatları da aynı bölünme düzeltmesiyle (gölge portföydeki limitli satış için)
     oran = (C / ham_c).reindex(columns=C.columns)

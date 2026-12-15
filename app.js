@@ -1054,6 +1054,7 @@ function saglikHtml() {
       <div class="row"><span class="small sub">Son güncelleme</span><b>${D.updated.replace('T', ' ').slice(0, 16)}</b></div>
       <div class="row"><span class="small sub">Veri tarihi</span><b>${trTarih(D.dataDate)}${D.dataDate < beklenenVeriTarihi() ? ' <span class="dn">(eski)</span>' : ''}</b></div>
       <div class="row"><span class="small sub">Hisse verisi (Yahoo)</span><b>${k.yahoo ? `<span class="up">✓ ${k.yahoo.n} hisse</span>` : '–'}</b></div>
+      ${k.bulten ? `<div class="row"><span class="small sub">Resmi bülten kontrolü</span><b>${k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ' · ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`}</b></div>` : ''}
       ${k.payAdedi ? `<div class="row"><span class="small sub">Pay adedi (piyasa değeri)</span><b class="${k.payAdedi.ok ? 'up' : 'dn'}">${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse</b></div>` : ''}
       ${pz ? `<div class="row"><span class="small sub">Pazar bilgisi (Borsa İstanbul)</span><b>${pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`}</b></div>` : ''}
       ${td ? `<div class="row"><span class="small sub">Tedbirler (KAP)</span><b>${durum(td)}</b></div>` : ''}
