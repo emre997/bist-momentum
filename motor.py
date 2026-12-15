@@ -985,6 +985,22 @@ def main():
 
     # ---- PPF (EVDS mevduat faizi)
     ppf_net, ppf_oran, hata = ppf_gunluk_net(gun, ayar)
+    # GEÇİCİ TANI: PPF tahmini için aday gecelik faiz serileri (sonuç kayda yazılır, hesaba girmez)
+    for _seri in ["TP.BISTTLREF.ORAN", "TP.APIFON4", "TP.AOFOBAP", "TP.TRYTAS.MT01"]:
+        try:
+            _v, _h = evds([_seri], (gun - pd.Timedelta(days=400)).date(), gun.date())
+            _s = _v[_seri] if _v else None
+            if _s is None or not len(_s):
+                print("TANI", _seri, "yok", _h)
+                continue
+            _g = _s.reindex(pd.date_range(_s.index[0], gun, freq="D")).ffill() / 100
+            _y = _g[_g.index > gun - pd.Timedelta(days=365)]
+            _a = _g[_g.index > gun - pd.Timedelta(days=30)]
+            print("TANI", _seri, "n", len(_s), "son", _s.index[-1].date(), round(float(_s.iloc[-1]), 2),
+                  "| 12ay basit-gunluk birikim %", round((np.prod(1 + _y.values / 365) - 1) * 100, 2),
+                  "| 30gun %", round((np.prod(1 + _a.values / 365) - 1) * 100, 3))
+        except Exception as _e:
+            print("TANI", _seri, "hata", type(_e).__name__)
     kaynaklar["evdsPpf"] = {"ok": hata is None, "msg": hata}
     if hata:
         uyarilar.append(f"PPF getirisi otomatik alınamadı: {hata}. Uygulama ay sonunda bu rakamı senden isteyecek.")
