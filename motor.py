@@ -593,12 +593,15 @@ def ppf_gunluk_net(gun, ayar):
     return net * (1 - stopaj), float(oran.iloc[-1]), None, "mevduat"
 
 
-def ppf_getiri(net, bas, son):
-    """(bas, son] takvim günlerindeki birikimli net getiri; veri yetmezse None."""
+def ppf_getiri(net, bas, son, stopaj=0.175):
+    """(bas, son] takvim günlerindeki net getiri; veri yetmezse None. Stopaj fondan çıkışta toplam kazançtan
+    kesildiği için önce brüt getiri birikir, stopaj sonda düşülür (fon sayfasındaki getiriyle aynı mantık)."""
     if net is None or bas < net.index[0]:
         return None
     pencere = net[(net.index > bas) & (net.index <= son)]
-    return float(np.prod(1 + pencere.values) - 1) if len(pencere) else None
+    if not len(pencere):
+        return None
+    return float(np.prod(1 + pencere.values / (1 - stopaj)) - 1) * (1 - stopaj)
 
 
 # ---------------------------------------------------------------- boştaki para
@@ -1001,13 +1004,13 @@ def main():
 
     def ppf_12(t):
         t = pd.Timestamp(t)
-        return ppf_getiri(ppf_net, t - pd.Timedelta(days=365), t)
+        return ppf_getiri(ppf_net, t - pd.Timedelta(days=365), t, ayar["stopajPct"] / 100)
 
     def ppf_esik(t):
         i = pozisyon(t)
         if i < 252:
             return None
-        return ppf_getiri(ppf_net, C.index[i - 252], C.index[i - 21])
+        return ppf_getiri(ppf_net, C.index[i - 252], C.index[i - 21], ayar["stopajPct"] / 100)
 
     # ---- piyasa
     def xu_ust(t):
@@ -1200,7 +1203,7 @@ def main():
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
-                "ytd": r2(ppf_getiri(ppf_net, pd.Timestamp(veri_tarihi.year - 1, 12, 31), gun) * 100, 2)
+                "ytd": r2(ppf_getiri(ppf_net, pd.Timestamp(veri_tarihi.year - 1, 12, 31), gun, ayar["stopajPct"] / 100) * 100, 2)
                 if ppf_net is not None else None},
         "xuYtd": r2((xu_son / float(xu[xu.index.year < veri_tarihi.year].iloc[-1]) - 1) * 100, 2)
         if (xu.index.year < veri_tarihi.year).any() else None,
