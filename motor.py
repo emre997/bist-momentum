@@ -60,6 +60,7 @@ VARSAYILAN_AYAR = {
     "capPct": 15.0, "trimToPct": 10.0, "sellLimitPct": 0.5,
     "goldFeePct": 0.35, "goldStopajPct": 17.5, "idleMarginPts": 5.0,
     "idleStart": {"date": "2026-09-30", "pick": "PPF"},
+    "realRateRule": True, "realRateThresholdPct": 0.0,
 }
 TEDBIR_ADI = {1: "Açığa satış ve kredili işlem yasağı", 2: "Brüt takas", 3: "Emir paketi", 4: "Tek fiyat",
               5: "İnternet emir yasağı"}
@@ -571,26 +572,29 @@ def ppf_gunluk_net(gun, ayar):
     """PPF'nin günlük net getirisi. Önce TLREF (Türk Lirası gecelik referans faizi, günlük): para piyasası
     fonları gecelik repo ve mevduatla çalıştığı için ZP8'in getirisi TLREF'i yakından izler (Aralık 2026:
     TLREF'in 12 aylık birikimi %46,9, ZP8'in 1 yıllık getirisi %47). TLREF alınamazsa 1 aya kadar vadeli
-    mevduat faizi (haftalık) ve ppfSpreadPct farkı kullanılır."""
+    mevduat faizi (haftalık) ve ppfSpreadPct farkı kullanılır. Beşinci değer, reel faiz kuralı için günlük
+    brüt yıllık faiz serisidir (%)."""
     bas = (gun - pd.Timedelta(days=800)).date()
     stopaj = ayar["stopajPct"] / 100
     veri, hata = evds(["TP.BISTTLREF.ORAN"], bas, gun.date())
     if not hata and veri and len(veri["TP.BISTTLREF.ORAN"]) >= 200:
         oran = veri["TP.BISTTLREF.ORAN"]
         gunler = pd.date_range(oran.index[0], gun, freq="D")
-        brut = oran.reindex(gunler).ffill() / 100 - ayar.get("ppfTlrefSpreadPct", 0.0) / 100
-        return brut / 365 * (1 - stopaj), float(oran.iloc[-1]), None, "tlref"
+        oran_g = oran.reindex(gunler).ffill()
+        brut = oran_g / 100 - ayar.get("ppfTlrefSpreadPct", 0.0) / 100
+        return brut / 365 * (1 - stopaj), float(oran.iloc[-1]), None, "tlref", oran_g
     veri, hata = evds(["TP.TRYTAS.MT01"], bas, gun.date())
     if hata:
-        return None, None, hata, None
+        return None, None, hata, None, None
     oran = veri["TP.TRYTAS.MT01"]
     if len(oran) < 30:
-        return None, None, "EVDS mevduat serisi eksik", None
+        return None, None, "EVDS mevduat serisi eksik", None, None
     gunler = pd.date_range(oran.index[0], gun, freq="D")
-    brut = oran.reindex(gunler).ffill() / 100
+    oran_g = oran.reindex(gunler).ffill()
+    brut = oran_g / 100
     ucret = (ayar["ppfFeePct"] + ayar.get("ppfSpreadPct", 0.0)) / 100
     net = ((1 + (brut - ucret) / 12) ** 12) ** (1 / 365) - 1
-    return net * (1 - stopaj), float(oran.iloc[-1]), None, "mevduat"
+    return net * (1 - stopaj), float(oran.iloc[-1]), None, "mevduat", oran_g
 
 
 def ppf_getiri(net, bas, son, stopaj=0.175):
@@ -604,6 +608,15 @@ def ppf_getiri(net, bas, son, stopaj=0.175):
     return float(np.prod(1 + pencere.values / (1 - stopaj)) - 1) * (1 - stopaj)
 
 
+def ppf_endeksi(net, stopaj):
+    """PPF'nin brüt birikim endeksi, takvim günü başına bir değer (başlangıç 1). Uygulama iki tarih arasındaki
+    PPF getirisini buradan hesaplar: (son/bas − 1) × (1 − stopaj)."""
+    if net is None or not len(net):
+        return None
+    brut = (1 + net.values / (1 - stopaj)).cumprod()
+    return {"from": net.index[0].date().isoformat(), "v": [round(float(x), 6) for x in brut]}
+
+
 # ---------------------------------------------------------------- boştaki para
 def altin_net(brut12, ayar):
     """Altın fonunun 12 aylık net getirisi: yıllık gider düşülür, kazançtan stopaj kesilir."""
@@ -611,6 +624,35 @@ def altin_net(brut12, ayar):
         return None
     x = brut12 - ayar["goldFeePct"] / 100
     return x * (1 - ayar["goldStopajPct"] / 100) if x > 0 else x
+
+
+def enflasyon_12(aylik, ay):
+    """ay (pd.Period) dahil son 12 ayın birikimli TÜFE'si (%); ay eksikse None."""
+    if not aylik:
+        return None
+    anahtar = [str(ay - i) for i in range(12)]
+    if not all(k in aylik for k in anahtar):
+        return None
+    return float(np.prod([1 + aylik[k] / 100 for k in anahtar]) - 1) * 100
+
+
+def reel_faiz_hesapla(t, oran_seri, aylik, esik_puan=0.0):
+    """Karar günü t için reel faiz: PPF'nin izlediği brüt faiz (TLREF) eksi açıklanmış son 12 aylık enflasyon.
+    TÜFE ayın 3'ünde açıklandığı için t ayının bir önceki ayı kullanılır; o ay yoksa açıklanmış en son ay."""
+    if oran_seri is None or not aylik:
+        return None
+    t = pd.Timestamp(t)
+    ay = t.to_period("M") - 1
+    son = pd.Period(max(aylik), "M")
+    if son < ay:
+        ay = son
+    enf = enflasyon_12(aylik, ay)
+    oran = oran_seri.asof(t) if len(oran_seri) and t >= oran_seri.index[0] else np.nan
+    if enf is None or pd.isna(oran):
+        return None
+    reel = float(oran) - enf
+    return {"rate": r2(float(oran), 2), "infl12": r2(enf, 1), "real": r2(reel, 1), "cpiMonth": str(ay),
+            "threshold": esik_puan, "on": bool(reel < esik_puan)}
 
 
 def bosta_secim(onceki, altin12_net, ppf12_net, pay_puan):
@@ -994,7 +1036,7 @@ def main():
         return {k: {"lv": lv, "ad": TEDBIR_ADI.get(lv, "Tedbir"), "son": None} for k, lv in x.items()}
 
     # ---- PPF (EVDS mevduat faizi)
-    ppf_net, ppf_oran, hata, ppf_kaynak = ppf_gunluk_net(gun, ayar)
+    ppf_net, ppf_oran, hata, ppf_kaynak, ppf_oran_seri = ppf_gunluk_net(gun, ayar)
     kaynaklar["evdsPpf"] = {"ok": hata is None, "msg": hata}
     if hata:
         uyarilar.append(f"PPF getirisi otomatik alınamadı: {hata}. Uygulama ay sonunda bu rakamı senden isteyecek.")
@@ -1045,15 +1087,26 @@ def main():
         once = [d for d in ay_sonlari if d <= t]
         return once[-1] if once else None
 
-    # boştaki para: başlangıç durumundan itibaren her ay sonunda 5 puan paylı karar
+    # boştaki para: başlangıç durumundan itibaren her ay sonunda 5 puan paylı karar (göreli kural).
+    # Reel faiz kuralı: PPF'nin izlediği faiz son 12 aylık enflasyonun altındaysa (reel faiz eksi) para altında durur;
+    # değilse göreli kural geçerlidir. Göreli kuralın kendi durumu ayrı izlenir (testteki kuralla birebir).
+    tufe_aylik = (bilgi.get("tufe") or {}).get("aylik") or {}
+
+    def reel_faiz(t):
+        if not ayar.get("realRateRule", True):
+            return None
+        return reel_faiz_hesapla(t, ppf_oran_seri, tufe_aylik, float(ayar.get("realRateThresholdPct", 0.0)))
+
     bosta_bas = pd.Timestamp(ayar["idleStart"]["date"])
-    bosta = {}
+    bosta, bosta_goreli = {}, {}
     durum = ayar["idleStart"]["pick"]
     for m in ay_sonlari:
         if m <= bosta_bas:
             continue
         durum = bosta_secim(durum, altin_net(altin_12(m), ayar), ppf_12(m), ayar["idleMarginPts"])
-        bosta[m] = durum
+        rf = reel_faiz(m)
+        bosta_goreli[m] = durum
+        bosta[m] = "ALTIN" if rf and rf["on"] else durum
 
     def altin_secimi(t):
         t = pd.Timestamp(t)
@@ -1070,11 +1123,15 @@ def main():
         t = pd.Timestamp(t)
         once = [m for m in bosta if m < t]
         onceki = bosta[once[-1]] if once else ayar["idleStart"]["pick"]
+        onceki_g = bosta_goreli[once[-1]] if once else ayar["idleStart"]["pick"]
+        goreli = bosta_secim(onceki_g, net, p, ayar["idleMarginPts"]) if p is not None else None
+        rf = reel_faiz(t)
+        secim = "ALTIN" if rf and rf["on"] else goreli
         return {"date": t.date().isoformat(), "gram": r2(g, 0), "sma200": r2(s, 0),
                 "diffPct": r2((g / s - 1) * 100, 1), "up": bool(g > s), "ret12m": r2(b12 * 100, 1),
                 "net12": r2(net * 100, 1), "ppf12": r2(p * 100, 1) if p is not None else None,
                 "gap": r2((net - p) * 100, 1) if p is not None else None,
-                "prev": onceki, "pick": bosta_secim(onceki, net, p, ayar["idleMarginPts"]) if p is not None else None}
+                "prev": onceki, "prevRel": onceki_g, "pickRel": goreli, "real": rf, "pick": secim}
 
     def karar_tarihi_bul(t):
         """t gününde geçerli olan karar: son ay sonu ya da o ay içindeki erken giriş günü."""
@@ -1201,13 +1258,15 @@ def main():
         "warnings": uyarilar,
         "config": {k: ayar[k] for k in ("ppfCode", "goldCodes", "ppfFeePct", "ppfSpreadPct", "stopajPct", "costPct", "shadowStart",
                                        "universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct",
-                                       "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart")},
+                                       "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
+                                       "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
                 "ytd": r2(ppf_getiri(ppf_net, pd.Timestamp(veri_tarihi.year - 1, 12, 31), gun, ayar["stopajPct"] / 100) * 100, 2)
-                if ppf_net is not None else None},
+                if ppf_net is not None else None,
+                "idx": ppf_endeksi(ppf_net, ayar["stopajPct"] / 100)},
         "xuYtd": r2((xu_son / float(xu[xu.index.year < veri_tarihi.year].iloc[-1]) - 1) * 100, 2)
         if (xu.index.year < veri_tarihi.year).any() else None,
         "gold": {"today": altin_durum(gun), "decision": altin_karar,

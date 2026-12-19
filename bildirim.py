@@ -87,11 +87,17 @@ def bosta(D, u, pf, ppf12):
     once = sorted(k for k in kayit if k < ay)
     onceki = kayit[once[-1]] if once else (D["gold"]["decision"].get("prev") or (C.get("idleStart") or {}).get("pick", "PPF"))
     fark, pay = net - ppf12, C.get("idleMarginPts", 5)
-    secim = onceki
-    if onceki == "PPF" and fark > pay:
+    G = D["gold"]["decision"]
+    # göreli kuralın kendi önceki durumu (reel faiz kuralından bağımsız); kullanıcının kaydı motordan farklıysa onunki
+    goreli = G["prevRel"] if G.get("prevRel") and G.get("prev") == onceki else onceki
+    secim = goreli
+    if goreli == "PPF" and fark > pay:
         secim = "ALTIN"
-    elif onceki == "ALTIN" and fark < -pay:
+    elif goreli == "ALTIN" and fark < -pay:
         secim = "PPF"
+    reel = G.get("real") or {}
+    if reel.get("on"):  # PPF faizi son 12 aylık enflasyonun altında: boştaki para altında durur
+        secim = "ALTIN"
     return onceki, secim
 
 
@@ -122,6 +128,7 @@ def mesaj_olustur(D, u, simdi):
     S = D["stocks"]
     K = D["decision"]
     satis, azalt, alis, notlar = [], [], [], []
+    gecis = False
     esik_lv = C.get("tedbirMinLevel", 2)
 
     for h in elde:
@@ -156,6 +163,7 @@ def mesaj_olustur(D, u, simdi):
                 if secim == onceki:
                     notlar.append("Boştaki para: " + ("altında kal" if secim == "ALTIN" else "PPF'de kal"))
                 else:
+                    gecis = True
                     notlar.append("Boştaki para: " + ("PPF'den altın fonuna geç" if secim == "ALTIN" else "altın fonundan PPF'ye geç"))
 
     olay = [e["code"] for e in D.get("events", {}).get("splits", []) if e["date"] == veri_gunu and e["code"] in kodlar]
@@ -178,7 +186,7 @@ def mesaj_olustur(D, u, simdi):
             return f"{k} (kapanış seansı)"
         return f"{k} (limit {fiyat(limit_fiyat(p, pay))})" if p else k
 
-    if satis or alis or azalt:
+    if satis or alis or azalt or gecis:
         if K.get("isToday") and K["kind"] == "erken":
             baslik = "Erken giriş kararı"
         elif K.get("isToday"):
@@ -192,8 +200,9 @@ def mesaj_olustur(D, u, simdi):
             parca.append("AZALT " + ", ".join(sat_yazi(k) for k in azalt) + " %10'a")
         if alis:
             parca.append("AL " + ", ".join(alis))
-        govde = " · ".join(parca + notlar) + f". Satışlar {gun_adi} limitli, alımlar kapanışa yakın; ayrıntı uygulamada."
-        return {"key": f"islem-{veri_gunu}", "title": baslik, "body": govde}
+        govde = " · ".join(parca + notlar) + (f". Satışlar {gun_adi} limitli, alımlar kapanışa yakın; ayrıntı uygulamada."
+                                               if (satis or alis or azalt) else f". İşlemi {gun_adi} yap; ayrıntı uygulamada.")
+        return {"key": f"islem-{veri_gunu}", "title": baslik, "body": govde, "url": "./#bugun/isler"}
 
     # işlem yoksa kısa günlük özet (günlük değişim sadece kullanıcı açtıysa)
     parca = []
@@ -211,7 +220,7 @@ def mesaj_olustur(D, u, simdi):
     if K.get("isToday") and not K["marketOk"]:
         parca.insert(0, "Piyasa şartı yok, alım yapılmayacak")
     govde = ". ".join(parca + notlar) + "."
-    return {"key": f"ozet-{veri_gunu}", "title": "İşlem yok", "body": govde}
+    return {"key": f"ozet-{veri_gunu}", "title": "İşlem yok", "body": govde, "url": "./#bugun"}
 
 
 def main():
@@ -245,7 +254,7 @@ def main():
             continue
         mesajlar = [messaging.Message(
             token=t,
-            data={"title": m["title"], "body": m["body"][:230], "tag": "bm-" + m["key"].split("-")[0], "url": "./#bugun"},
+            data={"title": m["title"], "body": m["body"][:230], "tag": "bm-" + m["key"].split("-")[0], "url": m.get("url", "./#bugun")},
             webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "43200"}),
         ) for t in tokenlar]
         sonuc = messaging.send_each(mesajlar)
