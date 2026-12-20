@@ -353,3 +353,5 @@ html[data-tema="koyu"] svg [fill="#6B6862"]{fill:#8F8B84}
 html[data-tema="koyu"] svg[stroke="#111111"]{stroke:#ECEAE6}
 html[data-tema="koyu"] [style*="background:#111111"]:not([style*="color:#F6F5F2"]):not([style*="border:3px"]){background:#ECEAE6!important}
 html[data-tema="koyu"] .leg i[style*="#111111"]{background:#ECEAE6!important}
+/* gece modu: kutuları ayıran koyu kırmızı çerçeve */
+html[data-tema="koyu"] .card,html[data-tema="koyu"] .strip,html[data-tema="koyu"] .banner,html[data-tema="koyu"] .kontrol{border:1px solid #7A2420}
