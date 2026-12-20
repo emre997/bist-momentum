@@ -270,3 +270,86 @@ details.detay[open]>summary::after{content:"−"}
 a.btn{text-decoration:none;text-align:center}
 .sheet a.btn{color:#fff}
 .sheet a.btn.ghost{color:#111}
+
+/* ===== Gece modu ===== */
+html[data-tema="koyu"]{color-scheme:dark}
+html[data-tema="koyu"]{
+  --bg:#0F0F0F; --surf:#1A1A1A; --surf2:#252525; --line:#2C2C2C;
+  --txt:#ECEAE6; --mut:#8F8B84; --sub:#B2AEA7;
+  --pri:#ECEAE6; --blue:#ECEAE6; --bluet:#ECEAE6; --bluebg:#2A2A2A;
+  --red:#E5362D; --redt:#FF6B62; --up:#3DBB6B; --upt:#5FD08C; --dn:#E5362D;
+  --amber:#E0A040; --amberbg:#2B2112; --gold:#D9A441; --goldt:#E3B354; --plat:#ECEAE6; --hisse:#3DBB6B;
+}
+html[data-tema="koyu"], html[data-tema="koyu"] body{background:#0F0F0F}
+html[data-tema="koyu"] .card{border-color:#2C2C2C}
+html[data-tema="koyu"] .hero{background:#000;border:1px solid #2C2C2C;color:#ECEAE6}
+html[data-tema="koyu"] .hero.gold{background:#000}
+html[data-tema="koyu"] .iconbtn{background:var(--surf);border-color:#333;color:#ECEAE6}
+html[data-tema="koyu"] .fresh{border-color:#333}
+html[data-tema="koyu"] .fresh.ok{background:var(--surf);color:var(--upt)}
+html[data-tema="koyu"] .fresh.old{background:#2E1513;color:#FF8A82}
+html[data-tema="koyu"] .strip{background:var(--surf);color:#ECEAE6;border-color:#2C2C2C}
+html[data-tema="koyu"] .strip .ic{background:#000}
+html[data-tema="koyu"] .strip.act{background:#000;color:#ECEAE6;border-color:#333}
+html[data-tema="koyu"] .strip.today{background:var(--red);color:#fff;border-color:var(--red)}
+html[data-tema="koyu"] .strip.today .ic,html[data-tema="koyu"] .strip.today .cnt{background:#000}
+html[data-tema="koyu"] .btn{color:#111}
+html[data-tema="koyu"] .btn.ghost{background:transparent;border:1.5px solid #ECEAE6;color:#ECEAE6}
+html[data-tema="koyu"] .seg{background:#252525}
+html[data-tema="koyu"] .seg button{color:#B2AEA7}
+html[data-tema="koyu"] .seg button.on{background:#ECEAE6;color:#111}
+html[data-tema="koyu"] input.in,html[data-tema="koyu"] select.in{background:#1A1A1A;border-color:#3A3A3A;color:#ECEAE6}
+html[data-tema="koyu"] .mbar,html[data-tema="koyu"] .stack,html[data-tema="koyu"] .prog{background:#2C2C2C}
+html[data-tema="koyu"] .mbar i{background:#ECEAE6}
+html[data-tema="koyu"] .chipx.g,html[data-tema="koyu"] .badge2.green,html[data-tema="koyu"] .chip.al,html[data-tema="koyu"] .tag.yeni{background:#13261B;color:#5FD08C}
+html[data-tema="koyu"] .chip.sat,html[data-tema="koyu"] .tag.red{background:#2E1513;color:#FF8A82}
+html[data-tema="koyu"] .chip.gold,html[data-tema="koyu"] .badge2.gold{background:#2B2112;color:#E3B354}
+html[data-tema="koyu"] .banner.red{background:#2B1A17;border-color:#4A2A25;color:#F2B8B1}
+html[data-tema="koyu"] .banner.warn{background:var(--surf);border-color:#444;color:var(--sub)}
+html[data-tema="koyu"] .banner.ok{background:#13261B;border-color:#24543A;color:#9BE3B7}
+html[data-tema="koyu"] .banner.gold{background:#2B2112;border-color:#4D3A18;color:#E8D3A2}
+html[data-tema="koyu"] .pill{background:var(--surf);border-color:#333}
+html[data-tema="koyu"] .tabbar{background:#000;border-top:1px solid #222}
+html[data-tema="koyu"] .tabbar a,html[data-tema="koyu"] .tabbar button{color:#8C8880}
+html[data-tema="koyu"] .tabbar a.on,html[data-tema="koyu"] .tabbar a[data-tab="altin"].on{color:#fff}
+html[data-tema="koyu"] .tabbar .mid{background:var(--red);color:#fff}
+html[data-tema="koyu"] .sheet{background:#1A1A1A;color:#ECEAE6;border-top:1px solid #333}
+html[data-tema="koyu"] .sheet-bg{background:rgba(0,0,0,.7)}
+html[data-tema="koyu"] .sheet a.btn{color:#111}
+html[data-tema="koyu"] .sheet a.btn.ghost{color:#ECEAE6}
+html[data-tema="koyu"] .x{background:#252525;color:#B2AEA7}
+html[data-tema="koyu"] .ib{border-color:#6B6862;color:#B2AEA7}
+html[data-tema="koyu"] .emir{background:#252525;color:#ECEAE6;border-color:#333;border-left-color:#ECEAE6}
+html[data-tema="koyu"] .emir button{background:#ECEAE6;color:#111}
+html[data-tema="koyu"] details.detay{border-top-color:#ECEAE6}
+html[data-tema="koyu"] .kontrol{background:var(--surf);border-color:#333;color:var(--sub)}
+html[data-tema="koyu"] .kontrol.eksik{background:#2B1A17;border-color:#4A2A25;color:#F2B8B1}
+html[data-tema="koyu"] .kontrol.eksik b{color:#F2B8B1}
+html[data-tema="koyu"] .toast{background:#ECEAE6;color:#111}
+html[data-tema="koyu"] .esik i{background:repeating-linear-gradient(90deg,#6B6862 0 4px,transparent 4px 8px)}
+html[data-tema="koyu"] .lrow .rk{color:#6B6862}
+html[data-tema="koyu"] .card.calm{background:var(--surf)}
+html[data-tema="koyu"] .mini i{background-image:repeating-linear-gradient(-55deg,rgba(0,0,0,.45) 0 2px,transparent 2px 6px)}
+/* satır içi renkler */
+html[data-tema="koyu"] [style*="background:#ECE9E3"]{background:#2A2A2A!important;color:#9A968F!important}
+html[data-tema="koyu"] [style*="background:#E4E1DB"]{background:#2A2A2A!important;color:#ECEAE6!important}
+html[data-tema="koyu"] [style*="background:#111111;color:#F6F5F2"]{background:#ECEAE6!important;color:#111!important}
+html[data-tema="koyu"] [style*="background:#111111;border"]{background:#ECEAE6!important;border-color:#0F0F0F!important}
+html[data-tema="koyu"] [style*="background-color:#111111"]{background-color:#ECEAE6!important}
+html[data-tema="koyu"] [style*="color:#111111"]{color:#ECEAE6!important}
+html[data-tema="koyu"] [style*="color:#4A5058"]{color:#B2AEA7!important}
+html[data-tema="koyu"] [style*="background:#CFCBC4"]{background:#4A4742!important}
+html[data-tema="koyu"] [style*="background:#E9F8EF"]{background:#13261B!important}
+html[data-tema="koyu"] [style*="background:#FFF4E5"],html[data-tema="koyu"] [style*="background:#FDF3E3"]{background:#2B2112!important}
+html[data-tema="koyu"] [style*="color:#15803D"]{color:#5FD08C!important}
+html[data-tema="koyu"] [style*="color:#B45309"],html[data-tema="koyu"] [style*="color:#B7791F"]{color:#E0A040!important}
+html[data-tema="koyu"] [style*="linear-gradient(90deg,#DAD6CE"]{filter:invert(1) hue-rotate(180deg)}
+html[data-tema="koyu"] [style*="border:1.5px dashed #6B6862"]{border-color:#8F8B84!important}
+html[data-tema="koyu"] svg [stroke="#111111"]{stroke:#ECEAE6}
+html[data-tema="koyu"] svg [fill="#111111"]{fill:#ECEAE6}
+html[data-tema="koyu"] svg [stroke="#E1DDD5"]{stroke:#2C2C2C}
+html[data-tema="koyu"] svg [stroke="#6B6862"]{stroke:#8F8B84}
+html[data-tema="koyu"] svg [fill="#6B6862"]{fill:#8F8B84}
+html[data-tema="koyu"] svg[stroke="#111111"]{stroke:#ECEAE6}
+html[data-tema="koyu"] [style*="background:#111111"]:not([style*="color:#F6F5F2"]):not([style*="border:3px"]){background:#ECEAE6!important}
+html[data-tema="koyu"] .leg i[style*="#111111"]{background:#ECEAE6!important}

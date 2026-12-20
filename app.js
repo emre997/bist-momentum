@@ -131,6 +131,16 @@ async function veriYukle() {
 const cfg = (k, def) => (D && D.config && D.config[k] !== undefined && D.config[k] !== null) ? D.config[k] : def;
 const islemGunu = () => (D && D.execDate) || sonrakiIsGunu(D.dataDate);
 
+/* ---------- gece modu ---------- */
+function temaUygula() {
+  const t = ayar.tema();
+  const koyu = t === 'koyu' || (t !== 'acik' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.tema = koyu ? 'koyu' : 'acik';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0F0F0F' : '#E7E4DE';
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaUygula); } catch (e) { /* eski tarayıcı */ }
+const TEMA_AD = { oto: 'OTOMATİK', acik: 'AÇIK', koyu: 'KOYU' };
+
 /* ---------- ayarlar ---------- */
 const ayar = {
   kom: () => store.get('kom', 0.2) / 100,
@@ -140,6 +150,7 @@ const ayar = {
   ucret: () => (cfg('ppfFeePct', 1) + cfg('ppfSpreadPct', 7)) / 100,
   altinStopaj: () => store.get('altinStopaj', cfg('goldStopajPct', 17.5)),
   tavsiye: () => store.get('tavsiye', true),
+  tema: () => store.get('tema', 'oto'),
   gunluk: () => store.get('gunlukGoster', false),
   tavan: () => cfg('capPct', 15) / 100,
   azaltHedef: () => cfg('trimToPct', 10) / 100,
@@ -996,6 +1007,8 @@ function ayarlarHtml() {
     ${kaydetSatiri('altinAdIn', esc(ayar.altinAd()), 'ör. ZGOLD', 'Altın fonu kodu', 'text')}
     ${kaydetSatiri('altinStopajIn', virgul(ayar.altinStopaj(), 1), 'ör. 17,5', 'Altın fonu stopaj oranı (%)')}
     <div class="note">Altın fonunun günlük fiyatı motorun listesindeki fonlar için gelir (${esc((cfg('goldCodes', []) || []).join(', '))}). Başka bir fon seçersen GitHub'daki config.json dosyasına da ekle.</div>
+    <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Görünüm (gece modu)<button class="btn xs ghost" data-act="temaDegis">${TEMA_AD[ayar.tema()] || 'OTOMATİK'}</button></label>
+    <div class="note" style="margin-top:-6px">Otomatik: telefonun karanlık modunu izler. Dokundukça Otomatik, Açık, Koyu arasında döner.</div>
     <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Günlük değişimi göster<button class="btn xs ${ayar.gunluk() ? '' : 'ghost'}" data-act="gunlukAc">${ayar.gunluk() ? 'AÇIK' : 'KAPALI'}</button></label>
     <div class="note" style="margin-top:-6px">Kapalıyken ana ekranda günlük kâr/zarar yerine aylık sonuç görünür. Sık bakmak kayıp korkusunu büyütür.</div>
     <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Durumsal tavsiyeler<button class="btn xs ${ayar.tavsiye() ? '' : 'ghost'}" data-act="tavsiyeAc">${ayar.tavsiye() ? 'AÇIK' : 'KAPALI'}</button></label>
@@ -1465,6 +1478,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'yedekAl') return yedekAl();
   if (act === 'yedekYukle') return document.getElementById('yedekDosya').click();
   if (act === 'tavsiyeAc') { store.set('tavsiye', !ayar.tavsiye()); ciz(); return ayarYenile(); }
+  if (act === 'temaDegis') { const sira = ['oto', 'acik', 'koyu']; store.set('tema', sira[(sira.indexOf(ayar.tema()) + 1) % 3], true); temaUygula(); return ayarYenile(); }
   if (act === 'gunlukAc') { store.set('gunlukGoster', !ayar.gunluk()); ciz(); return ayarYenile(); }
   if (act === 'zararTamam') { const p = pfOku(); p.zararNotu = null; pfYaz(p); return ciz(); }
   if (act === 'tedbirEkle') {
