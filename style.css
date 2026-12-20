@@ -399,3 +399,23 @@ html[data-tema="koyu"] .card,html[data-tema="koyu"] .strip,html[data-tema="koyu"
 html[data-tema="koyu"] body::before{mix-blend-mode:screen;opacity:.06}
 html[data-tema="koyu"] .hero .qa,html[data-tema="koyu"] .hero .qa>*+*{border-color:#2C2C2C}
 html[data-tema="koyu"] .hero .chipx.g{background:none;color:#6FD08C}
+
+/* v5.7: ritim satırı, sistem geçmişi, sakin onay */
+.ritim{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;color:var(--mut);padding:0 4px;margin:-4px 0 12px}
+.ritim .aralik{display:inline-block;width:44px;height:4px;background:var(--line);border-radius:2px;margin-left:6px;vertical-align:middle;overflow:hidden}
+.ritim .aralik i{display:block;height:100%;background:var(--mut)}
+.gg{stroke:var(--line);stroke-width:1} .gt{fill:var(--mut)} .gs{stroke:var(--txt)} .gts{fill:var(--txt)}
+.gth,.gtr{display:grid;grid-template-columns:40px repeat(5,1fr);gap:4px;text-align:right;font-size:12px;align-items:center}
+.gth{color:var(--mut);font-size:11px;letter-spacing:.04em;padding:6px 0;border-bottom:1px solid var(--line)} .gth span:first-child,.gtr span:first-child{text-align:left}
+.gtr{padding:6px 0;border-bottom:1px solid var(--line)} .gtr:last-child{border-bottom:0} .gtr b{font-weight:800}
+.gtab{padding-top:4px;padding-bottom:4px}
+.gvar{margin:0 0 8px;padding-left:18px;font-size:13px;line-height:1.55;color:var(--sub)}
+.sakin{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(86vw,340px);background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:16px 18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.16);animation:sakin 4.2s ease both}
+.sakin svg{width:30px;height:30px;fill:none;stroke:var(--upt);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sakin svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:ciz 0.7s .25s ease forwards}
+.sakin .st{font:700 17px var(--cond);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.sakin .ss{font-size:13px;color:var(--sub);line-height:1.5;margin-top:4px}
+@keyframes sakin{0%{opacity:0;transform:translate(-50%,10px)}10%{opacity:1;transform:translate(-50%,0)}86%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
+@keyframes ciz{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.sakin,.sakin svg path{animation:none}.sakin svg path{stroke-dashoffset:0}}
+html[data-tema="koyu"] .sakin{border-color:#7A2420}
