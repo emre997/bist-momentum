@@ -540,6 +540,25 @@ function disiplinKarti(p, V) {
   return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="lbl">Disiplin${ib('uyum')}</div><div style="margin-top:4px">${sol}</div></div><div style="text-align:right;min-width:104px;white-space:nowrap">${sag}</div></div>`;
 }
 
+/* ---------- 30 günlük çizgi: portföy ve PPF ---------- */
+function hero30(p) {
+  const g = Object.keys(p.snaps).sort().slice(-31); if (g.length < 5) return '';
+  const A = [100], B = [100]; let idx = 100;
+  for (let i = 1; i < g.length; i++) {
+    const a = p.snaps[g[i - 1]], b = p.snaps[g[i]];
+    if (a.v) idx *= (b.v - (b.f - a.f)) / a.v;
+    A.push(idx); B.push(100 + ppfDonem(g[0], g[i]));
+  }
+  const t0 = parseIso(g[0]).getTime(), t1 = parseIso(g[g.length - 1]).getTime() || t0 + 1;
+  const tum = A.concat(B), mn = Math.min(...tum), mx = Math.max(...tum), pay = Math.max((mx - mn) * 0.15, 0.05);
+  const X = (d) => ((parseIso(d).getTime() - t0) / Math.max(t1 - t0, 1) * 300).toFixed(1);
+  const Y = (v) => (52 - (v - (mn - pay)) / ((mx + pay) - (mn - pay)) * 48).toFixed(1);
+  const hat = (S) => S.map((v, i) => X(g[i]) + ',' + Y(v)).join(' ');
+  const gun = Math.round((t1 - t0) / 86400000);
+  return `<div class="spark"><svg viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Son ${gun} gün: portföy ve PPF"><polyline points="${hat(B)}" fill="none" stroke="#8C8880" stroke-width="1.6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="${hat(A)}" fill="none" stroke="#F6F5F2" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="sl"><span>Son ${gun} gün</span><span>Sen <b>${pct(A[A.length - 1] - 100)}</b> · PPF <b>${pct(B[B.length - 1] - 100)}</b></span></div></div>`;
+}
+
 /* ---------- düşüş modu ---------- */
 function dususDurumu(p) {
   const g = Object.keys(p.snaps).sort(); if (g.length < 5) return null;
@@ -733,7 +752,7 @@ function ekranBugun() {
   const gunluk = ppfGunlukNet() * V.ppf;
   h += `<div class="hero"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <span style="font-size:18px;color:#8C8880;font-weight:600">TL</span></div>
     <div class="chips">${V.hisseler.length ? '' : `<span class="chipx g">↗ +${tl(gunluk)} / gün</span>`}<span class="chipx">${dagYazi}</span>${degisim ? `<span class="chipx">${degisim.replace(/^ · /, '')}</span>` : ''}</div>
-    <div class="qa"><a href="#liste"><svg viewBox="0 0 24 24"><path d="M5 18V11M10 18V6M15 18v-4M20 18V9"/></svg>Liste</a><button data-act="karne"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3V4Z"/></svg>Karne</button><button data-act="saglik"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Sistem</button></div></div>`;
+    ${hero30(p)}<div class="qa"><a href="#liste"><svg viewBox="0 0 24 24"><path d="M5 18V11M10 18V6M15 18v-4M20 18V9"/></svg>Liste</a><button data-act="karne"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3V4Z"/></svg>Karne</button><button data-act="saglik"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Sistem</button></div></div>`;
   const kalanGun = isGunuFarki(bugunIso(), D.nextMonthEnd);
   const stripCls = kalan.length ? 'strip act' : D.decision.isToday ? 'strip today' : 'strip';
   const stripIc = kalan.length ? '<path d="M5 7h14M5 12h14M5 17h9"/>' : '<path d="M5 12.5 10 17.5 19 7"/>';
@@ -828,17 +847,12 @@ function yedekHatirlatma(p) {
   return `<div class="card yedek"><div class="lbl">YEDEK</div><div class="small" style="margin:6px 0 10px;line-height:1.5">${gun === null ? 'Portföy kayıtların sadece bu telefonda duruyor.' : `Son yedek ${gun} gün önce alındı.`} Telefon değişirse ya da site verisi silinirse hepsi gider. Yedeği Google Drive'a kaydet; gerekirse Ayarlar'dan geri yüklersin.</div>
     <div class="grid2"><button class="btn sm" data-act="yedekAl">Drive'a yedekle</button><button class="btn ghost sm" data-act="yedekErtele">Sonra</button></div></div>`;
 }
-function halka(dilim, merkez, alt) {
-  const r = 46, C = 2 * Math.PI * r; let bas = 0;
-  const yay = dilim.filter((d) => d[0] > 0.004).map((d) => { const l = d[0] * C, o = `<circle cx="60" cy="60" r="${r}" stroke="${d[1]}" stroke-width="14" fill="none" stroke-dasharray="${(d[0] > 0.996 ? l : Math.max(l - 3, 0.1)).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-bas).toFixed(1)}" transform="rotate(-90 60 60)"/>`; bas += l; return o; }).join('');
-  return `<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Dağılım" style="flex:none"><circle cx="60" cy="60" r="${r}" stroke="#E1DDD5" stroke-width="14" fill="none"/>${yay}<text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#111111" font-family="Barlow Condensed">${merkez}</text><text x="60" y="75" text-anchor="middle" font-size="11" fill="#6B6862" font-family="Barlow Condensed">${alt}</text></svg>`;
-}
+const cubuk = (dilim) => `<div class="dag">${dilim.filter((d) => d[0] > 0.004).map((d) => `<i style="flex:${d[0].toFixed(4)};background:${d[1]}"></i>`).join('')}</div>`;
 function yerKarti(V, P, isVar) {
   const t = V.toplam || 1, H = isVar ? P.hedef : { hisse: V.hisse, altin: V.altin, ppf: V.ppf };
   const yer = [[ppfEt(), V.ppf, H.ppf, '#111111'], [AltinEt(), V.altin, H.altin, '#C98A1A'], ['Hisseler', V.hisse, H.hisse, '#2E9E57']];
   const esik = Math.max(1000, t * 0.01);
   const fark = yer.filter((y) => Math.abs(y[2] - y[1]) >= esik).length;
-  const enBuyuk = yer.slice().sort((a, b) => b[2] - a[2])[0];
   const satir = (y) => {
     const f = y[2] - y[1];
     const d = Math.abs(f) < esik ? '<span class="up">✓ yerinde</span>' : f > 0 ? `<span class="up">+${tl(f)} girecek</span>` : `<span class="dn">−${tl(-f)} çıkacak</span>`;
@@ -846,9 +860,9 @@ function yerKarti(V, P, isVar) {
     return `<div class="leg" style="${pasif ? 'color:#8C8880' : ''}"><span><i style="background:${y[3]}"></i><span style="display:block"><span style="display:block">${y[0]}</span>${pasif ? '' : `<span class="small" style="display:block;font-weight:500">${d}</span>`}</span></span><b style="font-weight:${pasif ? 500 : 700}">${num(y[2])}</b></div>`;
   };
   return `<div class="card"><div class="h2row"><span class="ct">Paran nerede olmalı</span><span class="small" style="font-weight:600;color:${fark ? 'var(--amber)' : 'var(--upt)'}">${fark ? `${fark} yerde değişiklik` : '✓ Her şey yerinde'}</span></div>
-    <div style="display:flex;align-items:center;gap:16px;margin-top:12px">${halka(yer.map((y) => [y[2] / t, y[3]]), yuzde(enBuyuk[2] / t * 100), enBuyuk[0].replace(/ \(.*\)/, ''))}
-    <div style="flex:1;min-width:0">${yer.map(satir).join('')}</div></div>
-    <div class="note" style="margin-top:8px">${isVar ? 'Halka işlemlerden sonraki hedef dağılımı gösteriyor; satırlarda ne kadar para gireceği ya da çıkacağı yazıyor.' : 'Hedef dağılım bugünküyle aynı; para taşımana gerek yok.'}</div></div>`;
+    <div style="margin-top:12px"><div class="dagrow"><span>Şimdi</span>${cubuk(yer.map((y) => [y[1] / t, y[3]]))}</div>${isVar ? `<div class="dagrow"><span>Olmalı</span>${cubuk(yer.map((y) => [y[2] / t, y[3]]))}</div>` : ''}</div>
+    <div style="margin-top:6px">${yer.map(satir).join('')}</div>
+    <div class="note" style="margin-top:8px">${isVar ? 'Üstteki çubuklar şimdiki ve işlemlerden sonraki dağılımı gösteriyor; satırlarda ne kadar para gireceği ya da çıkacağı yazıyor.' : 'Hedef dağılım bugünküyle aynı; para taşımana gerek yok.'}</div></div>`;
 }
 function piyasaKutusu() {
   const m = D.market, f = Math.max(0, Math.min(1, (m.diffPct + 30) / 60)), n = 30;
@@ -1377,13 +1391,32 @@ function csvIndir() {
 
 /* ---------- yönlendirme ve olaylar ---------- */
 const EKRAN = { bugun: ekranBugun, portfoy: ekranPortfoy, liste: ekranListe, altin: ekranAltin };
+/* ---------- hareket ve titreşim ---------- */
+const AZ_HAREKET = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || navigator.webdriver;
+let SON_EKRAN = null, GECIS_ZAMAN = null;
+function sayiSay() {
+  const el = document.querySelector('.hero .big'); if (!el || !el.firstChild || el.firstChild.nodeType !== 3) return;
+  const yazi = el.firstChild.nodeValue, hedef = parseInt(yazi.replace(/\D/g, ''), 10); if (!hedef) return;
+  const bas = performance.now(), sure = 650;
+  const adim = (t) => {
+    const k = Math.min(1, (t - bas) / sure), e = 1 - Math.pow(1 - k, 3);
+    if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = k < 1 ? num(Math.round(hedef * e)) + ' ' : yazi;
+    if (k < 1) requestAnimationFrame(adim);
+  };
+  requestAnimationFrame(adim);
+}
+const TITRET = new Set(['shKaydet', 'yaptim', 'topluOnay', 'emirKopyala', 'kopyalaTek', 'kaydet', 'yedekAl', 'temaDegis', 'tavsiyeTamam', 'atla']);
+const titret = (ms = 14) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* yok say */ } };
+
 function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === (EKRAN[tab] ? tab : 'bugun')));
   if (!D) { $app.innerHTML = head('BUGÜN', '') + '<div class="banner red">Veri yüklenemedi. İnternet bağlantını kontrol et.</div>'; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
+  const gecis = tab !== SON_EKRAN; SON_EKRAN = tab;
   $app.innerHTML = (EKRAN[tab] || ekranBugun)();
+  if (gecis && !AZ_HAREKET()) { document.body.classList.add('gecis'); clearTimeout(GECIS_ZAMAN); GECIS_ZAMAN = setTimeout(() => document.body.classList.remove('gecis'), 900); sayiSay(); }
   if (alt) { const el = document.getElementById(alt); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 60); }
   if (tab0 === 'islem' && !SHEET) { history.replaceState(null, '', '#bugun'); pencereAc('islem', { tur: 'AL' }); }
 }
@@ -1445,6 +1478,7 @@ async function kopyala(metin) {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
+  if (TITRET.has(act)) titret();
   if (act === 'kaydet') return alanKaydet(b.dataset.id);
   if (act === 'kapat') return pencereKapat();
   if (act === 'shKaydet') return pencereKaydet();

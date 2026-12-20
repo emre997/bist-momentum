@@ -271,13 +271,54 @@ a.btn{text-decoration:none;text-align:center}
 .sheet a.btn{color:#fff}
 .sheet a.btn.ghost{color:#111}
 
+/* ===== Sadelik katmanı (v5.6) ===== */
+/* büyük harf: sadece ana başlık ve sayılar */
+.lbl,.head .subt,.h2row small,.kutu .k1,.chipx,.badge2,.chip,.tag,.fresh{font-family:Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0;font-weight:600}
+.lbl{font-size:13px}
+.chipx,.badge2,.chip,.tag,.fresh{font-size:12.5px}
+.head .subt{font-size:13px}
+.hero .lbl{font-weight:500}
+.esik{font-family:Barlow,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+/* az kutu, çok boşluk */
+.kutu{background:none;padding:0 0 0 12px;border-left:2px solid var(--line);border-radius:0}
+.hero .chips{gap:6px 16px}
+.hero .chipx{background:none;padding:0;color:#9A968F;border-radius:0}
+.hero .chipx.g{background:none;color:#6FD08C}
+.hero .qa{gap:0;margin-top:18px;border-top:1px solid #262626}
+.hero .qa a,.hero .qa button{background:transparent;border-radius:0;padding:14px 4px 4px}
+.hero .qa>*+*{border-left:1px solid #262626}
+/* kırmızı = senden bir şey bekleniyor; zarar soluk tonda */
+:root{--dn:#A8504A}
+.hero .dn{color:#D98A83}
+/* 30 günlük çizgi */
+.spark{margin-top:16px}
+.spark svg{display:block;width:100%;height:56px;overflow:visible}
+.spark .sl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#9A968F;margin-top:8px}
+.spark .sl b{color:#F6F5F2;font-weight:600}
+/* dağılım çubuğu */
+.dagrow{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:10px;font-size:12px;color:var(--mut);margin:8px 0}
+.dag{display:flex;gap:2px;height:12px}
+.dag i{display:block;height:100%;min-width:3px;border-radius:2px}
+/* hareket */
+@keyframes gir{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.gecis .screen>*{animation:gir .34s cubic-bezier(.2,.7,.2,1) both}
+body.gecis .screen>*:nth-child(2){animation-delay:.04s} body.gecis .screen>*:nth-child(3){animation-delay:.08s}
+body.gecis .screen>*:nth-child(4){animation-delay:.12s} body.gecis .screen>*:nth-child(5){animation-delay:.16s}
+body.gecis .screen>*:nth-child(n+6){animation-delay:.2s}
+.btn,.iconbtn,.qa a,.qa button,.tabbar a,.tabbar button{transition:transform .12s ease,color .2s ease,box-shadow .2s ease}
+.btn:active,.iconbtn:active,.qa a:active,.qa button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){body.gecis .screen>*{animation:none}.btn,.iconbtn,.qa a,.qa button{transition:none}}
+/* beton dokusu */
+.screen{position:relative;z-index:1}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+
 /* ===== Gece modu ===== */
 html[data-tema="koyu"]{color-scheme:dark}
 html[data-tema="koyu"]{
   --bg:#0F0F0F; --surf:#1A1A1A; --surf2:#252525; --line:#2C2C2C;
   --txt:#ECEAE6; --mut:#8F8B84; --sub:#B2AEA7;
   --pri:#ECEAE6; --blue:#ECEAE6; --bluet:#ECEAE6; --bluebg:#2A2A2A;
-  --red:#E5362D; --redt:#FF6B62; --up:#3DBB6B; --upt:#5FD08C; --dn:#E5362D;
+  --red:#E5362D; --redt:#FF6B62; --up:#3DBB6B; --upt:#5FD08C; --dn:#D98A83;
   --amber:#E0A040; --amberbg:#2B2112; --gold:#D9A441; --goldt:#E3B354; --plat:#ECEAE6; --hisse:#3DBB6B;
 }
 html[data-tema="koyu"], html[data-tema="koyu"] body{background:#0F0F0F}
@@ -355,3 +396,6 @@ html[data-tema="koyu"] [style*="background:#111111"]:not([style*="color:#F6F5F2"
 html[data-tema="koyu"] .leg i[style*="#111111"]{background:#ECEAE6!important}
 /* gece modu: kutuları ayıran koyu kırmızı çerçeve */
 html[data-tema="koyu"] .card,html[data-tema="koyu"] .strip,html[data-tema="koyu"] .banner,html[data-tema="koyu"] .kontrol{border:1px solid #7A2420}
+html[data-tema="koyu"] body::before{mix-blend-mode:screen;opacity:.06}
+html[data-tema="koyu"] .hero .qa,html[data-tema="koyu"] .hero .qa>*+*{border-color:#2C2C2C}
+html[data-tema="koyu"] .hero .chipx.g{background:none;color:#6FD08C}
