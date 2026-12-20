@@ -419,3 +419,5 @@ html[data-tema="koyu"] .hero .chipx.g{background:none;color:#6FD08C}
 @keyframes ciz{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.sakin,.sakin svg path{animation:none}.sakin svg path{stroke-dashoffset:0}}
 html[data-tema="koyu"] .sakin{border-color:#7A2420}
+
+.sok{border-left:3px solid var(--mut)}

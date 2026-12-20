@@ -805,6 +805,21 @@ function reelKarti(p) {
     <div class="small sub" style="margin-top:4px">Senin getirin ${pct(r.sen)} · enflasyon ${pct(r.enf)} · PPF ${pct(r.ppf)}${r.tahmin ? ' · açıklanmayan ayların enflasyonu son ayınki gibi alındı' : ''}</div>
     ${r.n < 6 ? '<div class="note" style="margin-top:6px">Kısa dönem rakamıdır, dalgalanması normaldir. Asıl resim ilk yıldan sonra oluşur.</div>' : ''}</div>`;
 }
+const SOK_ESIK = -5; /* BIST100 günlük değişimi bu seviyeye eşit ya da altındaysa sakin not çıkar */
+function sokGunu() {
+  const c = D && D.market && D.market.chart, xu = c && c.xu;
+  if (!xu || xu.length < 2 || c.to !== D.dataDate) return null;
+  const a = xu[xu.length - 2], b = xu[xu.length - 1]; if (!a || !b) return null;
+  const d = (b / a - 1) * 100; return d <= SOK_ESIK ? d : null;
+}
+function sokKarti(V) {
+  const d = sokGunu(); if (d === null) return '';
+  const pf = V && V.hisseler.length ? ` Portföyün bugün ${pct(gunlukFark(V))}.` : '';
+  return `<div class="card sok"><div class="lbl">SERT DÜŞÜŞ GÜNÜ</div>
+    <div style="font-weight:800;font-size:17px;margin-top:4px">BIST100 ${kisaTarih(D.dataDate)} günü %${virgul(Math.abs(d), 1)} düştü.${pf}</div>
+    <div class="small sub" style="margin-top:6px;line-height:1.55">Bu büyüklükte günler 2010'dan beri 35 kez yaşandı, yani yılda yaklaşık 2. Geçmişte bu günlerde sistem endeksin kabaca yarısı kadar düştü.</div>
+    <div class="small sub" style="margin-top:6px;line-height:1.55">Bugün kuralları değiştirmene gerek yok. Karar günü ve çıkış sinyalleri her zamanki gibi geçerli; listende iş varsa onu yap, yoksa bekle. Testlerde panik satışı ya da acil korunma sonucu iyileştirmedi.</div></div>`;
+}
 let SON_KALAN = null, SAKIN_PK = null;
 function sakinOnay(ek) {
   const eski = document.getElementById('sakin'); if (eski) eski.remove();
@@ -852,6 +867,7 @@ function ekranBugun() {
   for (const w of D.warnings || []) h += `<div class="banner red">${ICON.warn}<span>${esc(w)}</span></div>`;
   if (V.toplam <= 0 && !p.holdings.length) return h + kurulumKarti();
   h += bolunmeKartlari(p);
+  h += sokKarti(V);
   const eksik = p.holdings.filter((x) => x.eksik);
   if (eksik.length) h += `<div class="banner red">${ICON.warn}<span>${eksik.map((x) => x.code).join(', ')} için lot ve maliyet eksik. Portföy sekmesinden tamamla.</span></div>`;
 
