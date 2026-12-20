@@ -552,7 +552,8 @@ function disiplinKarti(p, V) {
 
 /* ---------- 30 günlük çizgi: portföy ve PPF ---------- */
 function hero30(p) {
-  const g = Object.keys(p.snaps).sort().slice(-31); if (g.length < 5) return '';
+  const ilkAkis = p.flows.length ? p.flows.map((x) => x.date).sort()[0] : ''; /* para ilk girmeden önceki günlerde PPF işlemiyordu; kıyas oradan başlamasın */
+  const g = Object.keys(p.snaps).sort().filter((d) => d >= ilkAkis).slice(-31); if (g.length < 5) return '';
   const A = [100], B = [100]; let idx = 100;
   for (let i = 1; i < g.length; i++) {
     const a = p.snaps[g[i - 1]], b = p.snaps[g[i]];
