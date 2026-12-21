@@ -1308,6 +1308,24 @@ def main():
                 print("altın benzer dönemler: uzun geçmiş alınamadı, eski kayıt korunuyor")
     except Exception as e:
         print("altın benzer dönemler hesaplanamadı:", e)
+    # ---- altın tetikleyici: sıradaki ay sonunda göreli kuralın gerektirdiği gram altın fiyatı (PPF getirisi şimdiki gibi kalırsa)
+    tetik = None
+    try:
+        p12 = ppf_12(gun)
+        once_g = [mm for mm in bosta_goreli if mm <= gun]
+        goreli_son = bosta_goreli[once_g[-1]] if once_g else ayar["idleStart"]["pick"]
+        if p12 is not None:
+            T = pd.Timestamp(sonraki_ay_sonu)
+            pay = ayar["idleMarginPts"] / 100
+            hedef = p12 + pay if goreli_son == "PPF" else p12 - pay
+            x = hedef / (1 - ayar["goldStopajPct"] / 100) if hedef > 0 else hedef
+            brut = x + ayar["goldFeePct"] / 100
+            taban = float(gram.asof(T - pd.Timedelta(days=365)))
+            gerek, simdi_g = taban * (1 + brut), float(gram.asof(gun))
+            tetik = {"date": T.date().isoformat(), "side": "giris" if goreli_son == "PPF" else "cikis",
+                     "need": r2(gerek, 0), "now": r2(simdi_g, 0), "pct": r2((gerek / simdi_g - 1) * 100, 1), "ppf12": r2(p12 * 100, 1)}
+    except Exception as e:
+        print("altın tetikleyici hesaplanamadı:", e)
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1335,6 +1353,7 @@ def main():
         "gold": {"today": altin_durum(gun), "decision": altin_karar,
                  "altins1Limit": r2(float(gram.asof(gun)) * 1.04 / 100, 2), "funds": fon_fiyat,
                  "analog": analog,
+                 "trigger": tetik,
                  "chart": {"gram": [r2(x, 0) for x in haftalik.values], "sma": [r2(x, 0) for x in haftalik_sma.values],
                            "from": haftalik.index[0].date().isoformat(), "to": haftalik.index[-1].date().isoformat()}},
         "decision": karar,

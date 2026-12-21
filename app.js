@@ -462,6 +462,69 @@ function plan(p, V) {
   return { ap, satis, azalt, alis, tut, transfer, bosSlot, pay, ppfBekle, hedef: { hisse: hisseSonra, altin: altinHedef, ppf: ppfHedef, toplam: V.toplam, n: tut.length + alis.length } };
 }
 
+/* ---------- v6.2: durum şeridi, tetikleyici seviyeler, süreç karnesi, haftalık değişim, filtre-kapalı geçmişi ---------- */
+const sgn = (x, d = 1) => (x === null || x === undefined || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + nf(d).format(Math.abs(x)));
+function haftalikSatir(B) { // her gün bir anlık görüntü saklar, ≥6 gün öncekiyle karşılaştırır (telefonda, yalnız bu cihazda)
+  const t = D.dataDate, now = { t, diff: D.market.diffPct, fark: B.fark, gram: D.gold && D.gold.today ? D.gold.today.gram : null, elig: D.decision ? D.decision.eligible : null };
+  let arr = store.get('hafta', []); if (!Array.isArray(arr)) arr = [];
+  const i = arr.findIndex((x) => x.t === t); if (i >= 0) arr[i] = now; else arr.push(now);
+  arr = arr.sort((x, y) => (x.t < y.t ? -1 : 1)).slice(-14); store.set('hafta', arr, true);
+  const sinir = iso(new Date(parseIso(t).getTime() - 6 * 86400000)), eski = arr.filter((x) => x.t <= sinir).pop();
+  if (!eski) return '';
+  const o = [], d0 = eski.diff, d1 = now.diff;
+  if (d0 !== null && d1 !== null && Math.abs(d1 - d0) >= 0.5) o.push(`BIST100'ün ortalamaya göre farkı ${sgn(d0)}% → ${sgn(d1)}%`);
+  if (eski.fark !== null && now.fark !== null && Math.abs(now.fark - eski.fark) >= 1) o.push(`altın-PPF farkı ${sgn(eski.fark)} → ${sgn(now.fark)} puan`);
+  if (eski.gram && now.gram && Math.abs(now.gram / eski.gram - 1) >= 0.01) o.push(`gram altın ${sgn((now.gram / eski.gram - 1) * 100)}%`);
+  if (eski.elig !== null && now.elig !== null && eski.elig !== now.elig) o.push(`şartları geçen hisse ${eski.elig} → ${now.elig}`);
+  return `<div class="small sub" style="line-height:1.5;padding-top:8px;border-top:1px solid rgba(0,0,0,.08)"><b style="color:var(--txt)">${kisaTarih(eski.t)}'den beri:</b> ${o.length ? o.join(' · ') + '.' : 'belirgin bir değişiklik yok.'}</div>`;
+}
+function durumSeridi(B, kalanGun, acik) {
+  const M = D.market, G = D.gold || {}, T = G.trigger, R = B && B.reel, rows = [];
+  if (M.ok) rows.push(['Piyasa filtresi', `Açık · BIST100 ortalamanın ${yuzde1(M.diffPct)} üstünde`, `Ay sonu kapanışı ortalamanın (≈ ${num(M.sma200)}) altında olursa hisseler satılır.`]);
+  else rows.push(['Piyasa filtresi', `Kapalı · BIST100 ortalamanın ${yuzde1(M.diffPct)} altında`, `Hisse alımı, endeks bir gün bile ≈ ${num(M.sma200)} üstünde kapatınca açılır (şimdiden +%${nf(1).format((M.sma200 / M.xu100 - 1) * 100)}); ay sonunu beklemez.`]);
+  if (B && B.secim !== null) {
+    let alt = bostaNeden(B) ? bostaNeden(B).charAt(0).toLocaleUpperCase('tr-TR') + bostaNeden(B).slice(1) + '.' : '';
+    if (T && !(R && R.on)) {
+      const ek = R && R.rate !== undefined && R.infl12 !== undefined ? ` Ya da PPF faizi enflasyonun (%${virgul(R.infl12, 1)}) altına inerse altına geçilir.` : '';
+      alt = T.side === 'giris'
+        ? `Altına geçiş için ${kisaTarih(T.date)} kapanışında gram altın ≈ ${num(T.need)} TL olmalı (şimdi ${num(D.gold.today.gram)}, +%${nf(0).format(T.pct)}; PPF getirisi şimdiki gibi kalırsa).${ek}`
+        : `PPF'ye dönüş için ${kisaTarih(T.date)} kapanışında gram altın ≈ ${num(T.need)} TL'nin altında olmalı (şimdi ${num(D.gold.today.gram)}, ${sgn(T.pct, 0)}%; PPF getirisi şimdiki gibi kalırsa).`;
+    }
+    rows.push(['Boştaki para', payYazi(B.secim) + (B.secim === 'ALTIN' ? ' · altında' : ' · bekliyor'), alt]);
+  }
+  rows.push(['Sıradaki karar', `${kisaTarih(D.nextMonthEnd)} · ${kalanGun <= 0 ? 'bugün' : kalanGun + ' iş günü sonra'}`, 'Karar ay sonu kapanışıyla verilir, işlem ertesi iş günü yapılır.']);
+  const ozet = `filtre ${M.ok ? 'açık' : 'kapalı'} · ${B && B.secim !== null ? payYazi(B.secim) : 'PPF'} · karar ${kalanGun <= 0 ? 'bugün' : kalanGun + ' iş günü sonra'}`;
+  return `<details class="detay" style="margin-top:10px"${acik ? ' open' : ''}><summary><span>Durum</span><small>${ozet}</small></summary><div class="detay-ic">${rows.map((r, i) => `<div style="padding:8px 0;${i ? 'border-top:1px solid rgba(0,0,0,.08)' : ''}"><div class="small muted">${r[0]}</div><div style="font-weight:700;margin-top:2px">${r[1]}</div><div class="small sub" style="line-height:1.5;margin-top:2px">${r[2]}</div></div>`).join('')}${haftalikSatir(B || { fark: null })}<div class="note" style="padding:6px 0 10px">Tahmin değil, kuralların aritmetiği. Kuralı değiştirmez. Yatırım tavsiyesi değildir.</div></div></details>`;
+}
+function surecKarnesi(p, V) {
+  const u = uyumOzet(p), dd = dususDurumu(p); if (!u.n && !dd) return '';
+  const s = sapmaBedeli(p, V), derin = dd && dd.dd < -28;
+  let yorum;
+  if (u.n >= 3 && u.oran < 70) yorum = 'Kuraldan sapma var; sonuç sistemin sonucu olmayabilir. Asıl iş, listeyi olduğu gibi uygulamak.';
+  else if (derin) yorum = 'Düşüş testte yaşanan aralığın dışında. Kurallara uysan bile veriyi ve kayıtlarını kontrol et.';
+  else if (u.n >= 3 && u.oran >= 90) yorum = 'Süreç sağlıklı: kuralı uyguluyorsun' + (dd ? ', düşüş testte yaşanan aralıkta.' : '.');
+  else yorum = 'Süreç genel olarak yolunda' + (u.n && u.oran < 90 ? '; küçük gecikmeler var.' : '.');
+  return `<div class="card tight"><div class="lbl" style="padding:10px 0 2px">SÜREÇ KARNESİ</div>
+    ${u.n ? `<div class="row"><span class="small sub">Kurala uyum (son 12 ay)</span><b>${yuzde(u.oran)} · ${u.ok}/${u.n}</b></div>` : ''}
+    ${u.n && (u.gec || u.kacti) ? `<div class="row"><span class="small sub">Geç yapılan · yapılmayan</span><b class="dn">${u.gec} · ${u.kacti}</b></div>` : ''}
+    ${dd ? `<div class="row"><span class="small sub">Portföy zirveden</span><b>${aralikYazi(dd.dd)}</b></div>` : ''}
+    ${s ? `<div class="row"><span class="small sub">Sapma bedeli</span><b class="${Math.abs(s.tl) < V.toplam * 0.001 ? '' : s.tl >= 0 ? 'up' : 'dn'}">${Math.abs(s.tl) < V.toplam * 0.001 ? '0 TL' : (s.tl >= 0 ? '+' : '−') + tl(Math.abs(s.tl))}</b></div>` : ''}
+    <div class="small" style="line-height:1.55;padding:8px 0 4px"><b>${yorum}</b></div>
+    <div class="note" style="padding:0 0 10px">Karne getiriyi değil süreci ölçer: iyi bir süreç her ay kazandırmaz, ama kötü bir süreç uzun vadede zarar yazar. Yatırım tavsiyesi değildir.</div></div>`;
+}
+function rejimKarti() {
+  const R = GECMIS && GECMIS.rejim; if (!R || !R.sum) return '';
+  const S = R.sum, N = R.now, kapali = !D.market.ok;
+  const ayYil = (isoD) => `${AY3[Number(isoD.slice(5, 7)) - 1]} ’${isoD.slice(2, 4)}`, sg0 = (x) => (x === null || x === undefined ? '–' : sgn(x, 0));
+  const simdi = kapali && N ? `Şu an kapalı: ${ayYil(N.start)} tarihinden beri, endeks o günden en fazla %${nf(0).format(Math.abs(N.dd))} düştü.` : kapali ? 'Şu an kapalı.' : 'Şu an açık: hisse alımına izin var.';
+  const satir = (e) => `<div class="gtr" style="grid-template-columns:54px repeat(4,1fr)"><span>${ayYil(e.start)}</span><span>${virgul(e.ay, 1)} ay</span><span class="dn">${sg0(e.dd)}</span><b class="${(e.r6 || 0) >= 0 ? 'up' : 'dn'}">${sg0(e.r6)}</b><b class="${(e.r12 || 0) >= 0 ? 'up' : 'dn'}">${sg0(e.r12)}</b></div>`;
+  return `<h2>Filtre kapalıyken ne oluyor?</h2><div class="card">
+    <div class="small" style="line-height:1.5"><b>${simdi}</b> Kapalıyken sistem hisse almaz; para PPF ya da altın fonunda bekler.</div>
+    <div class="small sub" style="line-height:1.5;margin-top:8px">2010'dan beri ${S.n} kapalı dönem oldu, ortanca ${virgul(S.ayMed, 1)} ay (${virgul(S.ayMin, 1)} ile ${virgul(S.ayMax, 1)} arası); ${S.uzun} tanesi 6 aydan uzun sürdü. Yeniden açıldıktan 12 ay sonra BIST100 ortanca <b style="color:var(--txt)">${sg0(S.r12Med)}%</b> (${sg0(S.r12Min)}% ile ${sg0(S.r12Max)}% arası).</div>
+    <div class="gtab" style="margin-top:10px"><div class="gth" style="grid-template-columns:54px repeat(4,1fr)"><span>dönem</span><span>süre</span><span>düşüş</span><span>6 ay</span><span>12 ay</span></div>${R.eps.map(satir).join('')}</div>
+    <div class="note" style="margin-top:8px">Düşüş: kapanış gününden dönem içindeki en kötü seviyeye. 6 ve 12 ay: filtre yeniden açıldıktan sonra BIST100'ün TL getirisi (nominal; enflasyon dahil, sistemin getirisi değil). Son 6 tamamlanmış dönem gösterildi. Geçmiş tekrar etmeyebilir. Yatırım tavsiyesi değildir.</div></div>`;
+}
+
 /* ---------- likidite uyarısı, dolum kalitesi, çıkış kriteri (v6.0) ---------- */
 const LK_UYARI = 2, LK_YUKSEK = 5; // emir / 60 günlük ortalama günlük hacim, yüzde (ihtiyat eşiği; geriye dönük test edilmedi)
 function likidite(code, tutar) {
@@ -957,6 +1020,7 @@ function ekranBugun() {
     ${kalan.length ? '' : `<div class="note" style="margin-top:-6px;padding:0 4px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Sıradaki karar ${kisaTarih(D.nextMonthEnd)} ${GUNLER[parseIso(D.nextMonthEnd).getDay()]} akşamı: yeni ayın listesi ve altın/PPF kararı çıkar.</span><button class="btn xs ghost" data-act="takvim">Takvime ekle</button></div>`}`;
   const ddR = dususDurumu(p);
   h += ritimSatiri(p, kalanGun, kalan.length > 0, ddR);
+  h += durumSeridi(B, kalanGun, kalan.length === 0);
   if (ppfDurum().kaynak === null) h += `<div class="banner red">${ICON.warn}<span>PPF'nin 1 yıllık getirisi otomatik alınamadı. <a href="#altin" style="color:inherit;font-weight:800">Altın sekmesinden</a> ${ppfEt()} fonunun 1 yıllık getirisini gir.${P.ppfBekle ? ' Hisse alımları bu değer girilince listelenecek, çünkü hangi hisselerin PPF\'yi geçtiği buna bağlı.' : ''}</span></div>`;
   h += tedbirliEldekiler(V);
 
@@ -996,6 +1060,7 @@ function ekranBugun() {
   if (mt) h += `<div class="card" style="border-color:rgba(158,167,179,.35)"><div class="lbl">AY SONU MUTABAKATI · ${AYLAR[parseIso(mt + '-01').getMonth()].toLocaleUpperCase('tr-TR')}</div><div class="small sub" style="margin:6px 0 10px;line-height:1.5">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>`;
   h += yedekHatirlatma(p);
   h += reelKarti(p);
+  h += surecKarnesi(p, V);
 
   // 3) ayrıntılar: katlanır
   let ek = piyasaKutusu() + bostaKutusu(B);
@@ -1282,6 +1347,7 @@ function ekranListe() {
   h += kaynak.length ? `<div class="card tight">${listeSatirlari(kaynak, elde, esik)}<div class="note" style="padding:4px 0 12px">Yüzde, son 12 ayın getirisi (son ay hariç)${ib('mom')}. Eşiğin üstündekiler PPF'yi geçiyor; piyasa şartı açılınca en güçlü ${HISSE_SAYISI} tanesi alınır.</div></div>`
     : `<div class="card note">Trend şartlarını geçen hisse yok.</div>`;
   h += piyasaGrafigi();
+  h += rejimKarti();
   const ex = K.excl || {};
   const cikan = [];
   if (ex.mcap && ex.mcap.length) cikan.push(`${ex.mcap.length} hisse piyasa değeri yüzünden`);
@@ -1324,12 +1390,12 @@ function altinBenzerKart() {
   const simdi = N.active
     ? `Şu an böyle bir dönemin içindeyiz: ${ayYil(N.start)} tarihinden beri ${N.days} gün, en derin düşüş %${nf(0).format(Math.abs(N.depth))}.`
     : `Şu an benzer durum yok (zirveden %${nf(0).format(Math.abs(N.dd))} aşağıda, 200 günlük ortalamaya göre ${sg(N.sma, 0)}%).`;
-  const satir = (e) => `<div class="gtr"><span>${ayYil2(e.start)}</span><span class="dn">${sg(e.depth)}</span><span>${e.rec === null ? 'dönmedi' : e.rec + ' g'}</span><b class="${renk(e.r3)}">${sg(e.r3)}</b><b class="${renk(e.r6)}">${sg(e.r6)}</b><b class="${renk(e.r12)}">${sg(e.r12)}</b></div>`;
+  const satir = (e) => `<div class="gtr" style="grid-template-columns:54px repeat(5,1fr)"><span>${ayYil2(e.start)}</span><span class="dn">${sg(e.depth)}</span><span>${e.rec === null ? 'dönmedi' : e.rec + ' g'}</span><b class="${renk(e.r3)}">${sg(e.r3)}</b><b class="${renk(e.r6)}">${sg(e.r6)}</b><b class="${renk(e.r12)}">${sg(e.r12)}</b></div>`;
   return `<div class="card"><div class="h2row"><span class="ct">Geçmişte benzer dönemler</span></div>
     <div class="small sub" style="line-height:1.5;margin-top:4px">Dolar bazlı ons altın, zirveden en az %${A.rule.dus} düşmüş ve 200 günlük ortalamanın en az %${A.rule.sma} altındayken.</div>
     <div class="small" style="line-height:1.5;margin-top:8px"><b>${simdi}</b></div>
     <div class="small sub" style="line-height:1.5;margin-top:8px">Geçmişte ${S.n} dönem oldu. Fiyatın 200 günlük ortalamanın üstüne dönmesi ortanca <b style="color:var(--txt)">${S.recMed} gün</b> sürdü (${S.recMin} ile ${S.recMax} arası). Dönem başından 12 ay sonra ons ortanca <b style="color:var(--txt)">${sg(S.r12Med)}%</b> (${sg(S.r12Min)}% ile ${sg(S.r12Max)}% arası).</div>
-    <div class="gtab" style="margin-top:10px"><div class="gth"><span>dönem</span><span>düşüş</span><span>dönüş</span><span>3 ay</span><span>6 ay</span><span>12 ay</span></div>${A.eps.map(satir).join('')}</div>
+    <div class="gtab" style="margin-top:10px"><div class="gth" style="grid-template-columns:54px repeat(5,1fr)"><span>dönem</span><span>düşüş</span><span>dönüş</span><span>3 ay</span><span>6 ay</span><span>12 ay</span></div>${A.eps.map(satir).join('')}</div>
     <div class="note" style="margin-top:8px">Dönem: ilk benzer gün. Düşüş: dönem içindeki en büyük düşüş (zirveye göre). Dönüş: ortalamanın üstüne ilk çıkışa kadar geçen gün. 3, 6, 12 ay: dönemin ilk gününden sonraki getiri (%). Yalnız ${S.n} örnek var, aralıklar geniş; biri tekrar etmeyebilir. Haftalık yenilenir (son: ${kisaTarih(A.at)}). Sistemin kararını değiştirmez. Yatırım tavsiyesi değildir.</div></div>`;
 }
 function ekranAltin() {
