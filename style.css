@@ -466,3 +466,24 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-mat .ky-ad{font-size:12px}
 
 .seg.ky-seg3 button{font-size:11px;letter-spacing:0;padding:0 2px;white-space:nowrap}
+
+/* Kıyas v6.6: kapalı bölümler, etiketler, senaryo, benim konutum */
+.ky-det>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:28px}
+.ky-det>summary::-webkit-details-marker{display:none}
+.ky-sum-t{font-size:14px;font-weight:700}
+.ky-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .15s;margin:-3px 4px 0 0}
+.ky-det[open]>summary .ky-chev{transform:rotate(225deg);margin-top:3px}
+.ky-det-b{margin-top:10px}
+.ky-ve{display:block;font-size:10px;line-height:1.2;color:var(--mut);font-weight:500;margin-top:1px;white-space:nowrap}
+.seg.ky-seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.ky-seg3 button{height:32px}
+.ky-sengir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.ky-sengir input.in{height:44px;padding:0 10px}
+.ky-sengir input.in[aria-invalid="true"]{border-color:var(--dn)}
+.ky-sen{display:grid;grid-template-columns:minmax(0,1fr) 54px 56px 56px;gap:2px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.ky-sen.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.1 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.ky-sen>span:not(.ky-ad){text-align:right;white-space:nowrap;font-weight:600}
+.ky-ben{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px 52px;gap:2px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12px}
+.ky-ben.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.1 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.ky-ben>span:not(.ky-ad){text-align:right;white-space:nowrap;font-weight:600}
+.ky-sen.h>span:not(.ky-ad),.ky-ben.h>span:not(.ky-ad){white-space:normal;line-height:1.1}
