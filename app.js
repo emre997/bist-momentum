@@ -1315,6 +1315,23 @@ function piyasaGrafigi() {
     <div class="grid3" style="margin-top:12px"><div class="kutu"><div class="k1">BIST 100</div><div class="k2">${num(m.xu100)}</div></div><div class="kutu"><div class="k1">Ortalama</div><div class="k2">${num(m.sma200)}</div></div><div class="kutu" style="background:${m.ok ? '#E9F8EF' : '#FFF4E5'}"><div class="k1">${m.ok ? 'Üstünde' : 'Gereken'}</div><div class="k2" style="color:${m.ok ? '#15803D' : '#B45309'}">${gereken}</div></div></div>
     <div class="note" style="margin-top:10px">Kalın siyah çizgi kesikli çizginin <b style="color:var(--txt)">üstündeyken</b> hisse alınır.${m.ok ? '' : ' Ay içinde ortalamanın üstünde kapanırsa ertesi gün erken giriş listesi çıkar.'}</div></div>`;
 }
+function altinBenzerKart() {
+  const A = D.gold && D.gold.analog; if (!A || !A.sum) return '';
+  const sg = (x, d = 0) => (x === null || x === undefined ? '–' : (x >= 0 ? '+' : '−') + nf(d).format(Math.abs(x)));
+  const renk = (x) => (x === null || x === undefined ? '' : x >= 0 ? 'up' : 'dn');
+  const ayYil = (iso) => `${AY3[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`, ayYil2 = (iso) => `${AY3[Number(iso.slice(5, 7)) - 1]} ’${iso.slice(2, 4)}`;
+  const N = A.now || {}, S = A.sum;
+  const simdi = N.active
+    ? `Şu an böyle bir dönemin içindeyiz: ${ayYil(N.start)} tarihinden beri ${N.days} gün, en derin düşüş %${nf(0).format(Math.abs(N.depth))}.`
+    : `Şu an benzer durum yok (zirveden %${nf(0).format(Math.abs(N.dd))} aşağıda, 200 günlük ortalamaya göre ${sg(N.sma, 0)}%).`;
+  const satir = (e) => `<div class="gtr"><span>${ayYil2(e.start)}</span><span class="dn">${sg(e.depth)}</span><span>${e.rec === null ? 'dönmedi' : e.rec + ' g'}</span><b class="${renk(e.r3)}">${sg(e.r3)}</b><b class="${renk(e.r6)}">${sg(e.r6)}</b><b class="${renk(e.r12)}">${sg(e.r12)}</b></div>`;
+  return `<div class="card"><div class="h2row"><span class="ct">Geçmişte benzer dönemler</span></div>
+    <div class="small sub" style="line-height:1.5;margin-top:4px">Dolar bazlı ons altın, zirveden en az %${A.rule.dus} düşmüş ve 200 günlük ortalamanın en az %${A.rule.sma} altındayken.</div>
+    <div class="small" style="line-height:1.5;margin-top:8px"><b>${simdi}</b></div>
+    <div class="small sub" style="line-height:1.5;margin-top:8px">Geçmişte ${S.n} dönem oldu. Fiyatın 200 günlük ortalamanın üstüne dönmesi ortanca <b style="color:var(--txt)">${S.recMed} gün</b> sürdü (${S.recMin} ile ${S.recMax} arası). Dönem başından 12 ay sonra ons ortanca <b style="color:var(--txt)">${sg(S.r12Med)}%</b> (${sg(S.r12Min)}% ile ${sg(S.r12Max)}% arası).</div>
+    <div class="gtab" style="margin-top:10px"><div class="gth"><span>dönem</span><span>düşüş</span><span>dönüş</span><span>3 ay</span><span>6 ay</span><span>12 ay</span></div>${A.eps.map(satir).join('')}</div>
+    <div class="note" style="margin-top:8px">Dönem: ilk benzer gün. Düşüş: dönem içindeki en büyük düşüş (zirveye göre). Dönüş: ortalamanın üstüne ilk çıkışa kadar geçen gün. 3, 6, 12 ay: dönemin ilk gününden sonraki getiri (%). Yalnız ${S.n} örnek var, aralıklar geniş; biri tekrar etmeyebilir. Haftalık yenilenir (son: ${kisaTarih(A.at)}). Sistemin kararını değiştirmez. Yatırım tavsiyesi değildir.</div></div>`;
+}
 function ekranAltin() {
   const G = D.gold, P = ppfDurum(), p = pfOku(), B = bostaDurum(p), sec = B.secim;
   const V = degerleme(p);
@@ -1346,6 +1363,7 @@ function ekranAltin() {
   }
   h += `<div class="card"><div class="h2row"><span class="ct">Gram altın · 1 yıl</span><b>${num(G.today.gram)} TL</b></div>
     <div style="display:flex;gap:14px;font-size:12px;color:var(--mut);margin:6px 0 8px"><span><span style="color:#C98A1A">━</span> Gram altın</span><span><span style="color:#8C8880">┅</span> 200 günlük ortalama (bilgi)</span></div>${grafik(G.chart)}</div>`;
+  h += altinBenzerKart();
   const fon = G.funds || {}, af = fon[ayar.altinAd()];
   h += `<div class="card tight"><div class="lrow"><span class="av" style="background:#E4E1DB;color:#111111">${esc(ayar.ppfAd()).slice(0, 4)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">PPF</div><div class="small muted">${D.ppf && D.ppf.basis === 'tlref' ? 'TLREF ile tahmini' : 'EVDS faiziyle tahmini'}</div></div><b>${tl(V.ppf)}</b></div>
     <div class="lrow"><span class="av" style="background:#FDF3E3;color:#B7791F">${esc(ayar.altinAd()).slice(0, 5)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">${AltinEt()}</div><div class="small muted">${af ? `Son fiyat ${num(af.p, 2)} TL` : ''}</div></div><b style="${V.altin > 0.5 ? '' : 'color:#8C8880'}">${tl(V.altin)}</b></div>

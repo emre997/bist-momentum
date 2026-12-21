@@ -617,6 +617,52 @@ def ppf_endeksi(net, stopaj):
     return {"from": net.index[0].date().isoformat(), "v": [round(float(x), 6) for x in brut]}
 
 
+# ---------------------------------------------------------------- altın: geçmişteki benzer dönemler (bilgi amaçlı; kararı etkilemez)
+def altin_benzer(s, tarih, esik_dus=0.25, esik_sma=0.08, pencere=1260, birlestir=63, en_fazla=6):
+    """USD ons için: zirveden (önceki ~5 yıl) en az %25 düşmüş VE 200 günlük ortalamanın en az %8 altında olan günler.
+    Aralarında 63 iş gününden kısa boşluk olan günler tek dönemdir. Eşikler baştan sabitlendi (kriterler EK 9)."""
+    s = s.dropna().astype(float)
+    zirve = s.rolling(pencere, min_periods=250).max()
+    sma = s.rolling(200).mean()
+    uygun = ((s <= (1 - esik_dus) * zirve) & (s <= (1 - esik_sma) * sma)).values
+    n = len(s)
+    eps = []
+    for i in np.where(uygun)[0]:
+        if eps and i - eps[-1][1] <= birlestir:
+            eps[-1][1] = int(i)
+        else:
+            eps.append([int(i), int(i)])
+
+    def getiri(a, k):
+        return round(float((s.iloc[a + k] / s.iloc[a] - 1) * 100)) if a + k <= n - 1 else None
+
+    def kayit(a, b):
+        ust = np.where((s.iloc[a:] > sma.iloc[a:]).values)[0]
+        return {"start": s.index[a].date().isoformat(), "end": s.index[b].date().isoformat(),
+                "depth": round(float((s.iloc[a:b + 1] / zirve.iloc[a:b + 1] - 1).min() * 100)),
+                "rec": int((s.index[a + ust[0]] - s.index[a]).days) if len(ust) else None,
+                "r3": getiri(a, 63), "r6": getiri(a, 126), "r12": getiri(a, 252)}
+
+    biten = [kayit(a, b) for a, b in eps if b < n - 1 - birlestir]
+    suren = [(a, b) for a, b in eps if b >= n - 1 - birlestir]
+    simdi = {"active": bool(suren), "today": bool(uygun[-1]),
+             "dd": round(float((s.iloc[-1] / zirve.iloc[-1] - 1) * 100), 1),
+             "sma": round(float((s.iloc[-1] / sma.iloc[-1] - 1) * 100), 1) if pd.notna(sma.iloc[-1]) else None}
+    if suren:
+        a, b = suren[-1]
+        simdi.update({"start": s.index[a].date().isoformat(),
+                      "days": int((s.index[-1] - s.index[a]).days),
+                      "depth": round(float((s.iloc[a:] / zirve.iloc[a:] - 1).min() * 100))})
+    rec = [e["rec"] for e in biten if e["rec"] is not None]
+    r12 = [e["r12"] for e in biten if e["r12"] is not None]
+    med = lambda x: round(float(np.median(x))) if x else None
+    ozet = {"n": len(biten), "recMed": med(rec), "recMin": min(rec) if rec else None, "recMax": max(rec) if rec else None,
+            "r12Med": med(r12), "r12Min": min(r12) if r12 else None, "r12Max": max(r12) if r12 else None}
+    return {"at": pd.Timestamp(tarih).date().isoformat(), "asof": s.index[-1].date().isoformat(), "from": s.index[0].date().isoformat(),
+            "rule": {"dus": int(esik_dus * 100), "sma": int(esik_sma * 100), "yil": 5},
+            "now": simdi, "eps": biten[::-1][:en_fazla], "sum": ozet}
+
+
 # ---------------------------------------------------------------- boştaki para
 def altin_net(brut12, ayar):
     """Altın fonunun 12 aylık net getirisi: yıllık gider düşülür, kazançtan stopaj kesilir."""
@@ -1251,6 +1297,17 @@ def main():
     calisma = {"at": simdi.isoformat(timespec="minutes"), "dataDate": veri_tarihi.isoformat(),
                "sec": round(time.time() - t0), "warnings": len(uyarilar)}
 
+    # ---- altın: geçmişteki benzer dönemler (haftada bir yenilenir; kararı etkilemez, hata ana akışı bozmaz)
+    analog = json_oku(CIKTI, {}).get("gold", {}).get("analog")
+    try:
+        if not analog or (pd.Timestamp(veri_tarihi) - pd.Timestamp(analog["at"])).days >= 7:
+            uzun = tek_seri("GC=F", period="max", zorunlu=False)
+            if uzun is not None and len(uzun) > 1500:
+                analog = altin_benzer(uzun, veri_tarihi)
+            else:
+                print("altın benzer dönemler: uzun geçmiş alınamadı, eski kayıt korunuyor")
+    except Exception as e:
+        print("altın benzer dönemler hesaplanamadı:", e)
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1277,6 +1334,7 @@ def main():
         if (xu.index.year < veri_tarihi.year).any() else None,
         "gold": {"today": altin_durum(gun), "decision": altin_karar,
                  "altins1Limit": r2(float(gram.asof(gun)) * 1.04 / 100, 2), "funds": fon_fiyat,
+                 "analog": analog,
                  "chart": {"gram": [r2(x, 0) for x in haftalik.values], "sma": [r2(x, 0) for x in haftalik_sma.values],
                            "from": haftalik.index[0].date().isoformat(), "to": haftalik.index[-1].date().isoformat()}},
         "decision": karar,
