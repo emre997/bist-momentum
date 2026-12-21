@@ -39,6 +39,7 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 import yfinance as yf
+import kiyas
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -521,6 +522,9 @@ def tedbir_durumu(bilgi, gun):
     return out
 
 
+TUFE_TAM = {}  # TCMB tablosundaki tüm aylık % değişimler (2005'ten); yalnız bellekte, Kıyas sekmesi için
+
+
 def tufe_oku(bilgi):
     """TCMB sitesindeki TÜFE tablosu: aylık % değişimler (enflasyondan arındırılmış getiri için)."""
     try:
@@ -532,6 +536,8 @@ def tufe_oku(bilgi):
         aylik = {f"{y}-{a}": float(ay.replace(",", ".")) for a, y, yil, ay in m}
         if len(aylik) < 24:
             raise ValueError("tablo okunamadı")
+        TUFE_TAM.clear()
+        TUFE_TAM.update(aylik)
         anahtar = sorted(aylik)[-72:]
         bilgi["tufe"] = {"son": anahtar[-1], "aylik": {k: aylik[k] for k in anahtar},
                          "alindi": datetime.now(TR).date().isoformat()}
@@ -1326,6 +1332,19 @@ def main():
                      "need": r2(gerek, 0), "now": r2(simdi_g, 0), "pct": r2((gerek / simdi_g - 1) * 100, 1), "ppf12": r2(p12 * 100, 1)}
     except Exception as e:
         print("altın tetikleyici hesaplanamadı:", e)
+    # ---- Kıyas sekmesi: aylık seriler (günde bir; konut verisi eksikse her çalışmada yeniden dener; hata ana akışı bozmaz)
+    try:
+        eskik = json_oku("kiyas.json", {})
+        konut_var = any(x is not None for x in (eskik.get("s", {}).get("ist") or [])) and any(x is not None for x in (eskik.get("s", {}).get("tr") or []))
+        if eskik.get("uretim") != bugun.isoformat() or not konut_var:
+            yeni_k, kayit_k = kiyas.uret(eskik, bugun, lambda t: tek_seri(t, period="max", zorunlu=False), dict(TUFE_TAM), ppf_net,
+                                         os.environ.get("EVDS_KEY", "").strip())
+            json_yaz("kiyas.json", yeni_k)
+            print("Kıyas:", " | ".join(kayit_k), "| hata:", yeni_k.get("hata"), "| tanı:", yeni_k.get("tani"))
+            kaynaklar["kiyas"] = {"ok": not yeni_k.get("hata"), "msg": "; ".join(f"{k}: {v}" for k, v in (yeni_k.get("hata") or {}).items())[:160] or None}
+    except Exception as e:
+        print("Kıyas verisi hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["kiyas"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
