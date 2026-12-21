@@ -421,3 +421,22 @@ html[data-tema="koyu"] .hero .chipx.g{background:none;color:#6FD08C}
 html[data-tema="koyu"] .sakin{border-color:#7A2420}
 
 .sok{border-left:3px solid var(--mut)}
+
+/* ---------- Kıyas sekmesi ---------- */
+.ky-seg{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ky-seg button{font-size:12px;padding:0;letter-spacing:.03em}
+.ky-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.ky-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surf2);color:var(--txt);font:700 11.5px/1 var(--cond);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.ky-chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ky-chip.off{opacity:.45;text-decoration:line-through}
+.ky-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,50px);gap:2px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.ky-row.h{border-top:0;padding:2px 0 6px;font:700 11px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.ky-ad{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600}
+.ky-ad i{width:10px;height:10px;border-radius:50%;flex:none}
+.ky-sag{text-align:right;white-space:nowrap;font-size:12.5px}
+.ky-lider{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.ky-lider.h{border-top:0;padding:2px 0 4px;font:700 11px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.ky-lider i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.ky-isi{display:grid;gap:2px;align-items:center}
+.kyh{height:24px;min-width:0;border:0;padding:0;border-radius:2px;cursor:pointer}
+.kyh.on{outline:2px solid var(--txt);outline-offset:-2px}

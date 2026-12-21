@@ -1653,6 +1653,7 @@ function saglikHtml() {
       ${pz ? `<div class="row"><span class="small sub">Pazar bilgisi (Borsa İstanbul)</span><b>${pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`}</b></div>` : ''}
       ${td ? `<div class="row"><span class="small sub">Tedbirler (KAP)</span><b>${durum(td)}</b></div>` : ''}
       ${k.tufe ? `<div class="row"><span class="small sub">Enflasyon (TCMB)</span><b>${durum(k.tufe)}</b></div>` : ''}
+      ${k.kiyas ? `<div class="row"><span class="small sub">Kıyas verisi (konut, altın…)</span><b>${durum(k.kiyas)}</b></div>` : ''}
       <div class="row"><span class="small sub">PPF getirisi (EVDS)</span><b>${durum(k.evdsPpf)}</b></div>
       <div class="row"><span class="small sub">Sağlama (EVDS)</span><b>${durum(k.evdsKontrol)}</b></div>
       ${c.xu100 ? `<div class="row"><span class="small sub">BIST100 resmi kapanışla fark</span><b class="${c.xu100.ok ? 'up' : 'dn'}">%${virgul(Math.abs(c.xu100.diffPct), 2)}</b></div>` : ''}
