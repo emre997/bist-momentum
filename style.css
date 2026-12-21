@@ -487,3 +487,4 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-ben.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.1 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 .ky-ben>span:not(.ky-ad){text-align:right;white-space:nowrap;font-weight:600}
 .ky-sen.h>span:not(.ky-ad),.ky-ben.h>span:not(.ky-ad){white-space:normal;line-height:1.1}
+.seg.ky-seg2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:260px}.seg.ky-seg2 button{height:32px;font-size:11px;letter-spacing:0}
