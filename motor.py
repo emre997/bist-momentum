@@ -1178,6 +1178,9 @@ def main():
         h = {"p": r2(p), "d": r2((p / p0 - 1) * 100 if pd.notna(p0) else None, 1),
              "e9": r2(e9), "e21": r2(e21), "x": bool(e9 < e21) if pd.notna(e9) and pd.notna(e21) else None,
              "tr": bool(pd.notna(p10) and p / p10 - 1 > 0.40)}
+        vm = IS_HACMI.loc[gun, kod] if kod in IS_HACMI.columns else np.nan
+        if pd.notna(vm):
+            h["vm"] = r2(vm / 1e6, 1)  # 60 günlük ortalama günlük işlem hacmi, milyon TL (likidite uyarısı için)
         if pazar and kod in pazar["seg"]:
             h["pz"] = pazar["seg"][kod]
         t = tedbir_simdi.get(kod)
