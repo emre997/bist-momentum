@@ -485,21 +485,20 @@ function haftalikSatir(B) { // her gün bir anlık görüntü saklar, ≥6 gün 
   return `<div class="small sub" style="line-height:1.5;padding-top:8px;border-top:1px solid rgba(0,0,0,.08)"><b style="color:var(--txt)">${kisaTarih(eski.t)}'den beri:</b> ${o.length ? o.join(' · ') + '.' : 'belirgin bir değişiklik yok.'}</div>`;
 }
 const buyukHarf = (m) => m ? m.charAt(0).toLocaleUpperCase('tr-TR') + m.slice(1) : '';
-function ozetCumle(P, V, B, kalan, eski) { // ekranın en üstündeki düz cümleler: ne yapılacak, borsa ne durumda, para nerede, sıradaki karar
-  const o = [], ne = buyukHarf(neZaman().toLocaleLowerCase('tr-TR')), kod = (a, f) => a.length <= 2 ? `<b>${a.map((x) => x.code).join(' ve ')}</b> ${f}` : `<b>${a.length} hisse</b> ${f}`;
-  if (kalan.length) {
-    const is = [];
-    if (P.satis.length) is.push(kod(P.satis, 'satılacak'));
-    if (P.azalt.length) is.push(kod(P.azalt, 'azaltılacak'));
-    if (P.alis.length) is.push(kod(P.alis, 'alınacak'));
-    if (P.transfer) is.push(`boştaki para <b>${P.transfer.yon === 'altina' ? 'altın fonuna' : 'PPF\'ye'}</b> geçecek`);
-    o.push(`${ne} ${is.join(', ')}.`);
-  }
-  if (!P.alis.length) o.push(D.market.ok ? 'Borsa <b>güçlü</b>; yeni hisseler karar gününde alınır.' : 'Borsa <b>zayıf</b>, yeni hisse almıyoruz.');
-  if (!kalan.length && P.tut.length) o.push(`Elindeki <b>${P.tut.length} hisseyi</b> tutuyoruz.`);
-  if (!P.transfer && B.secim !== null) o.push(`${P.alis.length ? 'Kalan' : 'Boştaki'} para <b>${B.secim === 'ALTIN' ? 'altın fonunda' : 'PPF\'de'}</b>.`);
-  if (D.nextMonthEnd) o.push(`Sıradaki karar <b>${kisaTarih(D.nextMonthEnd)}</b> ${GUNLER[parseIso(D.nextMonthEnd).getDay()]} akşamı.`);
-  return `<p class="ozet" id="ozet">${eski ? `<span class="muted">${kisaTarih(D.dataDate)} verisine göre:</span> ` : ''}${o.join(' ')}</p>`;
+function ozetPano(P, V, B, kalan, eski, ust, bitti) { // ekranın tepesi: ne yapılacak (başlık) + borsa, boştaki para, sıradaki karar
+  const ne = buyukHarf(neZaman().toLocaleLowerCase('tr-TR')), kod = (a, f) => `${a.length <= 2 ? a.map((x) => x.code).join(' ve ') : `${a.length} hisse`} ${f}`;
+  const is = [];
+  if (P.satis.length) is.push(kod(P.satis, 'satılacak'));
+  if (P.azalt.length) is.push(kod(P.azalt, 'azaltılacak'));
+  if (P.alis.length) is.push(kod(P.alis, 'alınacak'));
+  if (P.transfer) is.push(`boştaki para ${P.transfer.yon === 'altina' ? 'altın fonuna' : 'PPF\'ye'} geçecek`);
+  const bas = kalan.length ? `${ne} ${is.join(', ')}` : bitti ? 'İşler tamam' : P.tut.length ? `İşlem yok, ${P.tut.length} hisseyi tutuyoruz` : 'İşlem yok, bekliyoruz';
+  const M = D.market, gun = D.nextMonthEnd ? Math.max(isGunuFarki(bugunIso(), D.nextMonthEnd), 0) : null;
+  const hucre = (act, ek, ad, deger, alt, renk) => `<button data-act="${act}"${ek}><span>${ad}</span><b>${renk ? `<i style="background:${renk}"></i>` : ''}${deger}</b><small>${alt}</small></button>`;
+  const not = eski ? `${kisaTarih(D.dataDate)} verisine göre` : ust;
+  return `<section class="ozet" id="ozet" aria-label="Bugünün özeti">${not ? `<div class="oz-u">${not}</div>` : ''}<h2 class="oz-b">${bas}</h2>
+    <div class="oz-h">${hucre('yolGit', ' data-k="yol1"', 'Borsa', M.ok ? 'Güçlü' : 'Zayıf', M.ok ? 'alım açık' : 'yeni alım yok', M.ok ? 'var(--up)' : 'var(--amber)')}${B.secim === null ? hucre('yolGit', ' data-k="yol3"', 'Boştaki para', 'Eksik', 'getiriyi gir', 'var(--amber)')
+    : hucre('yolGit', ' data-k="yol3"', 'Boştaki para', B.secim === 'ALTIN' ? 'Altın fonu' : 'PPF', P.transfer ? 'geçiş bekliyor' : tl(V.bos), B.secim === 'ALTIN' ? 'var(--gold)' : 'var(--txt)')}${gun === null ? '' : hucre('takvim', '', 'Sıradaki karar', kisaTarih(D.nextMonthEnd), gun === 0 ? 'bu akşam' : `${gun} iş günü sonra`)}</div></section>`;
 }
 const yolAdim = (id, no, soru, cevap, renk, ek, ic) => `<details class="yol" data-kat="${id}"${ACIK[id] ? ' open' : ''}><summary><i>${no}</i><span class="yol-m"><span class="yol-s">${soru}</span><span class="yol-c"><b class="${renk}">${cevap}</b> ${ek}</span></span></summary><div class="yol-ic">${ic}</div></details>`;
 const kuralNeden = (kural, neden) => `<div class="yol-k"><b>Kural</b> ${kural}</div><div class="yol-k"><b>Neden var?</b> ${neden}</div>`;
@@ -1034,26 +1033,20 @@ function ekranBugun() {
   if (eksik.length) h += `<div class="banner red">${ICON.warn}<span>${eksik.map((x) => x.code).join(', ')} için lot ve maliyet eksik. Portföy sekmesinden tamamla.</span></div>`;
 
   const ne = neZaman();
-  const baslik = kalan.length ? `${ne}: ${kalan.length} İŞLEM` : toplamIs ? 'İŞLER TAMAM' : 'İŞLEM YOK';
+  const baslik = `${ne}: ${kalan.length} İŞLEM`;
   const etiket = ayAcik ? (erken ? 'ERKEN GİRİŞ KARARI' : 'AY SONU KARARI') + (D.decision.isToday ? '' : ' · ' + kisaTarih(P.ap.date).toLocaleUpperCase('tr-TR')) : 'BUGÜNÜN KARARI';
   const H = aylikHarita(p), buAy = H[D.dataDate.slice(0, 7)];
   const degisim = ayar.gunluk() ? (V.hisseler.length ? ` · bugün <span class="${gunlukFark(V) >= 0 ? 'up' : 'dn'}">${pct(gunlukFark(V))}</span>` : '')
     : (buAy !== undefined ? ` · bu ay <span class="${buAy >= 0 ? 'up' : 'dn'}">${pct(buAy)}</span>` : '');
-  const neden = kalan.length ? 'Aşağıdaki işleri sırayla yap. Satışlar limitli emirle, alımlar kapanışa yakın.'
-    : toplamIs ? 'Bu kararın bütün işleri portföyüne işlendi.' : 'Yapman gereken bir şey yok.';
   const dag = [['hisse', V.hisse], ['ppf', V.ppf], ['altın', V.altin]].filter((x) => x[1] > V.toplam * 0.005);
   const dagYazi = dag.length === 1 ? (dag[0][0] === 'ppf' ? 'Tamamı PPF\'de' : dag[0][0] === 'altın' ? 'Tamamı altın fonunda' : 'Tamamı hissede') : `%${Math.round(V.hisse / (V.toplam || 1) * 100)} hisse`;
   const gunluk = ppfGunlukNet() * V.ppf;
-  h += ozetCumle(P, V, B, kalan, eski);
+  h += ozetPano(P, V, B, kalan, eski, ayAcik ? `${erken ? 'Erken giriş kararı' : 'Ay sonu kararı'} · ${kisaTarih(P.ap.date)}` : '', toplamIs > 0);
   h += `<div class="hero"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <span style="font-size:18px;color:#8C8880;font-weight:600">TL</span></div>
     <div class="chips">${V.hisseler.length ? '' : `<span class="chipx g">↗ +${tl(gunluk)} / gün</span>`}<span class="chipx">${dagYazi}</span>${degisim ? `<span class="chipx">${degisim.replace(/^ · /, '')}</span>` : ''}</div>
     ${hero30(p)}<div class="qa"><a href="#liste"><svg viewBox="0 0 24 24"><path d="M5 18V11M10 18V6M15 18v-4M20 18V9"/></svg>Liste</a><button data-act="karne"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3V4Z"/></svg>Karne</button><button data-act="saglik"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Sistem</button></div></div>`;
-  const kalanGun = isGunuFarki(bugunIso(), D.nextMonthEnd);
-  const stripCls = kalan.length ? 'strip act' : D.decision.isToday ? 'strip today' : 'strip';
-  const stripIc = kalan.length ? '<path d="M5 7h14M5 12h14M5 17h9"/>' : '<path d="M5 12.5 10 17.5 19 7"/>';
-  h += `<div class="${stripCls}" data-k="etiket"><div class="ic"><svg viewBox="0 0 24 24">${stripIc}</svg></div><div style="flex:1;min-width:0"><div style="font-size:11px;letter-spacing:.06em;opacity:.85">${etiket}</div><b>${baslik.charAt(0) + baslik.slice(1).toLocaleLowerCase('tr-TR')}</b><div class="s">${neden}</div>${kalan.length ? '' : '<button class="lnk" data-act="takvim">Takvime ekle</button>'}
-    ${toplamIs ? `<div class="prog" style="background:rgba(255,255,255,.3)"><i style="width:${biten / toplamIs * 100}%;background:#fff"></i></div><div class="s">${biten}/${toplamIs} tamamlandı</div>` : ''}</div>
-    ${kalan.length || !D.nextMonthEnd ? '' : `<div class="cnt"><small>karara</small>${Math.max(kalanGun, 0)}<small>iş günü</small></div>`}</div>`;
+  if (kalan.length) h += `<div class="strip act" data-k="etiket"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div><div style="flex:1;min-width:0"><div style="font-size:11px;letter-spacing:.06em;opacity:.85">${etiket}</div><b>${baslik.charAt(0) + baslik.slice(1).toLocaleLowerCase('tr-TR')}</b><div class="s">Aşağıdaki işleri sırayla yap. Satışlar limitli emirle, alımlar kapanışa yakın.</div>
+    <div class="prog" style="background:rgba(255,255,255,.3)"><i style="width:${biten / toplamIs * 100}%;background:#fff"></i></div><div class="s">${biten}/${toplamIs} tamamlandı</div></div></div>`;
   if (ppfDurum().kaynak === null) h += `<div class="banner red">${ICON.warn}<span>PPF'nin 1 yıllık getirisi otomatik alınamadı. <a href="#altin" style="color:inherit;font-weight:800">Altın sekmesinden</a> ${ppfEt()} fonunun 1 yıllık getirisini gir.${P.ppfBekle ? ' Hisse alımları bu değer girilince listelenecek, çünkü hangi hisselerin PPF\'yi geçtiği buna bağlı.' : ''}</span></div>`;
   h += tedbirliEldekiler(V);
 
@@ -1733,6 +1726,11 @@ function ciz() {
 }
 window.BM_CIZ = () => { if (!SHEET) ciz(); };
 window.addEventListener('hashchange', () => { window.scrollTo(0, 0); ciz(); });
+document.addEventListener('click', (e) => { // özet hücresi → karar yolundaki soru
+  const b = e.target.closest('[data-act="yolGit"]'); if (!b) return;
+  const q = document.querySelector(`.yol[data-kat="${b.dataset.k}"]`); if (!q) return;
+  q.open = true; q.scrollIntoView({ block: 'center', behavior: AZ_HAREKET() ? 'auto' : 'smooth' });
+});
 document.addEventListener('toggle', (e) => { const k = e.target && e.target.dataset && e.target.dataset.kat; if (k) { ACIK[k] = e.target.open; store.set('acikBolum', ACIK, true); } }, true);
 
 function ayarYenile() { if (SHEET && SHEET.tip === 'ayarlar') pencereCiz(); }

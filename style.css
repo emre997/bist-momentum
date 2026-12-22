@@ -735,7 +735,17 @@ html[data-tema="koyu"] .ky-tog.on{background:#2E2E31;border-color:#5A5A5E}
 html[data-tema="koyu"] .card.yedek{border-left-color:var(--red)}
 html[data-tema="koyu"] .strip.act:not(.today) .prog{background:#38383B!important}
 /* v7.6: özet cümle ve karar yolu */
-.ozet{margin:0;padding:0 2px;font-size:17px;line-height:1.45;font-weight:500;color:var(--sub);text-wrap:pretty}.ozet b{color:var(--txt);font-weight:700}
+.ozet{margin:2px 0 0}
+.oz-u{padding:0 2px 6px;font-size:13px;color:var(--sub)}
+.screen .oz-b{margin:0;padding:0 2px;font:700 30px/1.08 var(--cond);letter-spacing:0;text-transform:none;color:var(--txt);text-wrap:balance}
+.oz-h{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;margin-top:16px;padding:12px 2px 2px;border-top:1px solid var(--oz)}
+.oz-h button{min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.oz-h button+button{padding-left:14px;border-left:1px solid var(--oz)}
+.oz-h span,.oz-h small{display:block;font-size:12.5px;line-height:1.3;color:var(--sub);white-space:nowrap}
+.oz-h b{display:flex;align-items:center;gap:7px;margin:3px 0 2px;font:700 21px/1.15 var(--cond);white-space:nowrap}
+.oz-h i{flex:none;width:9px;height:9px;border-radius:2px}
+.oz-h button:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+:root{--oz:#C9C4B9}html[data-tema="koyu"]{--oz:#333336}
 .strip .lnk{height:30px;margin-bottom:-8px}
 .strip .cnt small:first-child{margin:0 0 3px}
 .yol{border-top:1px solid var(--line)}.ct+.yol{border-top:0;margin-top:-10px}
