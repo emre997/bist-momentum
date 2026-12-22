@@ -503,3 +503,10 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-alt+.ky-krs{margin-top:6px}
 .ky-krs em{font-style:normal;font-size:11px;color:var(--mut)}
 .ky-krs b{white-space:nowrap}
+.ky-bk{display:grid;grid-template-columns:minmax(0,1fr) 94px 98px;gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.ky-bk.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.ky-bk>span:not(.ky-ad){text-align:right;white-space:nowrap;font-weight:600}
+.ky-bk .ky-ve{white-space:normal}
+.ky-ve.dn{color:var(--dn)}
+.ky-kgir.ky-krg{grid-template-columns:minmax(0,1.45fr) minmax(0,1.1fr) minmax(0,.8fr)}
+.ky-sengir label input{width:100%}
