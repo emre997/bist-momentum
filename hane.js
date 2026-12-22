@@ -2,7 +2,7 @@
    Rakamlar yalnız bu cihazda durur (bm.hane); yedeğe, buluta ya da depoya girmez. nabiz.js'ten sonra yüklenir. */
 'use strict';
 
-const HN_DUSUS = 0.28;   // testlerde normal sayılan en derin düşüş
+const HN_DUSUS = 0.33;   // testte (gerçekçi emirlerle) en derin düşüş
 const HN_PAY = 2;        // erken ödeme, PPF'yi en az bu kadar puan geçmeli (PPF'deki para elinin altında durur)
 const HN_SAYI = ['gelir', 'gider', 'taksit', 'nakit', 'borc', 'fz', 'n'];
 
@@ -75,7 +75,7 @@ function hnSonuc(H, sistem) {
       : `Erken ödemek yılda ${y(K.g)} kazandırır, PPF ${y(K.p)}. ${K.pahali ? 'Erken ödeme daha kârlı.' : K.fark > -HN_PAY ? 'Neredeyse aynı; para elinin altında kalsın, erken ödeme gerekmez.' : 'Kredi daha ucuz; erken ödeme.'}`));
   }
   const kayTl = P.sistem * HN_DUSUS, zyf = !D.market.ok, yr = (typeof bostaDurum === 'function' ? bostaDurum(pfOku()).secim : null) === 'ALTIN' ? 'altın fonunda' : 'PPF\'de';
-  A.push(adim(A.length + 1, 'Sistem', P.bos ? (simdi === 's' ? 'sm' : '') : 'tm', `${P.sistem >= 1 ? `İçinde ${tl(P.sistem)} var. Testteki gibi %28 düşse kaybın ${tl(kayTl)}, yani ${nf(1).format(kayTl / P.cik)} aylık gider. ` : ''}Sınırın ${H.kayip} aylık gider: en çok ${tl(Math.round(P.sinir / 1000) * 1000)}.${P.bos ? (zyf ? ` Borsa zayıf olduğu için eklenen para şimdilik ${yr} bekler.` : '') : ' Sınıra ulaştın, fazlası dışarıda birikir.'}`));
+  A.push(adim(A.length + 1, 'Sistem', P.bos ? (simdi === 's' ? 'sm' : '') : 'tm', `${P.sistem >= 1 ? `İçinde ${tl(P.sistem)} var. Testteki gibi %${nf(0).format(HN_DUSUS * 100)} düşse kaybın ${tl(kayTl)}, yani ${nf(1).format(kayTl / P.cik)} aylık gider. ` : ''}Sınırın ${H.kayip} aylık gider: en çok ${tl(Math.round(P.sinir / 1000) * 1000)}.${P.bos ? (zyf ? ` Borsa zayıf olduğu için eklenen para şimdilik ${yr} bekler.` : '') : ' Sınıra ulaştın, fazlası dışarıda birikir.'}`));
   return `${bas}${dug}<div class="hn-s">Neden bu sıra?</div>${A.join('')}`;
 }
 function hnUyari(H) { // girilen borç, faiz ve vade taksitle uyuşuyor mu?
@@ -97,7 +97,7 @@ function haneKarti(V) {
   const H = hnOku(), acik = !!KY.ac.hane;
   return `<div class="card" id="hane"><span class="ct">Hane bütçem</span><div id="hnSonuc">${hnSonuc(H, V.toplam)}</div>
     <details class="ky-det" style="margin-top:14px${!acik && !hnTam(H) ? ';display:none' : ''}" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir / değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details>
-    ${kyNasil('hane', `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır. <b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez. <b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir. <b>3) Sistem:</b> %28 düşüşte kaybın seçtiğin sınırı geçmeyecek kadar. Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`, 'Nasıl hesaplandı?')}</div>`;
+    ${kyNasil('hane', `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır. <b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez. <b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir. <b>3) Sistem:</b> testteki en derin düşüşte (%${nf(0).format(HN_DUSUS * 100)}) kaybın seçtiğin sınırı geçmeyecek kadar. Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`, 'Nasıl hesaplandı?')}</div>`;
 }
 function hnHatirlat() { // Bugün ekranı: 3 ayda bir
   const H = hnOku(); if (!H.t || !hnTam(H)) return '';

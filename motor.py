@@ -20,6 +20,7 @@ Kurallar
 - Satış: ertesi gün önceki kapanışın %0,5 üstüne limitli emir; dolmazsa kapanışa yakın piyasa emri
 - Boştaki para: altın fonunun 12 aylık net getirisi (ücret ve stopaj sonrası) PPF'nin 12 aylık net
   getirisini en az 5 puan geçerse altına geçilir, 5 puan geride kalırsa PPF'ye dönülür, arada kalırsa yer değişmez
+- Gölge: golge.py üç kural takımını (bu kurallar, 3 kat önlemi, en iyi model) parasız yürütür; karara etkisi yoktur
 
 Bu bir hesaplama aracıdır, yatırım tavsiyesi değildir.
 """
@@ -43,6 +44,7 @@ import kiyas
 import nabiz
 import altin_arac
 import donem
+import golge
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -764,148 +766,6 @@ def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar,
             "ranked": sirali, "top": gecen[:HISSE_SAYISI], "reserve": gecen[HISSE_SAYISI:HISSE_SAYISI + YEDEK_SAYISI]}
 
 
-def secilenler(liste, elde, esik_seviye):
-    """Listenin ilk 10'u: PPF'yi geçen, tedbirli olmayan ya da tedbirli olup elde tutulan hisseler."""
-    out = []
-    for s in liste["ranked"]:
-        if s["beats"] is False:
-            continue
-        if s.get("td", 0) >= esik_seviye and s["code"] not in elde:
-            continue
-        out.append(s["code"])
-        if len(out) >= HISSE_SAYISI:
-            break
-    return out
-
-
-# ---------------------------------------------------------------- gölge portföy
-def golge_portfoy(ctx, ayar):
-    """Kuralları birebir uygulayan sanal portföy. Her çalıştırmada başlangıçtan yeniden hesaplanır (durum tutmaz).
-    Satışlar ertesi gün önceki kapanış +%0,5 limitle (dolmazsa kapanışta), alımlar kapanışta yapılır."""
-    C, H, O, gun = ctx["C"], ctx["H"], ctx["O"], ctx["gun"]
-    bas = pd.Timestamp(ayar["shadowStart"])
-    gunler = C.index[C.index >= bas]
-    if len(gunler) == 0:
-        return {"started": False, "start": ayar["shadowStart"]}
-    maliyet = ayar["costPct"] / 100
-    lim_pay = ayar["sellLimitPct"] / 100
-    tavan, hedef = ayar["capPct"] / 100, ayar["trimToPct"] / 100
-    R = C.pct_change()
-    gram_r = ctx["gram"].reindex(C.index).ffill().pct_change()
-    ppf_net = ctx["ppf_net"]
-    ay_sonlari = set(ctx["ay_sonlari"])
-    nakit, poz = 100.0, {}
-    bekleyen_s, bekleyen_a, bekleyen_z = set(), set(), {}
-    rejim, gw = False, 0.0
-    ilk = gunler[0]
-    k0 = ctx["karar_tarihi_bul"](ilk)
-    degerler, onceki_gun = {}, None
-    limit_say = [0, 0]
-
-    def satis_getirisi(k, g, g0):
-        """g gününde, g0 kapanışına göre limitli satışın getirisi; limit dolmazsa kapanış getirisi."""
-        p0 = C.at[g0, k]
-        r = R.at[g, k]
-        if pd.isna(p0) or pd.isna(r):
-            return 0.0 if pd.isna(r) else float(r)
-        lim = limit_fiyat(p0, lim_pay * 100)
-        h, o = H.at[g, k] if k in H.columns else np.nan, O.at[g, k] if k in O.columns else np.nan
-        limit_say[1] += 1
-        if pd.notna(o) and o >= lim and abs(o - p0) > 1e-9:
-            limit_say[0] += 1
-            return float(o / p0 - 1)
-        if pd.notna(h) and h >= lim:
-            limit_say[0] += 1
-            return float(lim / p0 - 1)
-        return float(r)
-
-    for i, g in enumerate(gunler):
-        if onceki_gun is not None:
-            for k in list(poz):
-                if k in bekleyen_s:
-                    poz[k] *= 1 + satis_getirisi(k, g, onceki_gun)
-                elif k in bekleyen_z:
-                    pay = min(1.0, bekleyen_z[k] / poz[k]) if poz[k] > 0 else 0.0
-                    r = R.at[g, k]
-                    r = 0.0 if pd.isna(r) else float(r)
-                    satilan = poz[k] * pay * (1 + satis_getirisi(k, g, onceki_gun))
-                    kalan = poz[k] * (1 - pay) * (1 + r)
-                    nakit += satilan * (1 - maliyet)
-                    poz[k] = kalan
-                else:
-                    r = R.at[g, k]
-                    if pd.notna(r):
-                        poz[k] *= 1 + r
-            pg = 0.0
-            if ppf_net is not None:
-                pg = float(np.prod(1 + ppf_net[(ppf_net.index > onceki_gun) & (ppf_net.index <= g)].values) - 1)
-            gr = gram_r.get(g, 0.0)
-            gr = 0.0 if pd.isna(gr) else gr
-            ag = (gr - ayar["goldFeePct"] / 100 / 252) * (1 - ayar["goldStopajPct"] / 100)
-            nakit *= 1 + gw * ag + (1 - gw) * pg
-            for k in list(bekleyen_s):
-                if k in poz:
-                    nakit += poz.pop(k) * (1 - maliyet)
-            bekleyen_s, bekleyen_z = set(), {}
-            if bekleyen_a:
-                V = nakit + sum(poz.values())
-                adet = len(bekleyen_a)
-                her = min(V / HISSE_SAYISI, nakit / (adet * (1 + maliyet)))
-                for k in bekleyen_a:
-                    if her > 0 and pd.notna(C.at[g, k]):
-                        poz[k] = poz.get(k, 0.0) + her
-                        nakit -= her * (1 + maliyet)
-                bekleyen_a = set()
-        degerler[g] = nakit + sum(poz.values())
-        for k in poz:
-            if ctx["EMA9"].at[g, k] < ctx["EMA21"].at[g, k]:
-                bekleyen_s.add(k)
-        karar = None
-        if g in ay_sonlari:
-            karar = "aysonu"
-        elif not rejim and ctx["xu_ust"](g):
-            karar = "erken"
-        if i == 0 and karar is None and k0 is not None:
-            karar = "baslangic"
-        if karar:
-            kt = g if karar != "baslangic" else k0
-            piyasa = ctx["xu_ust"](kt)
-            if karar in ("aysonu", "baslangic"):
-                rejim = piyasa
-                secim = ctx["altin_secimi"](kt if karar == "aysonu" else ctx["son_ay_sonu"](kt))
-                ng = 1.0 if secim == "ALTIN" else 0.0
-                if ng != gw:
-                    nakit *= 1 - 0.001
-                    gw = ng
-            else:
-                rejim = True
-            if rejim:
-                lst = secilenler(ctx["liste"](kt), set(poz), ayar["tedbirMinLevel"])
-                for k in poz:
-                    if k not in lst:
-                        bekleyen_s.add(k)
-                bekleyen_a = {k for k in lst if k not in poz}
-                if karar == "aysonu":
-                    V = nakit + sum(poz.values())
-                    for k in poz:
-                        if k in lst and k not in bekleyen_s and V > 0 and poz[k] / V > tavan:
-                            bekleyen_z[k] = poz[k] - hedef * V
-            else:
-                bekleyen_s |= set(poz)
-                bekleyen_a = set()
-        onceki_gun = g
-    s = pd.Series(degerler)
-    aylik = s.groupby(s.index.to_period("M")).last()
-    onceki = pd.concat([pd.Series([100.0]), aylik.iloc[:-1]]).values
-    aylar = [{"m": str(p), "r": r2((v / o - 1) * 100, 2)} for p, v, o in zip(aylik.index, aylik.values, onceki)]
-    yil = s[s.index.year == gun.year]
-    yil_bas = s[s.index.year < gun.year].iloc[-1] if (s.index.year < gun.year).any() else 100.0
-    return {"started": True, "start": ayar["shadowStart"], "value": r2(s.iloc[-1], 2), "approx": ppf_net is None,
-            "ytd": r2((yil.iloc[-1] / yil_bas - 1) * 100, 2) if len(yil) else None,
-            "months": aylar, "holdings": sorted(poz), "idle": "ALTIN" if gw else "PPF",
-            "limitFills": limit_say[0], "sells": limit_say[1]}
-
-
 # ---------------------------------------------------------------- ana akış
 def bulten_oku(g):
     """Borsa İstanbul'un resmi günlük bülteni (thb): her payın kapanış, açılış, en yüksek fiyatı ve işlem adedi."""
@@ -1286,15 +1146,32 @@ def main():
     if bilinmeyen:
         uyarilar.append("Şu hisselerin pay adedi bilinmiyor, piyasa değeri şartı uygulanamadı: " + ", ".join(bilinmeyen))
 
-    # ---- gölge portföy
-    ctx = {"C": C, "H": H, "O": O, "gun": gun, "gram": gram, "ppf_net": ppf_net,
-           "ay_sonlari": ay_sonlari + ([gun] if ay_sonu else []),
-           "EMA9": EMA9, "EMA21": EMA21, "xu_ust": xu_ust, "altin_secimi": altin_secimi, "liste": liste,
+    # ---- gölge portföyler: mevcut sistem, 3 kat önlemi, en iyi model (parasız; kararı etkilemez, hata ana akışı bozmaz)
+    def ara_karar(t):
+        """'hizli' kuralının ay ortasındaki karar günü: ay sonundan 11 iş günü önce."""
+        d = ayin_son_is_gunu(t.year, t.month)
+        for _ in range(11):
+            d -= timedelta(days=1)
+            while not is_gunu(d):
+                d -= timedelta(days=1)
+        return d == t.date()
+
+    ctx = {"C": C, "H": H, "O": O, "gun": gun, "gram": gram, "ppf_net": ppf_net, "xu": xu,
+           "ay_sonlari": ay_sonlari + ([gun] if ay_sonu and gun not in ay_sonlari else []),
+           "EMA9": EMA9, "EMA21": EMA21, "IS_HACMI": IS_HACMI, "MOM": MOM, "SMA200": SMA200, "TAVAN": TAVAN, "PD_SIRA": PD_SIRA,
+           "izinli": izinli, "tedbir": lambda t: tedbir_simdi if t == gun else tedbir_tarihte(t), "ayar": ayar, "limit_fiyat": limit_fiyat,
+           "xu_ust": xu_ust, "altin_secimi": altin_secimi, "liste": liste, "ara_karar": ara_karar,
            "karar_tarihi_bul": karar_tarihi_bul, "son_ay_sonu": son_ay_sonu}
     try:
-        golge = golge_portfoy(ctx, ayar)
+        golge_cikti = golge.hesapla(ctx, ayar["shadowStart"])
     except Exception as e:
-        golge = {"started": False, "error": f"{type(e).__name__}: {e}"}
+        golge_cikti = {"started": False, "start": ayar["shadowStart"], "error": f"{type(e).__name__}: {e}"}
+        print("Gölge hatası:", golge_cikti["error"])
+    if not golge_cikti["started"]:
+        try:
+            golge.prova(ctx, "2026-06-30")
+        except Exception as e:
+            print("Gölge provası hatası:", type(e).__name__, e)
 
     sonraki_ay_sonu = ayin_son_is_gunu(bugun.year, bugun.month)
     if sonraki_ay_sonu < bugun or (sonraki_ay_sonu == veri_tarihi and ay_sonu):
@@ -1416,7 +1293,7 @@ def main():
                        "n": len(tedbir_cikti), "bistDate": pazar.get("date") if pazar else None},
         "stocks": hisseler,
         "events": {"splits": bolunme_olaylari(ham_c)},
-        "shadow": golge,
+        "shadow": golge_cikti,
         "cpi": bilgi.get("tufe"),
         "health": {"sources": kaynaklar, "checks": kontroller, "missingDays": eksik,
                    "runs": (eski + [calisma])[-15:]},

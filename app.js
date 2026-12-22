@@ -14,17 +14,14 @@ const GUNLER = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cum
 const HISSE_SAYISI = 10, YEDEK = 5;
 const TEDBIR_ADI = { 1: 'Açığa satış ve kredili işlem yasağı', 2: 'Brüt takas', 3: 'Emir paketi', 4: 'Tek fiyat', 5: 'İnternet emir yasağı' };
 const TEDBIR_KISA = { 1: 'Kredili yasağı', 2: 'Brüt takas', 3: 'Emir paketi', 4: 'Tek fiyat', 5: 'İnternet yasağı' };
-/* Testteki (2010–2026, ay sonu işlemli) %10'dan büyük düşüşler: başlangıç ayı, derinlik, zirveye dönüş (ay) */
-const DUSUSLER = [{t:'2010-04',d:-12.3,ay:5.8},{t:'2011-08',d:-11.1,ay:7.9},{t:'2013-05',d:-13.3,ay:11.6},{t:'2015-09',d:-10.9,ay:4.5},
-  {t:'2016-02',d:-16.1,ay:12.2},{t:'2018-08',d:-20.1,ay:12.9},{t:'2019-09',d:-12.9,ay:2.1},{t:'2020-02',d:-20.0,ay:2.6},
-  {t:'2020-10',d:-11.8,ay:1.1},{t:'2021-02',d:-22.3,ay:9.1},{t:'2021-12',d:-19.7,ay:3.7},{t:'2023-01',d:-14.1,ay:5.1},
-  {t:'2025-03',d:-14.0,ay:4.0},{t:'2026-08',d:-16.9,ay:null}];
+/* Testteki (2010–2026, ay sonu işlemli, gerçekçi emir) %10'dan büyük düşüşler: dip ayı, derinlik, zirveye dönüş (ay) */
+const DUSUSLER = [{t:'2010-07',d:-12.3,ay:5.8},{t:'2011-09',d:-11.1,ay:7.9},{t:'2012-07',d:-11.2,ay:2.0},{t:'2013-06',d:-12.4,ay:2.8},{t:'2013-12',d:-14.0,ay:7.4},{t:'2015-12',d:-10.9,ay:4.5},{t:'2016-11',d:-16.1,ay:12.2},{t:'2018-11',d:-20.1,ay:12.9},{t:'2019-10',d:-12.9,ay:2.1},{t:'2020-03',d:-17.5,ay:1.9},{t:'2020-10',d:-11.8,ay:1.1},{t:'2021-07',d:-21.2,ay:8.7},{t:'2021-12',d:-19.6,ay:3.7},{t:'2023-03',d:-14.5,ay:5.1},{t:'2025-03',d:-14.0,ay:4.0},{t:'2026-10',d:-33.1,ay:null}];
 /* 10 yıllık reel (enflasyondan arındırılmış) senaryo bandı, 3 ayda bir: testteki aylık getirilerden 12 aylık bloklarla
-   20.000 rastgele yol; temkin için yılda 4 puan düşülmüş. p10 kötü, p50 orta, p90 iyi. */
+   200.000 rastgele yol; temkin için yılda 4 puan düşülmüş. p10 kötü, p50 orta, p90 iyi. */
 const BANT = {
-  p10: [1.0,0.906,0.89,0.918,0.93,0.939,0.951,0.988,1.01,1.028,1.058,1.099,1.125,1.16,1.19,1.234,1.277,1.314,1.362,1.416,1.464,1.514,1.565,1.631,1.697,1.743,1.811,1.886,1.949,2.018,2.104,2.192,2.273,2.373,2.447,2.558,2.634,2.73,2.832,2.949,3.089],
-  p50: [1.0,1.044,1.101,1.156,1.202,1.272,1.351,1.428,1.498,1.582,1.672,1.764,1.847,1.942,2.055,2.17,2.281,2.404,2.528,2.675,2.81,2.953,3.114,3.28,3.453,3.638,3.864,4.077,4.292,4.522,4.783,5.053,5.33,5.607,5.916,6.27,6.56,6.911,7.295,7.72,8.098],
-  p90: [1.0,1.235,1.396,1.549,1.735,1.865,2.018,2.179,2.363,2.566,2.771,2.997,3.209,3.465,3.734,3.993,4.281,4.62,4.976,5.318,5.734,6.175,6.593,7.096,7.583,8.115,8.728,9.33,9.967,10.684,11.431,12.276,13.087,14.004,14.955,16.032,17.168,18.382,19.759,20.88,22.327]
+  p10: [1.0,0.912,0.884,0.901,0.913,0.922,0.933,0.963,0.98,0.998,1.023,1.059,1.087,1.108,1.14,1.182,1.217,1.244,1.282,1.331,1.372,1.409,1.451,1.508,1.56,1.605,1.654,1.722,1.784,1.835,1.896,1.972,2.04,2.098,2.175,2.259,2.347,2.414,2.502,2.6,2.693],
+  p50: [1.0,1.041,1.083,1.146,1.215,1.26,1.32,1.377,1.439,1.51,1.583,1.657,1.736,1.818,1.907,1.996,2.09,2.191,2.294,2.403,2.514,2.632,2.762,2.892,3.032,3.174,3.324,3.478,3.641,3.813,3.996,4.187,4.375,4.582,4.798,5.023,5.265,5.51,5.771,6.043,6.322],
+  p90: [1.0,1.217,1.368,1.449,1.607,1.74,1.874,1.99,2.143,2.313,2.475,2.622,2.802,3.012,3.212,3.397,3.62,3.874,4.124,4.362,4.641,4.962,5.274,5.583,5.925,6.314,6.702,7.104,7.511,8.012,8.497,8.975,9.499,10.094,10.717,11.333,11.997,12.777,13.514,14.231,15.028]
 };
 
 /* ---------- yardımcılar ---------- */
@@ -92,7 +89,7 @@ const SOZLUK = {
   erken: ['Erken giriş', 'Ay sonunda borsa zayıfsa hisse alınmaz. Ay içinde borsa güçlenirse (BIST100 200 günlük ortalamanın üstünde kapanırsa) ertesi gün o günün listesi alınır; ay sonu beklenmez.'],
   uyum: ['Uyum', 'Sistemin söylediği işlerin ne kadarını zamanında yaptığın. Geciken ya da yapılmayan işler oranı düşürür.'],
   sapma: ['Sapma bedeli', 'Senin portföyün ile kuralları birebir uygulayan sanal portföy arasındaki fark, TL olarak. Gecikmelerin ve kural dışı işlemlerin maliyetini gösterir.'],
-  golge: ['Sanal portföy', 'Motorun her akşam kuralları birebir uygulayarak tuttuğu hayali portföy. Kendi sonucunu bununla karşılaştırırsın.'],
+  golge: ['Sanal portföy', 'Motorun her akşam kuralları birebir uygulayarak tuttuğu hayali portföy. Kendi sonucunu bununla karşılaştırırsın. Tavanda kapanan hisseyi alamaz, tabanda kapananı satamaz.'],
   stopaj: ['Stopaj', 'Fon kazancından kesilen vergi (şu an %17,5). PPF ve altın fonu karşılaştırılırken iki taraftan da düşülür. Hisse senedi kazancında stopaj yoktur.'],
   tlref: ['TLREF', 'Türk Lirası gecelik referans faizi. Para piyasası fonları bu faizi yakından izlediği için PPF\'nin günlük getirisi bundan hesaplanır.'],
   valor: ['Valör', 'Satılan fonun parasının hesaba geçme süresi. Aracı kurumda fonun sayfasında yazar; alım yapacağın an para hesapta olmalı.'],
@@ -531,7 +528,7 @@ function kararYolu(P, V, B) { // sistemin sırayla sorduğu sorular, bugünkü c
 }
 /* Karnem: üç soru tek yerde. 1) kazandırıyor mu 2) kurala uyuyor muyum 3) yıl özeti ve 10 yıllık yol */
 function karneSurec(p, V) {
-  const u = uyumOzet(p), dd = dususDurumu(p), s = sapmaBedeli(p, V), derin = dd && dd.dd < -28;
+  const u = uyumOzet(p), dd = dususDurumu(p), s = sapmaBedeli(p, V), derin = dd && dd.dd < -NORMAL_DUSUS;
   let yorum = '';
   if (u.n >= 3 && u.oran < 70) yorum = 'Kuraldan sapma var; sonuç sistemin sonucu olmayabilir. Asıl iş, listeyi olduğu gibi uygulamak.';
   else if (derin) yorum = 'Düşüş testte yaşanan aralığın dışında. Kurallara uysan bile veriyi ve kayıtlarını kontrol et.';
@@ -703,7 +700,7 @@ function dususDurumu(p) {
   }
   return { dd: (idx / pk - 1) * 100, zirve: pkT };
 }
-const DUSUS_OZET = () => { const o = GECMIS && GECMIS.dusus_ozet, k = GECMIS && GECMIS.mdd_k; return o ? `Testte sistem yılda ortalama ${virgul(o.yilda, 1)} kez %10'dan büyük düşüş yaşadı; bunların yarısı %${nf(0).format(Math.abs(o.medyan_derinlik))}'ten derindi. Ay sonu kuralında en derini %${nf(0).format(Math.abs(o.en_derin))}, karar günü farklı olsaydı %${nf(0).format(Math.abs(k.en_kotu))}'ya kadar çıkıyordu.` : 'Testte sistem yılda ortalama 1 kez %10\'dan büyük düşüş yaşadı; bunların yarısı %14\'ten derindi, en derini %26 oldu.'; };
+const DUSUS_OZET = () => { const o = GECMIS && GECMIS.dusus_ozet, k = GECMIS && GECMIS.mdd_k; return o ? `Testte sistem yılda ortalama ${virgul(o.yilda, 1)} kez %10'dan büyük düşüş yaşadı; bunların yarısı %${nf(0).format(Math.abs(o.medyan_derinlik))}'ten derindi. En derini %${nf(0).format(Math.abs(o.en_derin))}: 2026’da üç hisse haftalarca tabanda kilitlendi ve satılamadı. Karar günü farklı olsaydı en kötü durumda %${nf(0).format(Math.abs(k.en_kotu))} olurdu.` : 'Testte sistem yılda ortalama 1 kez %10\'dan büyük düşüş yaşadı; bunların yarısı %14\'ten derindi, en derini %33 oldu.'; };
 function dususKarti(dd, p, V) {
   const derin = DUSUSLER.filter((x) => x.d <= dd).length, n = DUSUSLER.length;
   const u = uyumOzet(p);
@@ -711,8 +708,8 @@ function dususKarti(dd, p, V) {
     <span class="ct">Düşüş modu: sakin ol</span>
     <div style="font-weight:800;font-size:17px;margin-top:4px">Portföy zirvesinden ${yuzde1(dd)} aşağıda</div>
     <div class="small sub" style="line-height:1.55;margin-top:6px">${DUSUS_OZET()}
-    ${derin ? `Testteki ${n} büyük düşüşün ${derin} tanesi bundan derindi.` : 'Bu düşüş testtekilerin hepsinden derin; yine de kurallar 10 yıllık simülasyonlarda %39\'a kadar düşüşü olası gösteriyor.'}
-    Dipten toparlanma genelde 3 ay, zirveye dönüş ortalama 5 ay sürdü. <b style="color:var(--txt)">−%28'e kadar düşüş normal, sistem bozulmadı.</b> Yapılacak tek şey listeyi uygulamak.</div>
+    ${derin ? `Testteki ${n} büyük düşüşün ${derin} tanesi bundan derindi.` : 'Bu düşüş testtekilerin hepsinden derin; yine de 10 yıllık simülasyonlar %45\'e kadar düşüşü olası gösteriyor.'}
+    Dipten toparlanma genelde 3 ay, zirveye dönüş ortalama 5 ay sürdü. <b style="color:var(--txt)">−%33'e kadar düşüş testte de yaşandı; tek başına sistemin bozulduğunu göstermez.</b> Yapılacak tek şey listeyi uygulamak.</div>
     ${u.n ? `<div class="small muted" style="margin-top:6px">Disiplin: uyum ${yuzde(u.oran)}${u.ay >= 1 && !u.gec && !u.kacti ? ` · ${u.ay} aydır kesintisiz` : ''}</div>` : ''}</div></div></div>`;
 }
 
@@ -759,7 +756,7 @@ function tavsiyeBul(p, V, P) {
   const H = aylikHarita(p);
   const buAy = H[ay];
   if (buAy !== undefined && buAy <= -8)
-    return { id: 'kotu-ay', metin: `Bu ay portföy ${pct(buAy)} oldu. Testte sistemin büyük düşüşleri genelde %14 civarındaydı; −%28'e kadar düşüş normal. Kuralları değiştirmek için en kötü zaman şimdi. Bir sonraki ay sonuna kadar sadece listeyi uygula.` };
+    return { id: 'kotu-ay', metin: `Bu ay portföy ${pct(buAy)} oldu. Testte sistemin büyük düşüşleri genelde %14 civarındaydı; −%33'e kadarı testte de yaşandı. Kuralları değiştirmek için en kötü zaman şimdi. Bir sonraki ay sonuna kadar sadece listeyi uygula.` };
   const yil = D.dataDate.slice(0, 4), benim = donemGetirisi(H, yil);
   if (benim !== null && Number(ay.slice(5)) >= 4 && D.ppf && D.ppf.ytd !== null && benim < D.ppf.ytd - 10)
     return { id: 'ppf-geride', metin: `Bu yıl şu ana kadar PPF önde (sen ${pct(benim)}, PPF ${pct(D.ppf.ytd)}). 17 yıllık testte bu birkaç yılda yaşandı ve sonraki yıllar çoğunlukla telafi etti. Sistemi tek yıla göre değil, 3 yıllık sonuca göre değerlendir.` };
@@ -882,6 +879,7 @@ function gecmisHtml() {
   const mal = '%' + nf(2).format(kom * 100);
   return `<h3>SİSTEM GEÇMİŞİ · SİMÜLASYON</h3>
     <div class="small sub" style="line-height:1.5;margin-top:-4px">Kuralların 2010'dan ${trTarih(g.veri_sonu)}'a kadar geriye dönük uygulanması. Gerçek sonuç değildir.</div>
+    <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu.</div>
     <div class="seg"><button class="${reel ? 'on' : ''}" data-act="gecmisMod" data-v="reel">REEL</button><button class="${!reel ? 'on' : ''}" data-act="gecmisMod" data-v="nom">NOMİNAL</button></div>
     <div class="card" style="margin:0">${gecmisGrafik(seri, ay)}
       <div style="display:flex;gap:12px;font-size:11px;color:var(--sub);margin-top:6px;flex-wrap:wrap"><span><b style="color:var(--txt)">━</b> sistem</span><span><span style="color:#8C8880">━</span> BIST100</span><span><span style="color:#D8B35A">━</span> PPF</span>${reel ? '<span>1 = enflasyon</span>' : '<span><span style="color:#B45309">┅</span> enflasyon</span>'}</div></div>
@@ -899,7 +897,7 @@ function gecmisHtml() {
     <details class="detay" style="margin:0"><summary><span>Varsayımlar</span><small>nasıl hesaplandı</small></summary><div class="detay-ic"><ul class="gvar">${g.varsayim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="note">Hazırlanma: ${trTarih(g.uretim)}. Kurallar değişince bu simülasyon yeniden hazırlanır; tarih eskiyse güncel kurallarla uyuşmayabilir.</div></div></details>
     <div class="note">Geçmiş getiri geleceği garanti etmez. Simülasyonda gerçek hayattaki gecikmeler, aracı kurum farkları ve geçmiş tedbir kararları tam yansımaz. Yatırım tavsiyesi değildir.</div>`;
 }
-const NORMAL_DUSUS = 28;
+const NORMAL_DUSUS = 33; // testte (gerçekçi emirlerle) ay sonu kuralının en derin düşüşü
 function aralikYazi(dd) {
   const w = Math.min(100, Math.abs(dd) / NORMAL_DUSUS * 100);
   const d = dd > -10 ? 'normal aralık' : dd >= -NORMAL_DUSUS ? 'testte yaşanan aralıkta' : 'testin dışında, kontrol et';
@@ -1353,7 +1351,8 @@ function ekranListe() {
     : `<div class="card note">Trend şartlarını geçen hisse yok.</div>`;
   const piyasa = (typeof nabizKarti === 'function' ? nabizKarti() : '') + piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? borsaDonemKart() : '');
   const bas = head('Piyasa', `Borsa ne durumda, hangi hisseler önde · ${trTarih(D.dataDate)}`);
-  return D.market.ok || K.isToday || K.kind === 'erken' ? bas + h + piyasa : bas + piyasa + h;
+  const deneme = typeof golgeKart === 'function' ? golgeKart() : '';
+  return (D.market.ok || K.isToday || K.kind === 'erken' ? bas + h + piyasa : bas + piyasa + h) + deneme;
 }
 
 function cizgiGrafik(seri, sma, from, to, renk, id, etiket) {
@@ -1625,7 +1624,7 @@ function yolHaritasi(p) {
       <polyline points="${orta}" fill="none" stroke="#D8B35A" stroke-width="1.6" stroke-dasharray="5 4"/>${benim}${yillar}</svg>
       <div style="display:flex;gap:12px;font-size:11px;color:var(--sub);margin-top:6px;flex-wrap:wrap"><span><span style="color:#D8B35A">▮</span> iyi–kötü aralığı (%90–%10)</span><span><span style="color:#D8B35A">┅</span> orta senaryo</span><span><span style="color:#111111">━</span> sen</span></div>
       <div class="small" style="margin-top:8px;line-height:1.5">${yorum}</div>
-      <div class="note" style="margin-top:6px">Enflasyondan arındırılmış. Bant testteki aylık getirilerden üretilen 20.000 rastgele yoldan çizildi; temkin için yılda 4 puan düşüldü. Orta senaryo yılda reel ≈%23, kötü ≈%12. ${yol.tufe ? (n.some((q) => q.tahmin) ? 'Henüz açıklanmayan ayların enflasyonu son ayınki gibi varsayıldı.' : '') : 'Enflasyon verisi alınamadı; çizgi nominal.'}</div></div>`;
+      <div class="note" style="margin-top:6px">Enflasyondan arındırılmış. Bant testteki aylık getirilerden üretilen 200.000 rastgele yoldan çizildi; temkin için yılda 4 puan düşüldü. Orta senaryo yılda reel ≈%20, kötü ≈%10. ${yol.tufe ? (n.some((q) => q.tahmin) ? 'Henüz açıklanmayan ayların enflasyonu son ayınki gibi varsayıldı.' : '') : 'Enflasyon verisi alınamadı; çizgi nominal.'}</div></div>`;
 }
 function karneHtml(yil) {
   const p = pfOku(), H = aylikHarita(p), G = golgeHarita();
