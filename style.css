@@ -425,15 +425,8 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 /* ---------- Kıyas sekmesi ---------- */
 .ky-seg{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ky-seg button{font-size:12px;padding:0;letter-spacing:.03em}
-.ky-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
-.ky-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surf2);color:var(--txt);font:700 11.5px/1 var(--cond);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
-.ky-chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.ky-chip.off{opacity:.45;text-decoration:line-through}
-.ky-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,50px);gap:2px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
-.ky-row.h{border-top:0;padding:2px 0 6px;font:700 11px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .ky-ad{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600}
 .ky-ad i{width:10px;height:10px;border-radius:50%;flex:none}
-.ky-sag{text-align:right;white-space:nowrap;font-size:12.5px}
 .ky-isi{display:grid;gap:2px;align-items:center}
 .kyh{height:24px;min-width:0;border:0;padding:0;border-radius:2px;cursor:pointer}
 .kyh.on{outline:2px solid var(--txt);outline-offset:-2px}
@@ -454,15 +447,7 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 
 /* Kıyas: masraf modu, 100→X işareti, dönem matrisi */
 .seg.ky-seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ky-yt{display:block;font-size:11px;font-weight:600;margin-top:2px;white-space:nowrap}
-.ky-mat{display:grid;gap:2px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12px}
-.ky-mat.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.1 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
-.ky-mat>span:not(.ky-ad){text-align:right;white-space:nowrap;font-weight:600;padding:3px 2px;border-radius:6px}
-.ky-mat.h>span:not(.ky-ad){font-weight:700}
-.ky-mat .ky-en{background:rgba(201,138,26,.2);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--gold)}
-.ky-mat .ky-ad{font-size:12px}
 
-.seg.ky-seg3 button{font-size:11px;letter-spacing:0;padding:0 2px;white-space:nowrap}
 
 /* Kıyas v6.6: kapalı bölümler, etiketler, senaryo, benim konutum */
 .ky-det>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:28px}
@@ -473,7 +458,6 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-det-b{margin-top:10px}
 .ky-ve{display:block;font-size:10px;line-height:1.2;color:var(--mut);font-weight:500;margin-top:1px;white-space:nowrap}
 .seg.ky-seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.seg.ky-seg3 button{height:32px}
 .ky-sengir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
 .ky-sengir input.in{height:44px;padding:0 10px}
 .ky-sengir input.in[aria-invalid="true"]{border-color:var(--dn)}
@@ -491,9 +475,6 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-sik>span:not(.ky-ad){text-align:right;font-weight:600}
 .ky-sik:not(.h)>span:not(.ky-ad){white-space:nowrap}
 .ky-sik.d{min-height:36px}
-.ky-sb{height:34px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surf2);font-family:inherit;font-size:13px;font-weight:700;line-height:1;text-align:right;cursor:pointer}
-.ky-sb.up{color:var(--upt)}.ky-sb.dn{color:var(--dn)}
-.ky-sb.on{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 .ky-alt{margin-top:18px;font-size:14px;font-weight:700}
 .ky-bir{display:grid;grid-template-columns:minmax(0,1fr) 78px 56px 56px;gap:4px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
 .ky-bir.h{border-top:0;padding:2px 0 6px;font:700 10.5px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--mut);align-items:end}
@@ -510,3 +491,74 @@ html[data-tema="koyu"] .sakin{border-color:#7A2420}
 .ky-ve.dn{color:var(--dn)}
 .ky-kgir.ky-krg{grid-template-columns:minmax(0,1.45fr) minmax(0,1.1fr) minmax(0,.8fr)}
 .ky-sengir label input{width:100%}
+/* v7.0: Kıyas alt sekmeler, enflasyon çizgili sıralama, dokunulabilir grafik */
+.ky-tabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;margin:-4px 0 0;border-bottom:1px solid #CFCAC1}
+.ky-tabs button{height:44px;padding:0 4px;border:0;background:none;color:var(--sub);font:600 15px/1 Barlow,system-ui,sans-serif;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ky-tabs button.on{color:var(--txt);font-weight:700;border-bottom-color:var(--red)}
+.ky-ust{display:grid;gap:8px}
+.ky-iki{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px}
+.seg.ky-seg2k button,.seg.ky-seg3 button{height:34px;padding:0 2px;font-size:12.5px;letter-spacing:.02em;white-space:nowrap}
+.ky-cumle{padding:2px 2px 0}
+.ky-cumle p{margin:0;font-size:18px;line-height:1.4;font-weight:500;text-wrap:pretty}
+.ky-cumle .small{margin-top:6px;font-size:13px}
+.ky-alti{margin-top:6px;line-height:1.45;font-size:13px}
+.ky-gbas{display:flex;justify-content:space-between;align-items:center;min-height:30px;margin-top:6px;font-size:13px;color:var(--sub)}
+.ky-gbas b{color:var(--txt)}
+.ky-gbas button{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--surf2);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer}
+.ky-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ky-chips.ky-degler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ky-chip.ky-deg{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surf2);color:var(--txt);text-align:left;cursor:pointer}
+.ky-deg span{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1;color:var(--sub);white-space:nowrap}
+.ky-deg i{width:9px;height:9px;border-radius:50%;flex:none}
+.ky-deg b{font:800 19px/1 var(--cond)}
+.ky-deg.off{background:transparent;border-style:dashed}
+.ky-deg.off span,.ky-deg.off b{opacity:.45}
+.ky-svg{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.ky-tog{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--sub);font-size:13px;font-weight:600;cursor:pointer}
+.ky-tog.on{background:var(--surf2);color:var(--txt);border-color:var(--mut)}
+.ky-tog.on::before{content:"✓ "}
+.ky-nasil{margin-top:12px}
+.ky-nasil>summary{display:inline-flex;align-items:center;min-height:28px;list-style:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.ky-nasil>summary::-webkit-details-marker{display:none}
+.ky-nasil .note{margin-top:6px;font-size:13px;line-height:1.5}
+.ky-row>summary,.ky-rowh{display:grid;grid-template-columns:104px minmax(0,1fr) 66px;gap:6px;align-items:stretch}
+.ky-row{border-top:1px solid var(--line)}
+.ky-row>summary{list-style:none;cursor:pointer;min-height:50px}
+.ky-row>summary::-webkit-details-marker{display:none}
+.ky-row .ky-ad{font-size:13px;line-height:1.15}
+.ky-row .ky-ve{font-size:11px;margin-top:2px}
+.ky-rowh{margin-top:10px;padding-bottom:5px;font-size:11px;color:var(--mut);align-items:end}
+.ky-rowh>span:last-child{text-align:right;font-weight:600}
+.ky-cbh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+.ky-cbh b{color:var(--txt);font-weight:600}.ky-cbh span:last-child{text-align:right}
+.ky-cb{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+.ky-cb::before{content:"";position:absolute;left:50%;top:-1px;bottom:0;border-left:1.5px dashed var(--mut)}
+.ky-yt{font-size:12px;font-weight:600;white-space:nowrap;color:var(--sub);padding:0 5px}
+.ky-cb.yendi .ky-yt{text-align:right}
+.ky-cz{display:block;height:12px}
+.ky-cz i{display:block;height:12px}
+.ky-cz .yk{background:var(--up)}.ky-cz .as{background:var(--dn);margin-left:auto}
+.ky-tot{display:flex;flex-direction:column;justify-content:center;text-align:right;white-space:nowrap}
+.ky-tot b{font-size:15px;line-height:1.15}
+.ky-yil{font-size:11px;color:var(--mut)}
+.ky-acik{padding:0 0 12px 16px;font-size:13px}
+.ky-acik div{display:flex;justify-content:space-between;padding:4px 0}
+.ky-acik p{margin:4px 0 0;color:var(--mut);line-height:1.45}
+.ky-sb{height:38px;padding:0 10px;border:0;border-radius:4px;color:var(--txt);font-family:inherit;font-size:15px;font-weight:700;line-height:1;text-align:right;cursor:pointer}
+.ky-sb.on{box-shadow:0 0 0 2px var(--txt)}
+.ky-kutu{margin-top:10px;padding:10px 12px;border-radius:6px;background:var(--surf2);font-size:13px;line-height:1.5}
+.ky-sik.h,.ky-bir.h,.ky-ben.h,.ky-bk.h,.ky-sen.h,.ky-kh.h{font:600 11.5px/1.15 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.ky-dok .ky-krs:first-child{border-top:0}
+.ky-krs{font-size:13px}
+.ky-krs.top{align-items:center;padding:10px 0;border-top:2px solid var(--txt)}
+.ky-krs.top span{font-weight:700;font-size:14px}.ky-krs.top b{font:800 26px/1 var(--cond)}
+.ky-ilr{height:6px;margin:0 0 8px;background:var(--surf2);border-radius:2px;overflow:hidden}.ky-ilr i{display:block;height:100%;background:var(--txt)}
+.ky-alt{font-size:15px}
+.ky-alt-not{padding:0 2px}
+.ky-tabs button:focus-visible,.ky-row>summary:focus-visible,.ky-nasil>summary:focus-visible,.ky-sb:focus-visible,.ky-deg:focus-visible,.ky-tog:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+html[data-tema="koyu"] .ky-tabs{border-bottom-color:var(--line)}
+.ky-ust .seg{background:#D3CEC4}
+html[data-tema="koyu"] .ky-ust .seg{background:#252525}
+.ky-ey{fill:var(--mut);stroke:var(--surf);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.ky-sen{grid-template-columns:minmax(0,1fr) 60px 62px 60px}
+@media (max-width:379px){.ky-row>summary,.ky-rowh{grid-template-columns:98px minmax(0,1fr) 62px;gap:4px}.ky-yt{font-size:11px;padding:0 3px}.ky-cbh{grid-template-columns:1fr;text-align:center}.ky-cbh span,.ky-cbh span:last-child{display:none}.card>.ct{font-size:20px}}

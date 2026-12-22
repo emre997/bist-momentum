@@ -8,13 +8,23 @@ const KY_AD = { altin: 'Altın', ppf: 'PPF', ist: 'İstanbul konut', tr: 'Türki
 const KY_KISA = { altin: 'Altın', ppf: 'PPF', ist: 'İst. konut', tr: 'TR konut', usd: 'Dolar', bist: 'BIST100' };
 const KY_ETKT = { altin: 'Altın', ppf: 'PPF', ist: 'İst. K.', tr: 'TR K.', usd: 'Dolar', bist: 'BIST' };
 const KY_VERI = { altin: 'gram spot', ppf: 'tahmini', ist: 'değerleme', tr: 'değerleme', usd: 'kur', bist: 'temettüsüz' };
+const KY_VERI_AC = {
+  altin: 'Ons altın × dolar/TL. Kuyumcu ya da banka farkı dahil değil.',
+  ppf: "TLREF'ten hesaplanan net getiri. Gerçek fon biraz farklı olabilir.",
+  ist: 'Bankaların değerleme raporlarına dayalı endeks; gerçekleşen satış fiyatı değil. Yaklaşık 1 ay gecikmeli.',
+  tr: 'Bankaların değerleme raporlarına dayalı endeks; gerçekleşen satış fiyatı değil. Yaklaşık 1 ay gecikmeli.',
+  usd: 'Kurun kendisi, faiz getirisi yok.',
+  bist: 'Fiyat endeksi. Temettü eklenseydi sonuç biraz daha iyi olurdu.'
+};
+const KY_SEKME = [['getiri', 'Getiri'], ['risk', 'Risk'], ['birikim', 'Birikim'], ['evim', 'Evim'], ['senaryo', 'Senaryo']];
 const KY_RENK = { altin: '#C98A1A', ppf: '#2E7D6B', ist: '#6B46C1', tr: '#A58BDB', usd: '#D1495B', bist: 'var(--txt)' };
 const KY_DONEMLER = [['1', '1 yıl'], ['3', '3 yıl'], ['5', '5 yıl'], ['10', '10 yıl'], ['max', "2010'dan"]];
 const KY_DONEM_AD = { 1: 'Son 1 yılda', 3: 'Son 3 yılda', 5: 'Son 5 yılda', 10: 'Son 10 yılda', max: "2010'dan bu yana" };
 
 let KIYAS = store.get('kiyasKopya', null);
-const KY = { donem: store.get('kyDonem', '5'), gorunum: store.get('kyGorunum', 'reel'), gizli: store.get('kyGizli', []), hucre: null, sik: null, masraf: store.get('kyMasraf', 'yok'), ac: store.get('kyAc', {}) || {} };
+const KY = { sekme: store.get('kySekme', 'getiri'), g: null, donem: store.get('kyDonem', '5'), gorunum: store.get('kyGorunum', 'reel'), gizli: store.get('kyGizli', []), hucre: null, sik: null, masraf: store.get('kyMasraf', 'yok'), ac: store.get('kyAc', {}) || {} };
 if (!['yok', 'masraf', 'kira'].includes(KY.masraf)) KY.masraf = 'yok';
+if (!KY_SEKME.some(([k]) => k === KY.sekme)) KY.sekme = 'getiri';
 let KY_A = null; const kyA = () => KY_A || (KY_A = kyKonutAyar());
 async function kiyasYukle() {
   const vardi = !!KIYAS;
@@ -99,10 +109,12 @@ const kyIsiRenk = (r) => {
 };
 
 /* ---------- parçalar ---------- */
-function kyKontrol(reel) {
-  return `<div class="seg ky-seg" role="group" aria-label="Dönem">${KY_DONEMLER.map(([v, ad]) => `<button class="${KY.donem === v ? 'on' : ''}" data-act="kyDonem" data-v="${v}">${ad}</button>`).join('')}</div>
-    <div class="seg" style="margin-top:8px" role="group" aria-label="Görünüm"><button class="${reel ? 'on' : ''}" data-act="kyGorunum" data-v="reel">Reel (alım gücü)</button><button class="${!reel ? 'on' : ''}" data-act="kyGorunum" data-v="nominal">Nominal (TL)</button></div>
-    <div class="seg ky-seg3" style="margin-top:6px" role="group" aria-label="Masraf">${[['yok', 'Masrafsız'], ['masraf', 'Masraf dahil'], ['kira', 'Masraf + kira']].map(([v, ad]) => `<button class="${KY.masraf === v ? 'on' : ''}" data-act="kyMasraf" data-v="${v}">${ad}</button>`).join('')}</div>`;
+const kySegDonem = () => `<div class="seg ky-seg" role="group" aria-label="Dönem">${KY_DONEMLER.map(([v, ad]) => `<button class="${KY.donem === v ? 'on' : ''}" aria-pressed="${KY.donem === v}" data-act="kyDonem" data-v="${v}">${ad}</button>`).join('')}</div>`;
+const kySegGor = (reel) => `<div class="seg ky-seg2k" role="group" aria-label="Görünüm"><button class="${reel ? 'on' : ''}" aria-pressed="${reel}" data-act="kyGorunum" data-v="reel" aria-label="Reel, alım gücü">Reel</button><button class="${!reel ? 'on' : ''}" aria-pressed="${!reel}" data-act="kyGorunum" data-v="nominal" aria-label="Nominal, TL">Nominal</button></div>`;
+const kySegMasraf = () => `<div class="seg ky-seg3" role="group" aria-label="Masraf">${[['yok', 'Masrafsız', 'Masrafsız'], ['masraf', 'Masraflı', 'Masraf dahil'], ['kira', '+ Kira', 'Masraf ve konutta kira dahil']].map(([v, ad, uz]) => `<button class="${KY.masraf === v ? 'on' : ''}" aria-pressed="${KY.masraf === v}" data-act="kyMasraf" data-v="${v}" aria-label="${uz}">${ad}</button>`).join('')}</div>`;
+const kySekmeler = () => `<div class="ky-tabs" role="tablist" aria-label="Kıyas bölümleri">${KY_SEKME.map(([k, ad]) => `<button role="tab" aria-selected="${KY.sekme === k}" class="${KY.sekme === k ? 'on' : ''}" data-act="kySekme" data-v="${k}">${ad}</button>`).join('')}</div>`;
+function kyNasil(id, icerik, baslik) {
+  return `<details class="ky-nasil" data-kyd="n_${id}" ${KY.ac['n_' + id] ? 'open' : ''}><summary>${baslik || 'Nasıl okunur?'}</summary><div class="note">${icerik}</div></details>`;
 }
 function kyOzet(C, b, reel) {
   const ist = {}, rIst = {};
@@ -110,28 +122,30 @@ function kyOzet(C, b, reel) {
   const sira = C.mevcut.filter((k) => ist[k]).sort((p, q) => ist[q].ret - ist[p].ret);
   if (sira.length < 2) return { ist, rIst, sira, html: '' };
   const en = sira[0], kot = sira[sira.length - 1], gecen = C.mevcut.filter((k) => rIst[k] && rIst[k].ret > 0).length;
-  const donem = KY_DONEM_AD[KY.donem] || KY_DONEM_AD[5];
-  const son12 = C.mevcut.filter((k) => rIst[k] && rIst[k].r12 > 0), konutUc = ['ist', 'tr'].includes(en) || ['ist', 'tr'].includes(kot);
-  const kotYazi = ist[kot].ret < 0 ? 'en çok kaybettiren' : 'en az kazandıran';
-  const html = `<div class="card"><div style="font-size:15px;line-height:1.5">${donem} ${reel ? 'enflasyondan arındırılmış olarak' : 'TL olarak'} en çok kazandıran <b>${KY_AD[en]}</b> <b class="${kySinif(ist[en].ret)}">${kyP(ist[en].ret)}</b>, ${kotYazi} <b>${KY_AD[kot]}</b> <b class="${kySinif(ist[kot].ret)}">${kyP(ist[kot].ret)}</b> oldu.</div>
-    <div class="small sub" style="margin-top:8px;line-height:1.5">Enflasyonu geçen <b>${gecen} / ${C.mevcut.length}</b> · son 12 ayda geçen: <b>${son12.length ? son12.map((k) => KY_KISA[k]).join(', ') : 'hiçbiri'}</b> · ${kyAy(C.K.ay[b])} – ${kyAy(C.K.ay[C.iT])}</div>
-    ${konutUc ? `<div class="small" style="margin-top:6px;color:var(--amber)">Konut çizgisi değerleme raporlarına dayalıdır${KY.masraf === 'yok' ? ' ve masrafsızdır' : ' ve tahmini masraf içerir'}; «Veriler nasıl hesaplandı?» bölümüne bak.</div>` : ''}</div>`;
+  const son12 = C.mevcut.filter((k) => rIst[k] && rIst[k].r12 > 0);
+  const v = (k) => `<b class="nw ${kySinif(ist[k].ret)}">${kyP(ist[k].ret)}</b>`, a = (k) => `<b>${KY_AD[k]}</b>`;
+  const ilk = reel ? (ist[en].ret > 0 ? `alım gücünü en çok ${a(en)} artırdı: ${v(en)}.` : `hiçbiri enflasyonu geçemedi. En az ${a(en)} eritti: ${v(en)}.`) : `TL olarak en çok ${a(en)} kazandırdı: ${v(en)}.`;
+  const iki = reel ? (ist[kot].ret < 0 ? `En çok ${a(kot)} eritti: ${v(kot)}.` : `En az ${a(kot)} artırdı: ${v(kot)}.`) : (ist[kot].ret < 0 ? `En çok ${a(kot)} kaybettirdi: ${v(kot)}.` : `En az ${a(kot)} kazandırdı: ${v(kot)}.`);
+  const html = `<div class="ky-cumle"><p>${KY_DONEM_AD[KY.donem] || KY_DONEM_AD[5]} ${ilk} ${iki}</p>
+    <div class="small sub">Enflasyonu geçen <b>${gecen} / ${C.mevcut.length}</b>. Son 12 ayda geçen: <b>${son12.length ? son12.map((k) => KY_KISA[k]).join(', ') : 'hiçbiri'}</b>.</div></div>`;
   return { ist, rIst, sira, html };
 }
 function kyGrafik(C, b, reel) {
-  const W = 326, H = 214, SOL = 4, SAG = 84, UST = 8, ALT = 22, pw = W - SOL - SAG, ph = H - UST - ALT, n = C.iT - b;
+  const W = 326, H = 224, SOL = 2, SAG = 52, UST = 8, ALT = 22, pw = W - SOL - SAG, ph = H - UST - ALT, n = C.iT - b;
   const gor = C.mevcut.filter((k) => !KY.gizli.includes(k));
   const seri = {}; let lo = 100, hi = 100;
-  gor.forEach((k) => {
-    seri[k] = [];
-    for (let i = b; i <= C.iT; i++) { const v = kyGoreli(C, k, i, b, reel) * 100; seri[k].push(v); if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  C.mevcut.forEach((k) => {
+    seri[k] = []; const g = gor.includes(k);
+    for (let i = b; i <= C.iT; i++) { const v = kyGoreli(C, k, i, b, reel) * 100; seri[k].push(v); if (g && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
   });
   const l0 = Math.log(lo / 1.12), l1 = Math.log(hi * 1.12);
   const X = (j) => SOL + j / n * pw, Y = (v) => UST + (l1 - Math.log(v)) / (l1 - l0) * ph;
+  KY.g = { b, n, W, SOL, pw, UST, ph, seri, X, Y, gor, ay: C.K.ay };
   // yatay çizgiler (logaritmik eksen)
   let tik = [10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 2000, 3000, 5000, 10000].filter((v) => Math.log(v) >= l0 && Math.log(v) <= l1);
   while (tik.length > 6) tik = tik.filter((v, i) => v === 100 || i % 2 === 0);
-  const izgara = tik.map((v) => `<line x1="${SOL}" y1="${Y(v).toFixed(1)}" x2="${SOL + pw}" y2="${Y(v).toFixed(1)}" style="stroke:${v === 100 ? 'var(--mut)' : 'var(--line)'}" stroke-width="${v === 100 ? 1.2 : 1}" ${v === 100 ? 'stroke-dasharray="4 3"' : ''}/><text x="${SOL + 2}" y="${(Y(v) - 3).toFixed(1)}" style="fill:var(--mut)" font-size="9.5">${kyNokta(v)}</text>`).join('');
+  const izgara = tik.map((v) => `<line x1="${SOL}" y1="${Y(v).toFixed(1)}" x2="${SOL + pw}" y2="${Y(v).toFixed(1)}" style="stroke:${v === 100 ? 'var(--mut)' : 'var(--line)'}" stroke-width="${v === 100 ? 1.2 : 1}" ${v === 100 ? 'stroke-dasharray="4 3"' : ''}/>`).join('');
+  const eksenYazi = tik.map((v) => `<text x="${SOL + 2}" y="${(Y(v) - 3).toFixed(1)}" class="ky-ey" font-size="9.5">${kyNokta(v)}</text>`).join('');
   // yıl işaretleri
   const ay = C.K.ay; let ocak = [];
   for (let j = 3; j <= n - 3; j++) if (ay[b + j].endsWith('-01')) ocak.push(j);
@@ -144,30 +158,44 @@ function kyGrafik(C, b, reel) {
   const et = gor.map((k) => { const son = seri[k][seri[k].length - 1]; return { k, v: son, y: isFinite(son) ? Y(son) : null }; }).filter((x) => x.y !== null).sort((p, q) => p.y - q.y);
   for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 11.5) et[i].y = et[i - 1].y + 11.5;
   if (et.length) { et[et.length - 1].y = Math.min(et[et.length - 1].y, UST + ph + 4); for (let i = et.length - 2; i >= 0; i--) et[i].y = Math.min(et[i].y, et[i + 1].y - 11.5); }
-  const etiket = et.map((x) => `<circle cx="${(SOL + pw).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="2.6" style="fill:${KY_RENK[x.k]}"/><text x="${SOL + pw + 6}" y="${(x.y + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:${KY_RENK[x.k]}">${KY_KISA[x.k]} ${kyNokta(x.v)}</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Seçilen dönemde varlıkların bağıl değeri, başlangıç 100">${izgara}${yillar}${uclar}${cizgi}${etiket}</svg>`;
+  const etiket = et.map((x) => `<circle cx="${(SOL + pw).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3" class="ky-gd" data-k="${x.k}" style="fill:${KY_RENK[x.k]}"/><text x="${SOL + pw + 6}" y="${(x.y + 3.5).toFixed(1)}" font-size="10.5" font-weight="700" style="fill:${KY_RENK[x.k]}">${KY_KISA[x.k]}</text>`).join('');
+  return `<svg class="ky-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Seçilen dönemde varlıkların bağıl değeri, başlangıç 100">${izgara}${yillar}${uclar}${cizgi}${eksenYazi}<line id="kyGL" x1="0" x2="0" y1="${UST}" y2="${UST + ph}" style="stroke:var(--txt);display:none" stroke-width="1"/>${etiket}</svg>`;
+}
+function kyGoster(j) { // grafikte seçilen ay: değerler düğmelerde güncellenir (j = null → son ay)
+  const G = KY.g; if (!G) return;
+  const son = j === null || j >= G.n, i = son ? G.n : j, x = G.X(i).toFixed(1);
+  const L = document.getElementById('kyGL'); if (!L) return;
+  L.setAttribute('x1', x); L.setAttribute('x2', x); L.style.display = son ? 'none' : '';
+  document.querySelectorAll('.ky-gd').forEach((c) => { const v = G.seri[c.dataset.k][i]; c.style.display = isFinite(v) ? '' : 'none'; if (isFinite(v)) { c.setAttribute('cx', x); c.setAttribute('cy', G.Y(v).toFixed(1)); } });
+  document.querySelectorAll('[data-kyv]').forEach((e) => { const v = G.seri[e.dataset.kyv][i]; e.textContent = isFinite(v) ? kyNokta(v) : '–'; });
+  const a = document.getElementById('kyGAy'); if (a) a.textContent = kyAy(G.ay[G.b + i]);
+  const s = document.getElementById('kyGSon'); if (s) s.hidden = son;
 }
 function kyGrafikKart(C, b, reel) {
-  const chips = C.mevcut.map((k) => `<button class="ky-chip ${KY.gizli.includes(k) ? 'off' : ''}" data-act="kyGizle" data-k="${k}" aria-pressed="${!KY.gizli.includes(k)}"><i style="background:${KY_RENK[k]}"></i>${KY_AD[k]}</button>`).join('');
+  const svg = kyGrafik(C, b, reel), G = KY.g;
+  const chips = C.mevcut.map((k) => { const v = G.seri[k][G.n], ac = !KY.gizli.includes(k); return `<button class="ky-chip ky-deg ${ac ? '' : 'off'}" data-act="kyGizle" data-k="${k}" aria-pressed="${ac}" aria-label="${KY_AD[k]} çizgisi"><span><i style="background:${KY_RENK[k]}"></i>${KY_KISA[k]}</span><b data-kyv="${k}">${isFinite(v) ? kyNokta(v) : '–'}</b></button>`; }).join('');
   const aciklama = reel
-    ? 'Hepsi başlangıçta 100 TL değerinde. <b>100 çizgisi (kesikli) enflasyonla başa baş demek:</b> çizginin üstü alım gücünü artırdı, altı kaybettirdi.'
-    : 'Hepsi başlangıçta 100 TL değerinde, enflasyon düşülmedi. Enflasyonun altında kalan çizgiler TL olarak artsa da alım gücü kaybettirmiştir; bunu görmek için Reel görünüme geç.';
-  return `<div class="card"><div class="h2row" style="align-items:center"><span class="ct">100 TL ${reel ? 'ne kadar alım gücüne döndü?' : 'kaça geldi?'}</span></div>
-    <div class="ky-chips">${chips}</div>${kyGrafik(C, b, reel)}
-    <div class="note" style="margin-top:8px">${aciklama} Eksen logaritmiktir; çizgilerin eğimi yüzde değişimi gösterir.${KY.masraf === 'yok' ? '' : ` <b>${KY.masraf === 'kira' ? 'Masraf + kira' : 'Masraf dahil'}:</b> her çizgi, o gün satsan eline geçecek tutardır (çizgiler bu yüzden 100'ün biraz altından başlar). ${KY.masraf === 'kira' ? 'Konut çizgileri tahmini kira içerir.' : ''} Oranlar varsayımdır; aşağıdaki «Masraf ve kira» kartında değiştirebilirsin.`}</div></div>`;
+    ? '<b>Kesikli 100 çizgisi enflasyonla başa baş demek.</b> Üstü alım gücünü artırdı, altı eritti.'
+    : 'Enflasyon düşülmedi. Bir çizgi TL olarak artsa da alım gücü kaybettirmiş olabilir; bunu görmek için Reel görünüme geç.';
+  return `<div class="card"><span class="ct">100 TL ${reel ? 'ne kadar alım gücüne döndü?' : 'kaça geldi?'}</span>
+    <div class="ky-gbas"><span>${kyAy(C.K.ay[b])} → <b id="kyGAy">${kyAy(C.K.ay[C.iT])}</b></span><button id="kyGSon" data-act="kyGSon" hidden>Son aya dön</button></div>
+    <div class="ky-chips ky-degler">${chips}</div>${svg}
+    ${kyNasil('grafik', `${aciklama} Grafikte parmağını gezdirince o ayın değerleri yukarıda görünür. Bir kutuya dokununca çizgisi gizlenir. Eksen logaritmiktir; çizgilerin eğimi yüzde değişimi gösterir.${KY.masraf === 'yok' ? '' : ` ${KY.masraf === 'kira' ? 'Masraf + kira' : 'Masraf dahil'}: her çizgi, o gün satsan eline geçecek tutardır; bu yüzden 100'ün biraz altından başlar. ${KY.masraf === 'kira' ? 'Konut çizgileri tahmini kira içerir. ' : ''}Oranlar varsayımdır, «Evim» sekmesinde değiştirebilirsin.`}`)}</div>`;
 }
 function kySiraKart(C, b, reel, ist, rIst) {
   const sira = C.mevcut.filter((k) => ist[k]).sort((p, q) => ist[q].ret - ist[p].ret);
-  const bas = KY.donem === 'max' ? '2010+' : `${KY.donem} yıl`;
+  const ln = (k) => rIst[k] ? Math.log(Math.max(1e-6, 1 + rIst[k].ret / 100)) : 0, mx = Math.max(0.01, ...sira.map((k) => Math.abs(ln(k))));
   const satir = sira.map((k) => {
-    const yendi = rIst && rIst[k] ? rIst[k].ret > 0 : null, de = 100 * (1 + ist[k].ret / 100);
-    const isaret = yendi === null ? '' : ` <b class="${yendi ? 'up' : 'dn'}" title="${yendi ? 'enflasyonu yendi' : 'enflasyonu yenemedi'}">${yendi ? '✓' : '✗'}</b><span class="ky-yt ${yendi ? 'up' : 'dn'}">100→${kyNokta(de)}</span><span class="ky-ve">${KY_VERI[k]}</span>`;
-    return `<div class="ky-row"><span class="ky-ad"><i style="background:${KY_RENK[k]}"></i><span style="min-width:0;line-height:1.15">${KY_AD[k]}${isaret}</span></span>
-      <b class="ky-sag ${kySinif(ist[k].ret)}">${kyP(ist[k].ret)}</b><span class="ky-sag ${kySinif(ist[k].yillik)}">${kyP(ist[k].yillik)}</span><span class="ky-sag ${kySinif(ist[k].r12)}">${kyP(ist[k].r12)}</span><span class="ky-sag ${kySinif(ist[k].dus)}">${kyD(ist[k].dus)}</span></div>`;
+    const x = ln(k), yendi = x > 0, en = Math.max(2, Math.abs(x) / mx * 100).toFixed(1), de = 100 * (1 + ist[k].ret / 100);
+    const yazi = `<span class="ky-yt">100→${kyNokta(de)}</span>`, cubuk = `<span class="ky-cz"><i class="${yendi ? 'yk' : 'as'}" style="width:${en}%"></i></span>`;
+    return `<details class="ky-row" data-k="${k}"><summary aria-label="${KY_AD[k]}, ${kyP(ist[k].ret)}, enflasyonu ${yendi ? 'yendi' : 'yenemedi'}"><span class="ky-ad"><i style="background:${KY_RENK[k]}"></i><span style="min-width:0">${KY_AD[k]}<span class="ky-ve">${KY_VERI[k]}</span></span></span>
+      <span class="ky-cb ${yendi ? 'yendi' : 'kaybetti'}">${yendi ? yazi + cubuk : cubuk + yazi}</span><span class="ky-tot"><b class="${kySinif(ist[k].ret)}">${kyP(ist[k].ret)}</b><small class="ky-yil">${kyP(ist[k].yillik)} / yıl</small></span></summary>
+      <div class="ky-acik"><div><span>Son 12 ay</span><b class="ky-r12 ${kySinif(ist[k].r12)}">${kyP(ist[k].r12)}</b></div><div><span>Dönem içi en derin düşüş</span><b class="ky-dus ${kySinif(ist[k].dus)}">${kyD(ist[k].dus)}</b></div><p>${KY_VERI_AC[k]}</p></div></details>`;
   }).join('');
-  return `<div class="card"><div class="h2row"><span class="ct">Sıralama · ${reel ? 'reel' : 'nominal'}${KY.masraf === 'yok' ? '' : KY.masraf === 'kira' ? ' · masraf + kira' : ' · masraf dahil'}</span></div>
-    <div class="ky-row h" style="margin-top:8px"><span></span><span class="ky-sag">${bas}</span><span class="ky-sag">Yıllık</span><span class="ky-sag">12 ay</span><span class="ky-sag">Düşüş</span></div>${satir}
-    <div class="note" style="margin-top:8px;line-height:1.5"><b>100→X:</b> başlangıçtaki 100 TL, dönem sonunda ${reel ? 'bugünkü alım gücüyle X TL eder' : 'TL olarak X olmuş'}. <b class="up">✓</b> enflasyonu yendi, <b class="dn">✗</b> yenemedi (işaret hep reel sonuca göre). Düşüş: dönem içinde zirveden en derin geri çekilme. <b>Etiketler:</b> <i>değerleme</i> bankaların değerleme raporlarına dayalı endeks (satış fiyatı değil, yaklaşık 1 ay gecikmeli); <i>tahmini</i> TLREF'ten hesaplanan net getiri; <i>temettüsüz</i> fiyat endeksi; <i>gram spot</i> ons × kur, kuyumcu farkı yok; <i>kur</i> kurun kendisi, faiz yok.</div></div>`;
+  return `<div class="card"><span class="ct">Enflasyona göre sıralama</span>
+    <div class="ky-rowh"><span></span><span class="ky-cbh"><span>gerisinde</span><b>enflasyon</b><span>üstünde</span></span><span>${reel ? 'Reel' : 'Nominal'}</span></div>${satir}
+    <div class="small sub" style="margin-top:10px">Bir satıra dokun: son 12 ay, en derin düşüş ve verinin kaynağı.</div>
+    ${kyNasil('sira', `Çubuklar enflasyon çizgisinden sağa gidiyorsa alım gücünü artırdı, sola gidiyorsa eritti; ${reel ? '' : 'yüzdeler nominal olsa da '}çubuk hep reel sonuca göredir. <b>100→X:</b> dönem başındaki 100 TL, ${reel ? 'bugünkü alım gücüyle X TL eder' : 'TL olarak X olmuş'}.${KY.masraf === 'yok' ? '' : KY.masraf === 'kira' ? ' Masraf ve tahmini kira dahil.' : ' Masraf dahil.'}`)}</div>`;
 }
 /* ---------- ne sıklıkla kazandırdı, en kötü ne oldu? (hep reel) ---------- */
 const KY_VADE = [1, 3, 5];
@@ -188,6 +216,7 @@ function kyDususGecmis(C, k) { // reel değerin zirveden düşüşü ve zirve al
   }
   return zi < 0 ? null : { dus: dus * 100, bas: dA === null ? null : C.K.ay[dA], bit: dB === null ? null : C.K.ay[dB], uz, uzAcik, simdi: (son / z - 1) * 100 };
 }
+const kyOranRenk = (o) => { const u = Math.abs(o - 50) / 50, al = (0.08 + 0.5 * u).toFixed(2); return o >= 50 ? `rgba(46,158,87,${al})` : `rgba(215,38,30,${(al * 0.8).toFixed(2)})`; };
 function kySiklikKart(C) {
   const V = {}, D = {};
   C.mevcut.forEach((k) => { V[k] = KY_VADE.map((y) => kySiklik(C, k, y)); D[k] = kyDususGecmis(C, k); });
@@ -196,7 +225,7 @@ function kySiklikKart(C) {
   sira.sort((p, q) => o(q, 2) - o(p, 2) || o(q, 1) - o(p, 1) || o(q, 0) - o(p, 0));
   const yz = (x) => '%' + nf(0).format(x);
   const ad = (k) => `<span class="ky-ad"><i style="background:${KY_RENK[k]}"></i><span style="min-width:0">${KY_KISA[k]}</span></span>`;
-  const sat = sira.map((k) => `<div class="ky-sik">${ad(k)}${KY_VADE.map((y, j) => { const x = V[k][j]; return x ? `<button class="ky-sb ${KY.sik && KY.sik.k === k && KY.sik.j === j ? 'on' : ''} ${x.oran >= 50 ? 'up' : 'dn'}" data-act="kySik" data-k="${k}" data-j="${j}" aria-label="${KY_AD[k]}, ${y} yıl: dönemlerin ${yz(x.oran)}'inde enflasyonu geçti">${yz(x.oran)}</button>` : '<span>–</span>'; }).join('')}</div>`).join('');
+  const sat = sira.map((k) => `<div class="ky-sik">${ad(k)}${KY_VADE.map((y, j) => { const x = V[k][j]; return x ? `<button style="background:${kyOranRenk(x.oran)}" class="ky-sb ${KY.sik && KY.sik.k === k && KY.sik.j === j ? 'on' : ''}" data-act="kySik" data-k="${k}" data-j="${j}" aria-label="${KY_AD[k]}, ${y} yıl: dönemlerin ${yz(x.oran)}'inde enflasyonu geçti">${yz(x.oran)}</button>` : '<span>–</span>'; }).join('')}</div>`).join('');
   let yazi = 'Bir orana dokun: tipik ve en kötü sonuç burada görünür.';
   const q = KY.sik && V[KY.sik.k] && V[KY.sik.k][KY.sik.j];
   if (q) yazi = `<b>${KY_AD[KY.sik.k]} · ${KY_VADE[KY.sik.j]} yıl:</b> ${q.n} dönemin ${q.gec} tanesinde geçti. Tipik (ortanca) reel sonuç <b class="nw ${kySinif(q.orta)}">${kyP(q.orta)}</b>; en kötü onda birlik dilim <b class="nw ${kySinif(q.kotu10)}">${kyP(q.kotu10)}</b> ve altı; en kötüsü <b class="nw ${kySinif(q.min)}">${kyP(q.min)}</b> (${kyAy(q.minAy)} girişi).`;
@@ -206,14 +235,16 @@ function kySiklikKart(C) {
   const en5 = V[sira[0]][2] ? `5 yıl beklenince en sık geçen: <b>${KY_AD[sira[0]]}</b> (${yz(V[sira[0]][2].oran)}).` : '';
   const dsat = sira.slice().sort((p, z) => D[z].dus - D[p].dus).map((k) => { const d = D[k]; return `<div class="ky-sik d">${ad(k)}<span class="dn">${kyD(d.dus)}</span><span>${d.uz} ay${d.uzAcik ? '+' : ''}</span><span class="${d.simdi < -0.05 ? 'dn' : 'up'}">${d.simdi < -0.05 ? kyP(d.simdi) : 'zirvede'}</span></div>`; }).join('');
   const n5 = V[sira[0]][2], ayri = Math.floor(C.iT / 60);
-  return `<div class="card"><div class="h2row"><span class="ct">Ne sıklıkla kazandırdı?</span></div>
-    <div class="small sub" style="margin-top:6px;line-height:1.5">2010'dan beri her ay girip 1, 3 ya da 5 yıl bekleseydin, dönemlerin yüzde kaçında enflasyonu geçerdin? Hep reel${KY.masraf === 'yok' ? ', masrafsız' : KY.masraf === 'kira' ? ', masraf + kira' : ', masraf dahil'}.</div>
+  return `<div class="card"><span class="ct">Ne sıklıkla kazandırdı?</span>
+    <div class="small sub ky-alti">2010'dan beri her ay girip bekleseydin, dönemlerin yüzde kaçında enflasyonu geçerdin?</div>
     <div style="margin-top:10px"><div class="ky-sik h"><span></span>${KY_VADE.map((y) => `<span>${y} yıl</span>`).join('')}</div>${sat}</div>
-    <div class="small" id="kySikYazi" style="margin-top:10px;min-height:34px;line-height:1.5">${yazi}</div>
-    ${celiski || en5 ? `<div class="small" style="margin-top:8px;line-height:1.5">${celiski}${en5}</div>` : ''}
-    <div class="ky-alt">En kötü ne oldu?</div>
-    <div style="margin-top:6px"><div class="ky-sik h"><span></span><span>En derin düşüş</span><span>En uzun bekleme</span><span>Şu an zirveden</span></div>${dsat}</div>
-    <div class="note" style="margin-top:8px;line-height:1.5"><b>Bekleme:</b> eski reel zirvenin altında geçen en uzun süre; «+» hâlâ sürüyor. Zirveden uzaklık alım ya da satım işareti değildir. ${n5 ? `Dönemler iç içedir: ${n5.n} adet 5 yıllık dönemin birbirinden ayrı olanı yalnız ${ayri}. ` : ''}Bu yüzden oranlar geçmişin dökümüdür, geleceğin olasılığı değil. BIST temettüsüz, dolar faizsizdir; gerçekte biraz daha iyi olabilirler. Konut endeksi yumuşak seyreder, düşüşü olduğundan az gösterebilir.</div></div>`;
+    <div class="ky-kutu" id="kySikYazi">${yazi}</div>
+    ${celiski || en5 ? `<div class="small" style="margin-top:10px;line-height:1.5">${celiski}${en5}</div>` : ''}
+    ${kyNasil('siklik', `Oranlar hep reel${KY.masraf === 'yok' ? ' ve masrafsız' : KY.masraf === 'kira' ? ', masraf ve tahmini kira dahil' : ', masraf dahil'}. Geçmişin dökümüdür, geleceğin olasılığı değil: dönemler iç içe geçer${n5 ? `, ${n5.n} adet 5 yıllık dönemin birbirinden ayrı olanı yalnız ${ayri}` : ''}. BIST temettüsüz, dolar faizsizdir; gerçekte biraz daha iyi olabilirler.`)}</div>
+    <div class="card"><span class="ct">En kötü ne oldu?</span>
+    <div class="small sub ky-alti">2010'dan beri reel zirveden en derin düşüş ve zirveyi en uzun bekleme.</div>
+    <div style="margin-top:10px"><div class="ky-sik h"><span></span><span>En derin düşüş</span><span>En uzun bekleme</span><span>Şu an zirveden</span></div>${dsat}</div>
+    ${kyNasil('dusus', '«+» işareti bekleme hâlâ sürüyor demek. Zirveden uzaklık alım ya da satım işareti değildir. Konut endeksi yumuşak seyreder, düşüşü olduğundan az gösterebilir.')}</div>`;
 }
 /* ---------- aylık birikim (katkı her ay enflasyon kadar artar; hep reel) ---------- */
 const kyBirAyar = () => { const o = store.get('kyBir', null) || {}; return { m: (typeof o.m === 'number' && o.m > 0) ? o.m : 10000 }; };
@@ -237,15 +268,14 @@ function kyBirSonuc(C) {
   const sat = R.map((x) => { const y = x.konut ? x.topY > 0 : x.ayY > 0; return `<div class="ky-bir"><span class="ky-ad"><i style="background:${KY_RENK[x.k]}"></i><span style="min-width:0;line-height:1.15">${KY_KISA[x.k]} <b class="${y ? 'up' : 'dn'}">${y ? '✓' : '✗'}</b></span></span><span>${x.fv === null ? '–' : x.fv >= 1e8 ? nf(1).format(x.fv / 1e6) + ' mn' : nf(0).format(Math.round(x.fv))}</span>${yy(x.ayY)}${yy(x.topY)}</div>`; }).join('');
   const iyi = P.filter((x) => x.ayY > x.topY + 0.05).map((x) => KY_AD[x.k]), kotu = P.filter((x) => x.ayY < x.topY - 0.05).map((x) => KY_AD[x.k]);
   return `<div class="small" style="line-height:1.5">${N} ayda koyduğun, bugünün parasıyla <b>${kyTL(yat)}</b>. En çok biriktiren: <b>${KY_AD[P[0].k]}</b>, <b>${kyTL(P[0].fv)}</b> (<span class="nw ${kySinif(P[0].ay)}">${kyD(P[0].ay)}</span>).</div>
-    <div class="ky-bir h" style="margin-top:12px"><span></span><span>Bugün (TL)</span><span>Aylık birikim</span><span>Toplu para</span></div>${sat}
+    <div class="ky-bir h" style="margin-top:12px"><span></span><span>Bugün (TL)</span><span>Aylık<br>birikim</span><span>Toplu<br>para</span></div>${sat}
     <div class="small" style="margin-top:10px;line-height:1.5">${iyi.length ? `Bu dönemde aylık birikim daha iyi: <b>${iyi.join(', ')}</b>. ` : ''}${kotu.length ? `Baştan toplu koymak daha iyi: <b>${kotu.join(', ')}</b>.` : ''}</div>`;
 }
 function kyBirKart(C) {
-  return `<div class="card"><div class="h2row"><span class="ct">Aylık birikim yapsaydın?</span></div>
-    <div class="small sub" style="margin-top:6px;line-height:1.5">${KY_DONEM_AD[KY.donem]} her ay kenara para koysaydın. Hep reel${KY.masraf === 'yok' ? ', masrafsız' : ', masraf dahil'}.</div>
-    <label class="f ky-f" style="margin-top:10px;max-width:200px">Aylık tutar (bugünkü TL)<input class="in" inputmode="numeric" data-kybir="m" value="${nf(0).format(kyBirAyar().m)}" aria-label="Aylık birikim tutarı" style="height:44px"></label>
+  return `<div class="card"><span class="ct">Her ay koysaydın?</span>
+    <label class="f ky-f" style="margin-top:12px">Aylık tutar (bugünkü TL)<input class="in" inputmode="numeric" data-kybir="m" value="${nf(0).format(kyBirAyar().m)}" aria-label="Aylık birikim tutarı" style="height:44px;max-width:180px"></label>
     <div id="kyBirSonuc" style="margin-top:12px">${kyBirSonuc(C)}</div>
-    <div class="note" style="margin-top:8px;line-height:1.5">Son iki sütun <b>yıllık</b> reel getiridir; paranın ne kadar beklediğini hesaba kattığı için birbiriyle karşılaştırılabilir. Geçmiş aylarda, bu tutarın o günkü alım gücü kadar TL konmuş sayılır (katkı enflasyonla artar). Konut aylık küçük parçalarla alınamadığı için yalnız toplu para gösterilir. Aylık birikim tek bir giriş tarihine bağlı kalmayı azaltır, daha çok kazandıracağı anlamına gelmez.</div></div>`;
+    ${kyNasil('bir', `Hep reel${KY.masraf === 'yok' ? ', masrafsız' : ', masraf dahil'}. Son iki sütun <b>yıllık</b> getiridir; paranın ne kadar beklediğini hesaba kattığı için birbiriyle karşılaştırılabilir. Geçmiş aylarda, bu tutarın o günkü alım gücü kadar TL konmuş sayılır (katkı enflasyonla artar). Konut aylık küçük parçalarla alınamadığı için yalnız toplu para gösterilir. Aylık birikim tek bir giriş tarihine bağlı kalmayı azaltır, daha çok kazandıracağı anlamına gelmez.`)}</div>`;
 }
 function kyIsiKart(C, reel) {
   const yillar = kyYillar(C); if (!yillar.length) return '';
@@ -323,15 +353,16 @@ function kyKonutKart(C, b, reel) {
     <div class="note" style="margin-top:6px;line-height:1.5">Bunlar «Masraf dahil» görünümde ve senaryoda kullanılır. Altın %1, dolar %0,5, BIST 100 %0,2 benim varsayımım; doğrulanmış rakam değil, kurumunun fiyat farkına ve fon giderine göre değiştir. PPF'de masraf yok sayıldı.</div>
     <div class="note" style="margin-top:10px;line-height:1.5">Varsayılanlar: tapu harcı %2 alıcı + %2 satıcı, emlakçı komisyonu %2 + KDV her iki yandan (yasal tavan); toplam alışta ve satışta %4,4. Pratikte harcı çoğu zaman alıcı tek başına öder, komisyon pazarlıkla değişir. Net kira %4: bugünkü brüt kira getirisi İstanbul'da yaklaşık %8 (ilan kiralarına dayalı, Endeksa) ama boşluk, bakım, aidat ve geçmiş yılların daha düşük getirisi nedeniyle ihtiyatlı alındı. Kira her ay aynı endekse yeniden yatırılmış sayılır. <b>Vergi hesaba girmedi:</b> 5 yıl içinde satarsan değer artış kazancı vergisi doğabilir (2026 satışlarında 150.000 TL istisna), konut kira geliri 2026 için 58.000 TL'yi aşarsa beyan gerekir. Tahmindir, tavsiye değildir.</div>
     <div style="margin-top:10px"><button class="btn sm" data-act="kyKonutSifir">Varsayılana dön</button></div>`;
-  return `<div class="card"><div class="h2row"><span class="ct">Masraf ve kira</span></div>
-    <div class="small sub" style="margin-top:6px;line-height:1.5">Konut için · ${KY_DONEM_AD[KY.donem]} · ${reel ? 'reel' : 'nominal'}. Sonuçlar <b>varsayımlara</b> dayanır.</div>
+  return `<div class="card"><span class="ct">Konutta masraf ve kira</span>
+    <div class="small sub ky-alti">Endeksin üstüne tahmini masraf ve kira eklenince ${reel ? 'reel' : 'nominal'} getiri. Oranlar varsayımdır.</div>
+    <div style="margin-top:10px">${kySegDonem()}</div>
     <div id="kyKonutSonuc">${kyKonutSonuc(C, b, reel)}</div>
-    <div style="margin-top:12px">${kyDetay('varsayim', 'Varsayımları düzenle', ayar)}</div></div>`;
+    <div style="margin-top:12px">${kyDetay('varsayim', 'Masraf oranlarını düzenle', ayar)}</div></div>`;
 }
 function kyNotlar(C) {
   const son = (k) => { const a = C.K.s[k]; for (let i = a.length - 1; i >= 0; i--) if (a[i] !== null && a[i] !== undefined) return kyAy(C.K.ay[i]); return '–'; };
   const konutVar = C.mevcut.includes('ist') || C.mevcut.includes('tr');
-  const icerik = `<div class="small sub" style="line-height:1.55"><b style="color:var(--txt)">Konut:</b> ${konutVar ? `TCMB konut fiyat endeksi bankaların kredi için yaptırdığı <b>değerleme raporlarına</b> dayanır, kalite etkisinden arındırılmıştır; gerçekleşen satış fiyatı değildir. ${KY.masraf === 'yok' ? 'Çizgi <b>masrafsız ve kirasız</b> fiyat hareketidir: tapu harcı, komisyon, vergi ve kira geliri dahil değildir' : 'Seçili görünümde konut çizgisi <b>tahmini masraf' + (KY.masraf === 'kira' ? ' ve kira' : '') + '</b> içerir; vergi hâlâ dahil değildir'}; tahmini katkıları «Masraf ve kira» kartında düzenlenebilir varsayımlarla göster. Satış aylar sürebilir; PPF ve altın fonu ise günlük bozdurulur. Veri yaklaşık bir ay gecikmeli (son: ${son(C.mevcut.includes('ist') ? 'ist' : 'tr')}). Pendik gibi ilçeler için resmî endeks yok; İstanbul ortalaması kullanılır.` : 'Konut verisi şu an alınamadı.'}</div>
+  const icerik = `<div class="small sub" style="line-height:1.55"><b style="color:var(--txt)">Konut:</b> ${konutVar ? `TCMB konut fiyat endeksi bankaların kredi için yaptırdığı <b>değerleme raporlarına</b> dayanır, kalite etkisinden arındırılmıştır; gerçekleşen satış fiyatı değildir. ${KY.masraf === 'yok' ? 'Çizgi <b>masrafsız ve kirasız</b> fiyat hareketidir: tapu harcı, komisyon, vergi ve kira geliri dahil değildir' : 'Seçili görünümde konut çizgisi <b>tahmini masraf' + (KY.masraf === 'kira' ? ' ve kira' : '') + '</b> içerir; vergi hâlâ dahil değildir'}; tahmini katkıları «Evim» sekmesinde, düzenlenebilir varsayımlarla görebilirsin. Satış aylar sürebilir; PPF ve altın fonu ise günlük bozdurulur. Veri yaklaşık bir ay gecikmeli (son: ${son(C.mevcut.includes('ist') ? 'ist' : 'tr')}). Pendik gibi ilçeler için resmî endeks yok; İstanbul ortalaması kullanılır.` : 'Konut verisi şu an alınamadı.'}</div>
     <div class="small sub" style="margin-top:10px;line-height:1.6">
       <b style="color:var(--txt)">Altın:</b> ons altın × dolar/TL ÷ 31,1035, yani gram spot fiyatı. Kuyumcu ya da banka alış-satış farkı dahil değil.<br>
       <b style="color:var(--txt)">PPF:</b> TLREF'ten hesaplanan tahmini net getiri (stopaj düşülmüş). Gerçek fon getirisi biraz farklı olabilir.<br>
@@ -376,7 +407,7 @@ function kySenSonuc(C) {
   const S = kySenAyar(C), R = kySenHesap(C, S);
   const ad = (k) => k === 'ist' ? 'Konut' : KY_AD[k];
   const sat = R.map((x) => `<div class="ky-sen"><span class="ky-ad"><i style="background:${KY_RENK[x.k]}"></i><span style="min-width:0;line-height:1.15">${ad(x.k)} <b class="${x.pct > 0 ? 'up' : 'dn'}">${x.pct > 0 ? '✓' : '✗'}</b></span></span><span>${kyNokta(x.tl)}</span><span class="${kySinif(x.pct)}">${kyNokta(x.re)}</span><span class="${kySinif(x.pct)}">${kyP(x.pct)}</span></div>`).join('');
-  const f = (x) => (x >= 0 ? '+' : '−') + '%' + nf(1).format(Math.abs(x));
+  const f = (x) => `<span class="nw">${x >= 0 ? '+' : '−'}%${nf(1).format(Math.abs(x))}</span>`;
   return `<div class="ky-sen h"><span></span><span>TL olarak</span><span>Alım gücü</span><span>Reel</span></div>${sat}
     <div class="small sub" style="margin-top:10px;line-height:1.5">${S.v} yıl sonra, yıllık: enflasyon %${nf(1).format(S.pi)} · dolar ${f(S.d)} · ons altın ${f(S.g)} · PPF %${nf(1).format(S.r)} · BIST ${f(S.b)} · konut ${f(S.h)}. ${S.mas ? 'Masraf dahil.' : 'Masrafsız.'} ${S.kira ? 'Konutta tahmini kira dahil.' : 'Kirasız.'}</div>`;
 }
@@ -384,12 +415,12 @@ function kySenKart(C) {
   const S = kySenAyar(C);
   const gir = ([id, et]) => `<label class="f ky-f">${et}<input class="in" data-kysen="${id}" value="${virgul(S[id], 2)}" aria-label="${et}" autocapitalize="off" autocomplete="off"></label>`;
   const ayar = `<div class="ky-sengir">${KY_SEN_ALAN.map(gir).join('')}</div>
-    <div class="note" style="margin-top:8px;line-height:1.5">Başlangıç değerleri son 12 ayın <b>gerçekleşenleridir</b>, tahmin değil; kendi senaryonu yaz. Düşüş için eksi (−10) yaz. Masraf ve kira oranları «Masraf ve kira» kartındaki varsayımlardır.</div>
+    <div class="note" style="margin-top:8px;line-height:1.5">Başlangıç değerleri son 12 ayın <b>gerçekleşenleridir</b>, tahmin değil; kendi senaryonu yaz. Düşüş için eksi (−10) yaz. Masraf ve kira oranları «Evim» sekmesindeki varsayımlardır.</div>
     <div style="margin-top:10px"><button class="btn sm" data-act="kySenSifir">Son 12 ay değerlerine dön</button></div>`;
-  return `<div class="card"><div class="h2row"><span class="ct">Senaryo: şu olursa ne olur?</span></div>
-    <div class="small sub" style="margin-top:6px;line-height:1.5">Bugün 100 TL koysan, aşağıdaki varsayımlarla vade sonunda ne olur? Bu bir tahmin değil, senin varsayımınla yapılan hesaptır.</div>
+  return `<div class="card"><span class="ct">Şu olursa ne olur?</span>
+    <div class="small sub" style="margin-top:6px;line-height:1.5">Bugün koyduğun 100 TL vade sonunda ne olur? Tahmin değil, senin varsayımlarınla hesap.</div>
     <div class="seg ky-seg4" style="margin-top:10px" role="group" aria-label="Vade">${[1, 2, 3, 5].map((v) => `<button class="${S.v === v ? 'on' : ''}" data-act="kySenVade" data-v="${v}">${v} yıl</button>`).join('')}</div>
-    <div class="ky-chips" style="margin-top:10px"><button class="ky-chip ${S.mas ? '' : 'off'}" data-act="kySenAnahtar" data-k="mas" aria-pressed="${!!S.mas}">Masraf dahil</button><button class="ky-chip ${S.kira ? '' : 'off'}" data-act="kySenAnahtar" data-k="kira" aria-pressed="${!!S.kira}">Konutta kira dahil</button></div>
+    <div class="ky-chips" style="margin-top:10px"><button class="ky-tog ${S.mas ? 'on' : ''}" data-act="kySenAnahtar" data-k="mas" aria-pressed="${!!S.mas}">Masraf dahil</button><button class="ky-tog ${S.kira ? 'on' : ''}" data-act="kySenAnahtar" data-k="kira" aria-pressed="${!!S.kira}">Konutta kira dahil</button></div>
     <div id="kySenSonuc" style="margin-top:10px">${kySenSonuc(C)}</div>
     <div style="margin-top:12px">${kyDetay('sen', 'Varsayımları düzenle', ayar)}</div></div>`;
 }
@@ -462,17 +493,17 @@ function kyBenSonuc(C) {
   let kendi = '';
   if (B.deger !== null && B.deger > 0) { const fark = (B.deger / R.deger - 1) * 100; kendi = `<div class="small" style="margin-top:8px;line-height:1.5">Senin tahminin <b>${kyTL(B.deger)}</b>: endeksin hesabından <b class="${kySinif(fark)}">${kyP(fark)}</b> ${fark >= 0 ? 'yüksek' : 'düşük'}.</div>`; }
   const eksik = R.eksik ? '<div class="small" style="margin-top:8px;color:var(--amber)">Kredi hesabı için aylık oranı ve vadeyi de gir. Şimdilik peşin alınmış sayılıyor.</div>' : '';
-  const Q = R.kira, st = (ad, v, ek) => `<div class="ky-krs"><span>${ad}${ek ? ` <em>${ek}</em>` : ''}</span><b>${v}</b></div>`;
+  const Q = R.kira, st = (ad, v, ek) => `<div class="ky-krs"><span>${ad}${ek ? ` <em>${ek}</em>` : ''}</span><b>${v}</b></div>`, eksi = (v) => v >= 0.5 ? '−' + kyTL(v) : kyTL(0);
   let kredi = '';
   if (K) {
     const ucuz = K.yillik < R.enfY;
-    kredi = `<div class="ky-alt">Kredi</div>${st('Aylık taksit', kyTL(K.taksit), `${K.n} ay`)}${st('Vade sonuna kadar toplam ödeme', kyTL(K.toplam))}${st('Ödenen taksit', `${R.m} / ${K.n}`)}${st('Kalan borç', kyTL(R.kalan))}${R.gec ? st('Peşin ödediğin', kyTL(R.pesin), 'masraf dahil') : st('Bugüne kadar cebinden çıkan', kyTL(R.O), 'peşin + taksit')}${Q && R.m < K.n ? st(K.taksit >= Q.ay ? 'Taksit kiradan fazla' : 'Taksit kiradan az', kyTL(Math.abs(K.taksit - Q.ay)), 'ayda') : ''}
+    kredi = `<div class="ky-alt">Kredi</div>${st('Aylık taksit', kyTL(K.taksit))}${st('Ödenen taksit', `${R.m} / ${K.n}`)}<div class="ky-ilr" aria-hidden="true"><i style="width:${(100 * R.m / K.n).toFixed(1)}%"></i></div>${st('Vade sonuna kadar toplam', kyTL(K.toplam))}${R.gec ? st('Peşin ödediğin', kyTL(R.pesin), 'masraf dahil') : st('Bugüne kadar cebinden çıkan', kyTL(R.O))}${Q && R.m < K.n ? st(K.taksit >= Q.ay ? 'Taksit kiradan fazla' : 'Taksit kiradan az', kyTL(Math.abs(K.taksit - Q.ay)), 'ayda') : ''}
       <div class="small" style="margin-top:8px;line-height:1.5">Kredinin yıllık maliyeti <b class="nw">${yz(K.yillik)}</b>, ${R.enfAd} yıllık enflasyon <b class="nw">${yz(R.enfY)}</b>: ${K.yillik === R.enfY ? 'başa baş.' : ucuz ? 'borç <b class="up">enflasyonun altında</b> kalıyor, yani reel olarak eriyor. Enflasyon düşerse bu avantaj azalır.' : 'borç <b class="dn">enflasyondan pahalı</b>. Enflasyon düşerse aradaki fark büyür.'}</div>`;
   }
-  const bas = `<div class="small" style="line-height:1.5">Endekse göre dairenin tahmini değeri <b>${kyTL(R.deger)}</b>; satsan masraf düşülünce <b>${kyTL(R.satsan)}</b>${K ? `, kalan borç da ödenince elinde <b>${kyTL(R.satsan - R.kalan)}</b>` : ''}. ${K ? 'Fiyat + masraf' : 'Toplam harcaman (fiyat + masraf)'}: <b>${kyTL(R.ilk)}</b>.</div>${kendi}${eksik}${kredi}`;
+  const bas = `<div class="ky-dok">${st('Endekse göre bugünkü değer', kyTL(R.deger))}${st('Satış masrafı', eksi(R.deger - R.satsan))}${K ? st('Kalan borç', eksi(R.kalan)) : ''}<div class="ky-krs top"><span>Satsan elinde kalan</span><b>${kyTL(R.satsan - R.kalan)}</b></div>${st(K ? 'Alış bedeli' : 'Toplam harcaman', kyTL(R.ilk), 'fiyat + masraf')}</div>${kendi}${eksik}`;
   const not = `Pendik'e özel endeks olmadığı için ${R.EAD} ortalaması kullanıldı; gerçek değer ilçeye ve daireye göre farklıdır. ${Q ? '' : 'Evde oturarak ödemediğin kira hesaba girmedi; bugünkü kirayı aşağıdaki kutuya yazarsan eklerim.'}${K ? ' Taksit eşit ödemeli hesaplandı; bankanın ödeme planıyla küçük fark olabilir.' : ''}`;
   const kiraNot = Q ? `Yazdığın kira, evin endekse göre bugünkü değerinin yılda %${nf(1).format(Q.oran)} kadarı. ` : '';
-  if (R.gec) return `${bas}<div class="note" style="margin-top:10px;line-height:1.5"><b>Alış ayı için veri henüz yok</b> (son verili ay ${R.sonAy}). Altın, PPF, dolar ve borsayla karşılaştırma, veri gelince kendiliğinden başlar. ${kiraNot}${not}</div>`;
+  if (R.gec) return `${bas}${kredi}<div class="small sub" style="margin-top:12px;line-height:1.5"><b>Alış ayı için veri henüz yok</b> (son verili ay ${R.sonAy}). Altın, PPF, dolar ve borsayla karşılaştırma, veri gelince kendiliğinden başlar.</div>${kyNasil('ben', kiraNot + not, 'Nasıl hesaplandı?')}`;
   if (Q) {
     const on = Q.satir.filter((x) => !x.ev && x.fark < 0).map((x) => x.ad), ge = Q.satir.filter((x) => !x.ev && x.fark >= 0).map((x) => x.ad);
     const ks = Q.satir.map((x) => `<div class="ky-bk"><span class="ky-ad"><i style="background:${KY_RENK[x.k]}"></i><span style="min-width:0;line-height:1.2">${x.ad}${x.bitti ? `<span class="ky-ve dn">para ${x.bitti} ayında biterdi</span>` : ''}</span></span><span>${kyTLk(x.val)}</span><span class="${x.ev ? '' : kySinif(x.fark)}">${x.ev ? '–' : (x.fark >= 0 ? '+' : '') + kyTLk(x.fark)}</span></div>`).join('');
@@ -480,13 +511,14 @@ function kyBenSonuc(C) {
     <div class="ky-alt">Kirada oturup parayı yatırsaydın?</div>
     <div class="small" style="margin-top:6px;line-height:1.5">Evin sayesinde ${Q.N} ayda, bugünün parasıyla <b>${kyTL(Q.toplam)}</b> kira ödemedin.${on.length ? ` Ev şunlardan <b class="up">önde</b>: <b>${on.join(', ')}</b>.` : ''}${ge.length ? ` Şunların <b class="dn">gerisinde</b>: <b>${ge.join(', ')}</b>.` : ''}</div>
     <div class="ky-bk h" style="margin-top:12px"><span></span><span>Bugün elinde</span><span>Eve göre fark</span></div>${ks}
-    <div class="note" style="margin-top:8px;line-height:1.5">Kirada otursaydın peşin paran (${kyTL(R.pesin)}) o varlığa girerdi; her ay ${K ? 'taksit kadar paradan kira ödenir, kalanı yatırılır, yetmezse yatırımdan çekilirdi' : 'kira yatırımdan çekilirdi'}. Geçmiş kiralar, bugünkü kiranın enflasyonla geriye götürülmüş halidir. Alım satım masrafı dahil; emlak vergisi, DASK ve büyük tamir dahil değil. ${kiraNot}${not}</div>`;
+    ${kredi}${kyNasil('ben', `Kirada otursaydın peşin paran (${kyTL(R.pesin)}) o varlığa girerdi; her ay ${K ? 'taksit kadar paradan kira ödenir, kalanı yatırılır, yetmezse yatırımdan çekilirdi' : 'kira yatırımdan çekilirdi'}. Geçmiş kiralar, bugünkü kiranın enflasyonla geriye götürülmüş halidir. Alım satım masrafı dahil; emlak vergisi, DASK ve büyük tamir dahil değil. ${kiraNot}${not}`, 'Nasıl hesaplandı?')}`;
   }
   const sat = R.satir.map((x) => `<div class="ky-ben"><span class="ky-ad"><i style="background:${KY_RENK[x.k]}"></i><span style="min-width:0;line-height:1.15">${x.ad} <b class="${x.re > 0 ? 'up' : 'dn'}">${x.re > 0 ? '✓' : '✗'}</b></span></span><span>${kyTLk(x.val)}</span><span class="${kySinif(x.nom)}">${kyP(x.nom)}</span><span class="${kySinif(x.re)}">${kyP(x.re)}</span></div>`).join('');
   const ayni = K ? `Diğer satırlar: peşin ödediğin ${kyTL(R.pesin)} ${R.bas} ayında, taksitler de ödendikleri aylarda o varlığa konsaydı ${R.sonAy} sonunda eline geçecek para` : `Aynı ${kyTL(R.O)} ${R.bas} ayında diğer seçeneklere konsaydı ${R.sonAy} sonunda ulaşacağı değer`;
   return `${bas}
-    <div class="ky-ben h" style="margin-top:12px"><span></span><span>Bugün</span><span>Nominal</span><span>Alım gücü</span></div>${sat}
-    <div class="note" style="margin-top:8px;line-height:1.5">${ayni}; masraflar dahil. Bu dönemde enflasyon %${nf(1).format(R.enf)}. ${not}</div>`;
+    <div class="ky-alt">Aynı parayı başka yere koysaydın?</div>
+    <div class="ky-ben h" style="margin-top:8px"><span></span><span>Bugün</span><span>Nominal</span><span>Alım gücü</span></div>${sat}
+    ${kredi}${kyNasil('ben', `${ayni}; masraflar dahil. Bu dönemde enflasyon %${nf(1).format(R.enf)}. ${not}`, 'Nasıl hesaplandı?')}`;
 }
 function kyBenKart(C) {
   const B = kyBenAyar();
@@ -505,34 +537,38 @@ function kyBenKart(C) {
     <div class="note" style="margin-top:8px;line-height:1.5">Girdiğin tutarlar yalnız bu cihazda saklanır, hiçbir yere gönderilmez. Tarayıcı verisini temizlersen silinir.</div>
     <div style="margin-top:10px"><button class="btn sm" data-act="kyBenSifir">Bilgileri sil</button></div>`;
   const seg = `<div class="seg ky-seg2" style="margin-top:10px" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${B.end === k ? 'on' : ''}" data-act="kyBenEnd" data-v="${k}">${ad}</button>`).join('')}</div>`;
-  return `<div class="card"><div class="h2row"><span class="ct">Benim konutum</span></div>${seg}
-    <div id="kyBenSonuc" style="margin-top:8px">${kyBenSonuc(C)}</div>
+  const bosMu = !B.ay || !(B.fiyat > 0); if (bosMu && KY.ac.ben === undefined) KY.ac.ben = true; // boşken form açık başlar
+  return `<div class="card"><span class="ct">Benim konutum</span>${seg}
+    <div id="kyBenSonuc" style="margin-top:12px">${kyBenSonuc(C)}</div>
     <div style="margin-top:12px">${kyDetay('ben', 'Bilgilerimi gir / değiştir', ayar)}</div></div>`;
 }
 
-function kyParcalar(C, b, reel) {
-  const oz = kyOzet(C, b, reel);
-  return { a: oz.html + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst), b: kySiklikKart(C) };
-}
 function ekranKiyas() {
-  let h = head('Kıyas', 'Geçmişte hangisi alım gücünü korudu?');
+  let h = head('Kıyas', 'Hangisi alım gücünü korudu?');
   const C = kyBaglam();
   if (!C) {
     return h + '<div class="card"><div class="small sub" style="line-height:1.5">' + (KIYAS ? 'Kıyas verisi eksik görünüyor. Motor çalışınca dolacak.' : 'Kıyas verisi yükleniyor…') + '</div></div>';
   }
-  const reel = KY.gorunum !== 'nominal', b = kyBaz(C, KY.donem);
-  KY_A = null;
-  h += kyKontrol(reel);
-  if (C.eksik.length) h += `<div class="banner warn" style="margin-top:10px">${C.eksik.map((k) => KY_AD[k]).join(', ')} verisi şu an alınamadı; ekranda yok. Motor bir sonraki çalışmada yeniden dener.</div>`;
-  const P = kyParcalar(C, b, reel);
-  h += `<div style="margin-top:12px"></div><div id="kyA">${P.a}</div><div id="kyB">${P.b}</div>` + kyBirKart(C) + kyKonutKart(C, b, reel) + kyBenKart(C) + kySenKart(C) + kyIsiKart(C, reel) + kyNotlar(C) + kyIvmeSatiri();
-  h += `<div class="note" style="margin:6px 2px 0">Veri sonu: ${kyAy(C.K.ay[C.iT])}. Konut ve enflasyon ayda bir açıklanır, diğerleri ay sonu kapanışıdır. Güncelleme: ${C.K.uretim}. Bu ekran geçmişi gösterir; tavsiye değildir. Doğru seçim vadene, nakit ihtiyacına ve katlanabileceğin riske göre değişir.</div>`;
+  const reel = KY.gorunum !== 'nominal', b = kyBaz(C, KY.donem), sk = KY.sekme;
+  KY_A = null; KY.g = null;
+  h += kySekmeler();
+  if (C.eksik.length) h += `<div class="banner warn">${C.eksik.map((k) => KY_AD[k]).join(', ')} verisi şu an alınamadı; ekranda yok. Motor bir sonraki çalışmada yeniden dener.</div>`;
+  if (sk === 'getiri') {
+    const oz = kyOzet(C, b, reel);
+    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kySegMasraf()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIsiKart(C, reel) + kyNotlar(C) + kyIvmeSatiri();
+  } else if (sk === 'risk') h += `<div class="ky-ust">${kySegMasraf()}</div>` + kySiklikKart(C);
+  else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}${kySegMasraf()}</div>` + kyBirKart(C);
+  else if (sk === 'evim') h += kyBenKart(C) + kyKonutKart(C, b, reel);
+  else h += kySenKart(C);
+  h += `<div class="note ky-alt-not">Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;
 }
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act^="ky"]'); if (!b) return;
   const act = b.dataset.act;
+  if (act === 'kySekme') { if (KY.sekme === b.dataset.v) return; KY.sekme = b.dataset.v; store.set('kySekme', KY.sekme, true); if (window.BM_CIZ) window.BM_CIZ(); window.scrollTo(0, 0); return; }
+  if (act === 'kyGSon') { kyGoster(null); return; }
   if (act === 'kyDonem') { KY.donem = b.dataset.v; KY.hucre = null; store.set('kyDonem', KY.donem, true); }
   else if (act === 'kyGorunum') { KY.gorunum = b.dataset.v; store.set('kyGorunum', KY.gorunum, true); }
   else if (act === 'kyGizle') { const k = b.dataset.k; KY.gizli = KY.gizli.includes(k) ? KY.gizli.filter((x) => x !== k) : KY.gizli.concat(k); store.set('kyGizli', KY.gizli, true); }
@@ -583,15 +619,20 @@ document.addEventListener('input', (e) => {
   el.removeAttribute('aria-invalid');
   const A = kyKonutAyar(); A[el.dataset.kykonut] = n; store.set('kyKonut', A, true);
   KY_A = null;
-  const C = kyBaglam(), hedef = document.getElementById('kyKonutSonuc');
-  { const hs = document.getElementById('kySenSonuc'), hb = document.getElementById('kyBenSonuc'); if (C && hs) hs.innerHTML = kySenSonuc(C); if (C && hb) hb.innerHTML = kyBenSonuc(C); }
-  if (C && hedef) hedef.innerHTML = kyKonutSonuc(C, kyBaz(C, KY.donem), KY.gorunum !== 'nominal');
-  if (C && KY.masraf !== 'yok') { // grafik, sıralama ve sıklık kartı da yeni varsayımla yenilensin (kutu yerinde kalır, odak kaybolmaz)
-    const bb = kyBaz(C, KY.donem), rl = KY.gorunum !== 'nominal', P = kyParcalar(C, bb, rl), ea = document.getElementById('kyA'), eb = document.getElementById('kyB');
-    if (ea) ea.innerHTML = P.a; if (eb) eb.innerHTML = P.b;
-    const hr = document.getElementById('kyBirSonuc'); if (hr) hr.innerHTML = kyBirSonuc(C);
-  }
+  const C = kyBaglam(), hedef = document.getElementById('kyKonutSonuc'), hb = document.getElementById('kyBenSonuc');
+  if (C && hb) hb.innerHTML = kyBenSonuc(C);
+  if (C && hedef) hedef.innerHTML = kyKonutSonuc(C, kyBaz(C, KY.donem), KY.gorunum !== 'nominal'); // diğer sekmeler açılınca yeni oranla çizilir
 });
+
+// grafikte parmakla / fareyle gezme
+function kyGez(e) {
+  const svg = e.target.closest && e.target.closest('.ky-svg'); if (!svg || !KY.g) return;
+  if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons && !e.pressure) return;
+  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * KY.g.W;
+  kyGoster(Math.max(0, Math.min(KY.g.n, Math.round((x - KY.g.SOL) / KY.g.pw * KY.g.n))));
+}
+document.addEventListener('pointerdown', kyGez);
+document.addEventListener('pointermove', kyGez);
 
 document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.kyd) { KY.ac[d.dataset.kyd] = d.open; store.set('kyAc', KY.ac, true); } }, true);
 
