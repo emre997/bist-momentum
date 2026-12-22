@@ -1083,7 +1083,7 @@ function ekranBugun() {
   const mt = mutabakatGerekli(p);
   if (mt) h += `<div class="card" style="border-color:rgba(158,167,179,.35)"><div class="lbl">AY SONU MUTABAKATI · ${AYLAR[parseIso(mt + '-01').getMonth()].toLocaleUpperCase('tr-TR')}</div><div class="small sub" style="margin:6px 0 10px;line-height:1.5">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>`;
   h += yedekHatirlatma(p);
-  if (typeof kyKiraHatirlat === 'function') h += kyKiraHatirlat();
+  if (typeof kyKiraHatirlat === 'function') { const ks = kyKiraHatirlat(); h += ks || (typeof hnHatirlat === 'function' ? hnHatirlat() : ''); } // aynı gün tek soru
   h += reelKarti(p);
   h += surecKarnesi(p, V);
   return h;
@@ -1237,6 +1237,7 @@ function ekranPortfoy() {
     <div class="row"><span class="small sub">Kurala göre şu an</span><span class="small" style="font-weight:700">${payYazi(altinSecimi())}</span></div></div>
     <div class="grid2"><button class="btn ghost sm" data-act="mutabakat" data-ay="">Bakiyeyi düzelt</button><button class="btn ghost sm" data-act="akis">Para ekle / çek</button></div>`;
 
+  if (typeof haneKarti === 'function') h += haneKarti(V);
   h += dolumKarti(p);
   // aylık getiri grafiği
   const H = aylikHarita(p), G = golgeHarita();
@@ -1533,7 +1534,7 @@ function pencereCiz() {
   } else if (tip === 'akis') {
     ic = `<h3>PARA EKLE / ÇEK</h3>
       <div class="seg"><button class="${veri.yon !== 'cek' ? 'on' : ''}" data-act="akisYon" data-v="ekle">EKLE</button><button class="${veri.yon === 'cek' ? 'on' : ''}" data-act="akisYon" data-v="cek">ÇEK</button></div>
-      <label class="f">Tutar (TL)<input class="in" id="shTutar" inputmode="decimal"></label>
+      <label class="f">Tutar (TL)<input class="in" id="shTutar" inputmode="decimal" value="${veri.tutar ? num(veri.tutar) : ''}"></label>
       <div class="small sub">Eklenen para önce PPF'ye yazılır; kural altın diyorsa Bugün ekranında geçiş işlemi çıkar. Getiri hesabında ayrı tutulur.</div>`;
   } else if (tip === 'yedekOnay') {
     ic = `<h3>YEDEĞİ YÜKLE</h3><div class="small sub" style="line-height:1.5">Yedekteki portföy yüklenecek ve telefondaki mevcut portföyün yerini alacak.</div>`; dugme = 'Yükle';
@@ -1589,6 +1590,7 @@ function pencereKaydet() {
     const tutar = veri.yon === 'cek' ? -t : t;
     if (tutar > 0) bosParayaEkle(p, tutar, 0); else bosParadanDus(p, -tutar);
     p.flows.push({ date: D.dataDate, amount: tutar });
+    if (veri.hane && tutar > 0 && typeof hnEklendi === 'function') hnEklendi(tutar);
   } else if (tip === 'yedekOnay') {
     store.set('pf', veri.pf); if (veri.ayar) for (const [k, x] of Object.entries(veri.ayar)) if (x !== undefined && x !== null) store.set(k, x);
     pencereKapat(); ciz(); return;
