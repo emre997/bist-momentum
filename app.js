@@ -96,6 +96,7 @@ const SOZLUK = {
   stopaj: ['Stopaj', 'Fon kazancından kesilen vergi (şu an %17,5). PPF ve altın fonu karşılaştırılırken iki taraftan da düşülür. Hisse senedi kazancında stopaj yoktur.'],
   tlref: ['TLREF', 'Türk Lirası gecelik referans faizi. Para piyasası fonları bu faizi yakından izlediği için PPF\'nin günlük getirisi bundan hesaplanır.'],
   valor: ['Valör', 'Satılan fonun parasının hesaba geçme süresi. Aracı kurumda fonun sayfasında yazar; alım yapacağın an para hesapta olmalı.'],
+  kydahil: ['Masraf ve kira', 'Kıyas ekranında her varlık için tek hesap var: o gün satsan eline ne geçerdi? Bunun için her varlıktan kendi alım satım masrafı düşülür (konutta tapu harcı ve komisyon). Konuta kira da eklenir, çünkü PPF\'nin faizi sayılırken evin kirasını saymamak haksız olur; evde kendin otursan da kira ödemezsin. Masraf ve kira oranları tahminidir, Kıyas → Evim bölümünden değiştirebilirsin.'],
   ppffark: ['PPF ile kıyas', 'Hisse aldığın günden bugüne (ya da sattığın güne) kadar aynı para PPF\'de dursaydı ne kazandıracağı. Fark artıysa hisse PPF\'den fazla kazandırmış demektir.']
 };
 const ib = (k) => SOZLUK[k] ? `<button class="ib" data-act="bilgi" data-k="${k}" aria-label="${esc(SOZLUK[k][0])} nedir?"></button>` : '';
@@ -1089,6 +1090,7 @@ function ekranBugun() {
   const mt = mutabakatGerekli(p);
   if (mt) h += `<div class="card" style="border-color:rgba(158,167,179,.35)"><div class="lbl">AY SONU MUTABAKATI · ${AYLAR[parseIso(mt + '-01').getMonth()].toLocaleUpperCase('tr-TR')}</div><div class="small sub" style="margin:6px 0 10px;line-height:1.5">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>`;
   h += yedekHatirlatma(p);
+  if (typeof kyKiraHatirlat === 'function') h += kyKiraHatirlat();
   h += reelKarti(p);
   h += surecKarnesi(p, V);
   return h;

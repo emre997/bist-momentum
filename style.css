@@ -757,3 +757,9 @@ a.lnk{display:inline-flex;align-items:center}
 .yol-q em{display:block;margin-top:2px;font-style:normal;font-size:12px;line-height:1.4;color:var(--mut)}
 .yol-q b{text-align:right;font-weight:700}
 @media (prefers-reduced-motion:reduce){.yol>summary::after{transition:none}}
+/* v7.7: tek hesap (masraf ve kira dahil), kira kontrolü */
+.ky-iki{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.ky-dahil{display:inline-flex;align-items:center;font-size:13px;color:var(--sub);white-space:nowrap}
+.ky-dkm{grid-column:1/-1;margin:-4px 0 9px;padding-left:15px;font-size:11.5px;line-height:1.35;color:var(--mut)}.ky-dkm b{color:var(--sub);font-weight:600}
+#kiraSor .lnk{margin-top:4px}
+.ky-row>summary:has(.ky-dkm){grid-template-rows:50px auto}
