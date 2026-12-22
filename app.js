@@ -509,7 +509,7 @@ function kararYolu(P, V, B) { // sistemin sırayla sorduğu sorular, bugünkü c
   const bekleyen = P.alis.length && !M.ok && P.ap ? ` Bekleyen alımlar ${kisaTarih(P.ap.date)} kararından.` : '';
   A.push(yolAdim('yol1', A.length + 1, 'Borsa güçlü mü?', M.ok ? 'Evet.' : 'Hayır.', M.ok ? 'up' : 'am', (M.ok ? 'Hisse alımı açık.' : 'Yeni hisse alınmaz.') + bekleyen,
     piyasaOlcer() + kuralNeden('BIST100 son 200 iş gününün ortalamasının üstündeyse borsa güçlü sayılır ve hisse alınır. Altındaysa yeni hisse alınmaz, ay sonunda eldekiler de satılır. Ay içinde güçlenirse ay sonu beklenmez, ertesi gün alım yapılır.',
-      `Geniş düşüşlerde güçlü hisseler de düşer; kural parayı o dönemlerde dışarıda tutar. Bedeli, dönüşün ilk kısmını kaçırmaktır.${S ? ` 2010'dan beri ${S.n} zayıf dönem oldu, ortanca ${virgul(S.ayMed, 1)} ay sürdü.` : ''}`) + '<a class="lnk" href="#liste">Grafiği ve geçmiş dönemleri gör</a>'));
+      `Geniş düşüşlerde güçlü hisseler de düşer; kural parayı o dönemlerde dışarıda tutar. Bedeli, dönüşün ilk kısmını kaçırmaktır.${S ? ` 2010'dan beri ${S.n} zayıf dönem oldu, ortanca ${virgul(S.ayMed, 1)} ay sürdü.` : ''}`) + '<a class="lnk" href="#liste/nabiz">Piyasa nabzını gör</a>'));
   // 2) hangi hisseler: yalnız alım açıkken ya da alım beklerken sorulur
   if (M.ok || P.alis.length) A.push(yolAdim('yol2', A.length + 1, 'Hangi hisseler?', P.alis.length ? `${P.alis.length} hisse alınacak.` : `En güçlü ${HISSE_SAYISI}.`, 'up', P.alis.length ? P.alis.map((x) => x.code).join(', ') : 'Karar gününün listesinden alınır.',
     kuralNeden(`Son 12 ayda (son ay hariç) en çok kazandıran ve PPF'yi geçen ${HISSE_SAYISI} hisse alınır, her birine portföyün %10'u ayrılır.${ib('mom')}`, 'Güçlü giden hisseler bir süre daha güçlü gitme eğiliminde. Sistemin kazancı bu eğilimden gelir; tek tek hisselerde yanılabilir, bu yüzden para bölünür.') + '<a class="lnk" href="#liste">Listeyi gör</a>'));
@@ -1369,6 +1369,7 @@ function ekranListe() {
   const kaynak = mod === 'karar' ? K.ranked.slice(0, 15).map((x) => ({ ...x, fRank: fr.get(x.code) || null })) : D.list.ranked.slice(0, 15).map((x) => ({ ...x, fRank: x.fRank || null }));
   h += kaynak.length ? `<div class="card tight">${listeSatirlari(kaynak, elde, esik)}<div class="note" style="padding:4px 0 0">Yüzde, son 12 ayın getirisi (son ay hariç)${ib('mom')}. Borsa güçlenince eşiğin üstündeki en güçlü ${HISSE_SAYISI} hisse alınır.</div><div style="padding-bottom:10px">${nasil('liste', listeNotu, 'Listeye kim girer, kim girmez?')}</div></div>`
     : `<div class="card note">Trend şartlarını geçen hisse yok.</div>`;
+  if (typeof nabizKarti === 'function') h += nabizKarti();
   h += piyasaGrafigi();
   h += rejimKarti();
   return h;
