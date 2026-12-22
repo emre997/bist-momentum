@@ -41,6 +41,7 @@ import pandas as pd
 import yfinance as yf
 import kiyas
 import nabiz
+import altin_arac
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1354,6 +1355,16 @@ def main():
     except Exception as e:
         print("Piyasa nabzı hesaplanamadı:", type(e).__name__, e)
         kaynaklar["nabiz"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- altını neyle alayım: borsadaki altın araçları (yalnız bilgi; altın mı PPF mi kararına girmez, hata ana akışı bozmaz)
+    arac = (json_oku(CIKTI, {}).get("gold") or {}).get("arac")
+    try:
+        arac, kaynaklar["altinArac"] = altin_arac.uret(gun, evds, http_al, gram, arac, is_gunu)
+        for x in (arac or {}).get("f", []) + ([{"k": "ALTIN.S1", **arac["s1"]}] if arac and arac.get("s1") else []):
+            fon_fiyat.setdefault(x["k"], {"p": x["p"], "date": arac["date"]})
+        print("Altın araçları:", arac, "|", kaynaklar["altinArac"])
+    except Exception as e:
+        print("Altın araçları hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["altinArac"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1380,7 +1391,7 @@ def main():
         "xuYtd": r2((xu_son / float(xu[xu.index.year < veri_tarihi.year].iloc[-1]) - 1) * 100, 2)
         if (xu.index.year < veri_tarihi.year).any() else None,
         "gold": {"today": altin_durum(gun), "decision": altin_karar,
-                 "altins1Limit": r2(float(gram.asof(gun)) * 1.04 / 100, 2), "funds": fon_fiyat,
+                 "altins1Limit": r2(float(gram.asof(gun)) * 1.04 / 100, 2), "funds": fon_fiyat, "arac": arac,
                  "analog": analog,
                  "trigger": tetik,
                  "chart": {"gram": [r2(x, 0) for x in haftalik.values], "sma": [r2(x, 0) for x in haftalik_sma.values],
