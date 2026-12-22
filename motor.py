@@ -40,6 +40,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 import kiyas
+import nabiz
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1345,6 +1346,14 @@ def main():
     except Exception as e:
         print("Kıyas verisi hesaplanamadı:", type(e).__name__, e)
         kaynaklar["kiyas"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- piyasa nabzı: yalnız bilgi kartı, hiçbir kararı etkilemez (hata ana akışı bozmaz)
+    nabiz_cikti = json_oku(CIKTI, {}).get("nabiz")
+    try:
+        nabiz_cikti, kaynaklar["nabiz"] = nabiz.uret(gun, C, EMA9, EMA21, SMA200, lambda t: reel_faiz_hesapla(t, ppf_oran_seri, tufe_aylik), evds, nabiz_cikti)
+        print("Nabız:", {k: (v if k != "gen" or not v else {a: b for a, b in v.items() if not a.startswith("seri")}) for k, v in nabiz_cikti.items()}, "|", kaynaklar["nabiz"])
+    except Exception as e:
+        print("Piyasa nabzı hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["nabiz"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1361,6 +1370,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
+        "nabiz": nabiz_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
