@@ -1258,7 +1258,7 @@ def main():
             kontroller["xu100"] = {"date": t.date().isoformat(), "evds": r2(x_e.loc[t], 0), "diffPct": r2(fark, 2),
                                    "ok": abs(fark) < 1.5}
             if abs(fark) >= 1.5:
-                uyarilar.append(f"BIST100 verisi resmi kapanıştan %{abs(fark):.1f} farklı. Piyasa şartını aracı kurumdan kontrol et.")
+                uyarilar.append(f"BIST100 verisi resmi kapanıştan %{abs(fark):.1f} farklı. Borsanın güçlü mü zayıf mı olduğunu aracı kurumdan kontrol et.")
         a_e, k_e = d_veri["TP.ALTINPIYASA.KAP03"], d_veri["TP.DK.USD.S.YTL"]
         if len(a_e) and len(k_e):
             t = min(a_e.index[-1], k_e.index[-1])

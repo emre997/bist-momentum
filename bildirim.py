@@ -218,7 +218,7 @@ def mesaj_olustur(D, u, simdi):
             parca.append(f"Hisselerin bugün {yuzde((simdi_deger / once - 1) * 100)} ({tl(simdi_deger)})")
     parca.append(f"Sıradaki ay sonu {kisa_tarih(D['nextMonthEnd'])}")
     if K.get("isToday") and not K["marketOk"]:
-        parca.insert(0, "Piyasa şartı yok, alım yapılmayacak")
+        parca.insert(0, "Borsa zayıf, yeni hisse alınmayacak")
     govde = ". ".join(parca + notlar) + "."
     return {"key": f"ozet-{veri_gunu}", "title": "İşlem yok", "body": govde, "url": "./#bugun"}
 
