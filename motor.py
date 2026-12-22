@@ -42,6 +42,7 @@ import yfinance as yf
 import kiyas
 import nabiz
 import altin_arac
+import donem
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1365,6 +1366,14 @@ def main():
     except Exception as e:
         print("Altın araçları hesaplanamadı:", type(e).__name__, e)
         kaynaklar["altinArac"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- geçmişte benzer dönemler (yalnız bilgi kartı; karara girmez, hata ana akışı bozmaz)
+    donem_cikti = json_oku(CIKTI, {}).get("donem")
+    try:
+        donem_cikti, kaynaklar["donem"] = donem.uret(gun, tek_seri, altin_benzer, json_oku("kiyas.json", {}), donem_cikti)
+        print("Dönemler:", {g: {k: v for k, v in donem_cikti[g].items() if k != "eps"} for g in ("borsa", "altin")}, "|", kaynaklar["donem"])
+    except Exception as e:
+        print("Benzer dönemler hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["donem"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1381,7 +1390,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti,
+        "nabiz": nabiz_cikti, "donem": donem_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,

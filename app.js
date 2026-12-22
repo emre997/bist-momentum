@@ -554,18 +554,6 @@ function karneSatiri(p, V) { // Bugün ekranı: tek satır, dokununca Karnem aç
   const oz = [r ? (ayni ? 'PPF ile aynı' : `PPF'ye göre <span class="${kzSinif(r.fark)}">${kzTl(r.fark)}</span>`) : 'ay sonunda başlar', u.n ? `uyum ${yuzde(u.oran)}` : ''].filter(Boolean).join(' · ');
   return `<button class="card kr-git" data-act="karne"><span class="ct">Karnem</span><small>${oz}</small></button>`;
 }
-function rejimKarti() {
-  const R = GECMIS && GECMIS.rejim; if (!R || !R.sum) return '';
-  const S = R.sum, N = R.now, kapali = !D.market.ok;
-  const ayYil = (isoD) => `${AY3[Number(isoD.slice(5, 7)) - 1]} ’${isoD.slice(2, 4)}`, sg0 = (x) => (x === null || x === undefined ? '–' : sgn(x, 0));
-  const simdi = kapali && N ? `Borsa ${ayYil(N.start)} tarihinden beri zayıf; endeks o günden en fazla %${nf(0).format(Math.abs(N.dd))} düştü.` : kapali ? 'Borsa şu an zayıf.' : 'Borsa şu an güçlü: hisse alımı açık.';
-  const satir = (e) => `<div class="gtr" style="grid-template-columns:54px repeat(4,1fr)"><span>${ayYil(e.start)}</span><span>${virgul(e.ay, 1)} ay</span><span class="dn">${sg0(e.dd)}</span><b class="${(e.r6 || 0) >= 0 ? 'up' : 'dn'}">${sg0(e.r6)}</b><b class="${(e.r12 || 0) >= 0 ? 'up' : 'dn'}">${sg0(e.r12)}</b></div>`;
-  return katla('rejim', 'Borsa zayıfken ne oluyor?', `${S.n} dönem`, `
-    <div class="small" style="line-height:1.5"><b>${simdi}</b> Bu dönemlerde sistem hisse almaz; para PPF ya da altın fonunda bekler.</div>
-    <div class="small sub" style="line-height:1.5;margin-top:8px">2010'dan beri ${S.n} zayıf dönem oldu, ortanca ${virgul(S.ayMed, 1)} ay (${virgul(S.ayMin, 1)} ile ${virgul(S.ayMax, 1)} arası); ${S.uzun} tanesi 6 aydan uzun sürdü. Borsa yeniden güçlendikten 12 ay sonra BIST100 ortanca <b style="color:var(--txt)">${sg0(S.r12Med)}%</b> (${sg0(S.r12Min)}% ile ${sg0(S.r12Max)}% arası).</div>
-    <div class="gtab" style="margin-top:10px"><div class="gth" style="grid-template-columns:54px repeat(4,1fr)"><span>dönem</span><span>süre</span><span>düşüş</span><span>6 ay</span><span>12 ay</span></div>${R.eps.map(satir).join('')}</div>
-    <div class="note" style="margin-top:8px">Düşüş: dönemin ilk gününden en kötü seviyeye. 6 ve 12 ay: borsa yeniden güçlendikten sonra BIST100'ün TL getirisi (nominal; enflasyon dahil, sistemin getirisi değil). Son 6 tamamlanmış dönem gösterildi. Geçmiş tekrar etmeyebilir. Yatırım tavsiyesi değildir.</div>`);
-}
 
 /* ---------- likidite uyarısı, dolum kalitesi, çıkış kriteri (v6.0) ---------- */
 const LK_UYARI = 2, LK_YUKSEK = 5; // emir / 60 günlük ortalama günlük hacim, yüzde (ihtiyat eşiği; geriye dönük test edilmedi)
@@ -1363,7 +1351,7 @@ function ekranListe() {
   const kaynak = mod === 'karar' ? K.ranked.slice(0, 15).map((x) => ({ ...x, fRank: fr.get(x.code) || null })) : D.list.ranked.slice(0, 15).map((x) => ({ ...x, fRank: x.fRank || null }));
   h += kaynak.length ? `<div class="card tight">${listeSatirlari(kaynak, elde, esik)}<div class="note" style="padding:4px 0 0">Yüzde, son 12 ayın getirisi (son ay hariç)${ib('mom')}. Borsa güçlenince eşiğin üstündeki en güçlü ${HISSE_SAYISI} hisse alınır.</div><div style="padding-bottom:10px">${nasil('liste', listeNotu, 'Listeye kim girer, kim girmez?')}</div></div>`
     : `<div class="card note">Trend şartlarını geçen hisse yok.</div>`;
-  const piyasa = (typeof nabizKarti === 'function' ? nabizKarti() : '') + piyasaGrafigi() + rejimKarti();
+  const piyasa = (typeof nabizKarti === 'function' ? nabizKarti() : '') + piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? borsaDonemKart() : '');
   const bas = head('Piyasa', `Borsa ne durumda, hangi hisseler önde · ${trTarih(D.dataDate)}`);
   return D.market.ok || K.isToday || K.kind === 'erken' ? bas + h + piyasa : bas + piyasa + h;
 }
@@ -1459,6 +1447,7 @@ function ekranAltin() {
   h += `<div class="card tight"><div class="lrow"><span class="av" style="background:#E4E1DB;color:#111111">${esc(ayar.ppfAd()).slice(0, 4)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">PPF</div><div class="small muted">Günlük faizle tahmini</div></div><b>${tl(V.ppf)}</b></div>
     <div class="lrow"><span class="av" style="background:#FDF3E3;color:#B7791F">${esc(ayar.altinAd()).slice(0, 5)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">${AltinEt()}</div><div class="small muted">${af ? `Son fiyat ${num(af.p, 2)} TL` : ''}</div></div><b style="${V.altin > 0.5 ? '' : 'color:#8C8880'}">${tl(V.altin)}</b></div></div>`;
   const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
+  if (typeof altinDonemKart === 'function') h += altinDonemKart();
   h += katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `<div style="display:flex;flex-direction:column;gap:8px">${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="small muted" style="line-height:1.5">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div></div>`, P.kaynak === null);
   return h;
