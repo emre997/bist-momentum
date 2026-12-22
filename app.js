@@ -150,7 +150,7 @@ function temaUygula() {
   const t = ayar.tema();
   const koyu = t === 'koyu' || (t !== 'acik' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.tema = koyu ? 'koyu' : 'acik';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0F0F0F' : '#E7E4DE';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0B0B0C' : '#E7E4DE';
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaUygula); } catch (e) { /* eski tarayıcı */ }
 const TEMA_AD = { oto: 'OTOMATİK', acik: 'AÇIK', koyu: 'KOYU' };
@@ -1431,7 +1431,7 @@ function ekranAltin() {
     const x = Math.max(3, Math.min(97, (B.fark + 40) / 80 * 100)), bL = (40 - B.pay) / 80 * 100, bW = B.pay * 2 / 80 * 100;
     h += `<div class="card"><div class="h2row" style="align-items:center"><span class="ct">Hangisi önde?${ib('bosta')}</span><b>${B.fark > 0 ? 'Altın' : 'PPF'} ${nf(1).format(Math.abs(B.fark))} puan önde</b></div>
       <div style="position:relative;height:56px;margin-top:14px">
-        <div style="position:absolute;left:0;right:0;top:20px;height:10px;border-radius:5px;background:linear-gradient(90deg,#DAD6CE 0 ${bL}%,#E1DDD5 ${bL}% ${bL + bW}%,#F1DDB5 ${bL + bW}% 100%)"></div>
+        <div style="position:absolute;left:0;right:0;top:20px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--kz1) 0 ${bL}%,var(--kz2) ${bL}% ${bL + bW}%,var(--kz3) ${bL + bW}% 100%)"></div>
         <div style="position:absolute;left:${bL}%;width:${bW}%;top:14px;height:22px;border-radius:6px;border:1.5px dashed #6B6862"></div>
         <div style="position:absolute;left:${x}%;top:10px;width:30px;height:30px;margin-left:-15px;border-radius:15px;background:${B.fark > 0 ? '#C98A1A' : '#111111'};border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)"></div>
         <div style="position:absolute;left:${x}%;top:42px;width:60px;margin-left:-30px;text-align:center;font-size:12px;font-weight:700;color:${B.fark > 0 ? '#B7791F' : '#111111'}">${B.fark >= 0 ? '+' : '−'}${nf(1).format(Math.abs(B.fark))}</div></div>

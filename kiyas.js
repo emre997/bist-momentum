@@ -17,7 +17,7 @@ const KY_VERI_AC = {
   bist: 'Fiyat endeksi. Temettü eklenseydi sonuç biraz daha iyi olurdu.'
 };
 const KY_SEKME = [['getiri', 'Getiri'], ['risk', 'Risk'], ['birikim', 'Birikim'], ['evim', 'Evim'], ['senaryo', 'Senaryo']];
-const KY_RENK = { altin: '#C98A1A', ppf: '#2E7D6B', ist: '#6B46C1', tr: '#A58BDB', usd: '#D1495B', bist: 'var(--txt)' };
+const KY_RENK = { altin: 'var(--k-altin)', ppf: 'var(--k-ppf)', ist: 'var(--k-ist)', tr: 'var(--k-tr)', usd: 'var(--k-usd)', bist: 'var(--txt)' };
 const KY_DONEMLER = [['1', '1 yıl'], ['3', '3 yıl'], ['5', '5 yıl'], ['10', '10 yıl'], ['max', "2010'dan"]];
 const KY_DONEM_AD = { 1: 'Son 1 yılda', 3: 'Son 3 yılda', 5: 'Son 5 yılda', 10: 'Son 10 yılda', max: "2010'dan bu yana" };
 

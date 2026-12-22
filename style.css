@@ -384,7 +384,6 @@ html[data-tema="koyu"] [style*="background:#E9F8EF"]{background:#13261B!importan
 html[data-tema="koyu"] [style*="background:#FFF4E5"],html[data-tema="koyu"] [style*="background:#FDF3E3"]{background:#2B2112!important}
 html[data-tema="koyu"] [style*="color:#15803D"]{color:#5FD08C!important}
 html[data-tema="koyu"] [style*="color:#B45309"],html[data-tema="koyu"] [style*="color:#B7791F"]{color:#E0A040!important}
-html[data-tema="koyu"] [style*="linear-gradient(90deg,#DAD6CE"]{filter:invert(1) hue-rotate(180deg)}
 html[data-tema="koyu"] [style*="border:1.5px dashed #6B6862"]{border-color:#8F8B84!important}
 html[data-tema="koyu"] svg [stroke="#111111"]{stroke:#ECEAE6}
 html[data-tema="koyu"] svg [fill="#111111"]{fill:#ECEAE6}
@@ -692,3 +691,46 @@ html[data-tema="koyu"] .kat:has(+.kat),html[data-tema="koyu"] .katk:has(+.katk){
 html[data-tema="koyu"] .screen>h2+.card,html[data-tema="koyu"] .screen>.h2row+.card,html[data-tema="koyu"] .detay-ic>h2+.card{border-top:0}
 html[data-tema="koyu"] .card.yedek{border-left:6px solid var(--red)}
 html[data-tema="koyu"] .card>svg[style^="width:22px"]{filter:invert(1)}
+/* v7.5: koyu tema. Zemin < kutu < iç kutu basamakları, parlamayan düğmeler, okunur seri renkleri */
+:root{--kz1:#DAD6CE;--kz2:#E1DDD5;--kz3:#F1DDB5;--k-altin:#C98A1A;--k-ppf:#2E7D6B;--k-ist:#6B46C1;--k-tr:#A58BDB;--k-usd:#D1495B}
+html[data-tema="koyu"]{--kz1:#48484C;--kz2:#333336;--kz3:#7A5A1E;--bg:#0B0B0C;--surf:#171718;--serit:#1D1D1E;--surf2:#242426;--line:#2A2A2C;--cer:#5E211D;
+  --txt:#F1EFEB;--sub:#BDB9B2;--mut:#98948D;--pri:#E9E6E0;
+  --red:#E2382E;--up:#35B56A;--upt:#5BD48D;--dn:#F0786C;--amber:#E9AE52;--gold:#DFA93F;--goldt:#EBBE62;
+  --k-altin:#E3AC3C;--k-ppf:#35B79A;--k-ist:#9A7BF0;--k-tr:#CDBBF7;--k-usd:#F0697B;
+  --panel:inset 0 1px 0 rgba(255,255,255,.035),0 14px 28px -18px #000}
+html[data-tema="koyu"],html[data-tema="koyu"] body{background:var(--bg)}
+html[data-tema="koyu"] body::before{opacity:.035}
+html[data-tema="koyu"] .card,html[data-tema="koyu"] .strip,html[data-tema="koyu"] .banner,html[data-tema="koyu"] .kontrol,html[data-tema="koyu"] .sakin{border-color:var(--cer)}
+/* başlık şeridi bir ton açık */
+html[data-tema="koyu"] .card>.ct:first-child,html[data-tema="koyu"] .card>.h2row:first-child,html[data-tema="koyu"] .screen>h2,html[data-tema="koyu"] .screen>.h2row{background:var(--serit)}
+html[data-tema="koyu"] .card>.ct:first-child,html[data-tema="koyu"] .card>.h2row:first-child{border-radius:9px 9px 0 0}
+html[data-tema="koyu"] .detay-ic>.card>.ct:first-child,html[data-tema="koyu"] .detay-ic>.card>.h2row:first-child{background:none}
+/* siyah kart: zeminden ayrılan sıcak kömür */
+html[data-tema="koyu"] .hero,html[data-tema="koyu"] .hero.gold{background:linear-gradient(155deg,#29282A 0%,#19191A 48%,#121213 100%);border:1px solid #333336;box-shadow:var(--panel)}
+html[data-tema="koyu"] .hero .qa,html[data-tema="koyu"] .hero .qa>*+*{border-color:#353538}
+html[data-tema="koyu"] .hero .lbl{color:#A8A49D}html[data-tema="koyu"] .hero.gold .lbl{color:var(--goldt)}
+html[data-tema="koyu"] .hero .up{color:var(--upt)}html[data-tema="koyu"] .hero .dn{color:var(--dn)}
+html[data-tema="koyu"] .strip.act{background:#1D1D1E;border-color:var(--cer)}
+html[data-tema="koyu"] .strip .ic{background:#29292B}html[data-tema="koyu"] .strip.act .ic{background:var(--red)}
+/* seçim düğmeleri: beyaz blok yerine açık kömür + kırmızı alt çizgi */
+html[data-tema="koyu"] .seg,html[data-tema="koyu"] .ky-ust .seg{background:#1C1C1E;box-shadow:inset 0 0 0 1px #2A2A2C}
+html[data-tema="koyu"] .seg button{color:#A5A19A}
+html[data-tema="koyu"] .seg button.on{background:#3A3A3D;color:#fff;box-shadow:inset 0 -2px 0 var(--red)}
+/* düğmeler */
+html[data-tema="koyu"] .btn{background:#E9E6E0;color:#141414}
+html[data-tema="koyu"] .btn.ghost,html[data-tema="koyu"] .sheet a.btn.ghost{background:#202022;border:1px solid #46464A;color:var(--txt)}
+html[data-tema="koyu"] .iconbtn,html[data-tema="koyu"] .fresh,html[data-tema="koyu"] .pill{background:#1C1C1E;border-color:#333336}
+html[data-tema="koyu"] input.in,html[data-tema="koyu"] select.in{background:#101011;border-color:#3A3A3E}
+html[data-tema="koyu"] input.in:focus,html[data-tema="koyu"] select.in:focus{border-color:#8C8880;outline:0}
+html[data-tema="koyu"] .chip.al,html[data-tema="koyu"] .badge2.green,html[data-tema="koyu"] .tag.yeni{background:#143423;color:#74E3A3}
+html[data-tema="koyu"] .chip.sat,html[data-tema="koyu"] .tag.red{background:#4A1B17;color:#FFA79E}
+html[data-tema="koyu"] .tabbar{background:#121213;border-top:1px solid #2A2A2C}
+html[data-tema="koyu"] .tabbar a,html[data-tema="koyu"] .tabbar button{color:#9D9992}
+html[data-tema="koyu"] .sheet{background:#121213;border-top:1px solid #3A3A3D}
+html[data-tema="koyu"] .lrow .rk{color:var(--mut)}
+html[data-tema="koyu"] .ky-cz .as{background:#D9564B}
+html[data-tema="koyu"] .ky-sb{color:#fff}
+html[data-tema="koyu"] .ky-bzc{background:linear-gradient(90deg,#7A2A25 0 20%,#38383B 20% 80%,#2B7A4D 80%)}
+html[data-tema="koyu"] .ky-tog.on{background:#2E2E31;border-color:#5A5A5E}
+html[data-tema="koyu"] .card.yedek{border-left-color:var(--red)}
+html[data-tema="koyu"] .strip.act:not(.today) .prog{background:#38383B!important}
