@@ -610,3 +610,20 @@ html[data-tema="koyu"] .lnk{text-decoration-color:#555}
 .kat>summary .ct{font-size:19px}
 .hero .up{color:#6FD08C}
 html[data-tema="koyu"] .strip.act .ic{background:var(--red)}
+/* v7.2: neyi bozdurayım */
+.ky-bzo{margin:14px 0 0;font-size:16px;line-height:1.4;font-weight:500}
+.ky-bz>summary,.ky-bzh{display:grid;grid-template-columns:86px minmax(0,1fr) 76px;gap:10px;align-items:center}
+.ky-bzh{margin-top:10px;font-size:11.5px;color:var(--mut)}
+.ky-bzl{display:flex;justify-content:space-between}
+.ky-bz{border-top:1px solid var(--line)}.ky-bzh+.ky-bz{border-top:0}
+.ky-bz>summary{min-height:50px;list-style:none;cursor:pointer}
+.ky-bz>summary::-webkit-details-marker{display:none}
+.ky-bz .ky-ad{font-size:13px}
+.ky-bzc{position:relative;height:12px;background:linear-gradient(90deg,rgba(215,38,30,.30) 0 20%,#DAD6CD 20% 80%,rgba(46,158,87,.42) 80%)}
+.ky-bzc i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2.5px;background:var(--txt);box-shadow:0 0 0 2px var(--surf)}
+.ky-bzs{text-align:right;white-space:nowrap}
+.ky-bzs b{display:block;font:800 22px/1 var(--cond)}.ky-bzs small{font-size:11.5px;color:var(--sub)}
+.ky-acik h4{margin:10px 0 2px;font-size:13px;font-weight:700}
+.ky-bz .ky-acik{padding-left:0}.ky-bz .ky-acik div{gap:12px}.ky-bz .ky-acik b{text-align:right;font-weight:600}
+.ky-bz>summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+html[data-tema="koyu"] .ky-bzc{background:linear-gradient(90deg,rgba(215,38,30,.45) 0 20%,#333 20% 80%,rgba(46,158,87,.5) 80%)}

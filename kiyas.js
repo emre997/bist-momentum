@@ -22,7 +22,7 @@ const KY_DONEMLER = [['1', '1 yıl'], ['3', '3 yıl'], ['5', '5 yıl'], ['10', '
 const KY_DONEM_AD = { 1: 'Son 1 yılda', 3: 'Son 3 yılda', 5: 'Son 5 yılda', 10: 'Son 10 yılda', max: "2010'dan bu yana" };
 
 let KIYAS = store.get('kiyasKopya', null);
-const KY = { sekme: store.get('kySekme', 'getiri'), g: null, donem: store.get('kyDonem', '5'), gorunum: store.get('kyGorunum', 'reel'), gizli: store.get('kyGizli', []), hucre: null, sik: null, masraf: store.get('kyMasraf', 'yok'), ac: store.get('kyAc', {}) || {} };
+const KY = { hedef: store.get('kyHedef', 'ist') === 'tr' ? 'tr' : 'ist', sekme: store.get('kySekme', 'getiri'), g: null, donem: store.get('kyDonem', '5'), gorunum: store.get('kyGorunum', 'reel'), gizli: store.get('kyGizli', []), hucre: null, sik: null, masraf: store.get('kyMasraf', 'yok'), ac: store.get('kyAc', {}) || {} };
 if (!['yok', 'masraf', 'kira'].includes(KY.masraf)) KY.masraf = 'yok';
 if (!KY_SEKME.some(([k]) => k === KY.sekme)) KY.sekme = 'getiri';
 let KY_A = null; const kyA = () => KY_A || (KY_A = kyKonutAyar());
@@ -426,6 +426,52 @@ function kySenKart(C) {
 }
 
 /* ---------- benim konutum (veriler yalnız bu cihazda) ---------- */
+/* ---------- neyi bozdurayım? elindeki varlığın konut alım gücü, kendi geçmişine göre ---------- */
+const KY_BZ = ['altin', 'ppf', 'usd', 'bist'], KY_BZ_UST = 80;
+function kyBozHesap(C, k, h) {
+  const a = C.K.s[k], b = C.K.s[h], T = C.iT, r = [];
+  for (let i = 0; i <= T; i++) { const v = a[i] / b[i]; if (!(v > 0) || !isFinite(v)) return null; r.push(v); }
+  const yz = (i) => { let n = 0; for (let j = 0; j <= i; j++) if (r[j] <= r[i]) n++; return 100 * n / (i + 1); }; // yalnız o güne kadarki aylarla
+  let zi = 0; r.forEach((v, i) => { if (v > r[zi]) zi = i; });
+  // karne: gösterge 80'i geçtiğinde (ilk 3 yıl geçmiş birikimi için sayılmaz) sonra ne oldu?
+  const idx = [], donem = [];
+  for (let i = 36; i <= T; i++) if (yz(i) >= KY_BZ_UST) { idx.push(i); const d = donem[donem.length - 1]; if (d && i - d.b <= 6) d.b = i; else donem.push({ a: i, b: i }); }
+  donem.forEach((d) => { let m = d.a; for (let i = d.a; i <= d.b; i++) if (r[i] > r[m]) m = i; d.ek = (r[m] / r[d.a] - 1) * 100; d.sure = m - d.a; d.acik = d.b === T; });
+  const karne = [12, 24, 36].map((w) => {
+    const x = idx.filter((i) => i + w <= T).map((i) => (r[i] / r[i + w] - 1) * 100).sort((p, q) => p - q), n = x.length; // artı = konut öne geçti
+    return n < 6 ? null : { n, onde: 100 * x.filter((v) => v > 0).length / n, orta: n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2 };
+  });
+  const deg = (w) => T - w >= 0 ? (r[T] / r[T - w] - 1) * 100 : NaN;
+  return { k, p: yz(T), zirve: C.K.ay[zi], zFark: (r[T] / r[zi] - 1) * 100, d12: deg(12), d36: deg(36), donem, karne };
+}
+const kyBozV = (k) => k === 'usd' ? 'Dolar' : k === 'bist' ? '<span class="nw">BIST 100</span>' : KY_AD[k];
+const kyBozAd = (p) => p >= 80 ? 'elverişli' : p >= 60 ? 'ortanın üstü' : p > 40 ? 'ortada' : p > 20 ? 'ortanın altı' : 'zayıf';
+function kyBozKart(C) {
+  const h = KY.hedef, yer = h === 'tr' ? 'Türkiye' : 'İstanbul';
+  if (!C.mevcut.includes(h)) return '';
+  const R = KY_BZ.filter((k) => C.mevcut.includes(k)).map((k) => kyBozHesap(C, k, h)).filter(Boolean).sort((p, q) => q.p - p.p);
+  if (R.length < 2) return '';
+  const sayi = (p) => nf(0).format(Math.max(1, p)), en = R[0], kot = R[R.length - 1], AY = C.K.ay;
+  const seg = `<div class="seg ky-seg2" style="margin-top:10px" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${h === k ? 'on' : ''}" aria-pressed="${h === k}" data-act="kyHedef" data-v="${k}">${ad}</button>`).join('')}</div>`;
+  const satir = R.map((x) => {
+    const ad = kyBozV(x.k);
+    const don = x.donem.map((d) => `<div><span>${kyAy(AY[d.a])}${d.acik ? ' – bugün' : d.a === d.b ? '' : ' – ' + kyAy(AY[d.b])}</span><b>${d.ek > 1 ? `${d.sure} ay daha <span class="nw">${kyP(d.ek)}</span>` : 'hemen döndü'}</b></div>`).join('');
+    const kar = x.karne.map((q, i) => q ? `<div><span>${i + 1} yıl sonra ev önde</span><b>%${nf(0).format(q.onde)}, tipik <span class="${kySinif(q.orta)}">${kyP(q.orta)}</span></b></div>` : '').join('');
+    return `<details class="ky-bz" data-k="${x.k}"><summary aria-label="${KY_AD[x.k]}: 100 üzerinden ${sayi(x.p)}, ${kyBozAd(x.p)}"><span class="ky-ad"><i style="background:${KY_RENK[x.k]}"></i><span style="min-width:0">${ad}</span></span>
+      <span class="ky-bzc"><i style="left:${x.p.toFixed(1)}%"></i></span><span class="ky-bzs"><b>${sayi(x.p)}</b><small>${kyBozAd(x.p)}</small></span></summary>
+      <div class="ky-acik"><div><span>En güçlü olduğu ay</span><b>${kyAy(x.zirve)}${x.zFark < -0.5 ? `, bugün <span class="dn">${kyP(x.zFark)}</span>` : ''}</b></div>
+      <div><span>Ev alım gücü, son 12 ay</span><b class="${kySinif(x.d12)}">${kyD(x.d12)}</b></div><div><span>Son 3 yıl</span><b class="${kySinif(x.d36)}">${kyD(x.d36)}</b></div>
+      ${x.donem.length ? `<h4>${KY_BZ_UST} üstüne çıkınca evi ne kadar daha geçti?</h4>${don}<h4>O aylarda eve geçseydin</h4>${kar || '<p>Sonrasını ölçmek için henüz yeterli süre geçmedi.</p>'}` : `<p>2013'ten beri ${KY_BZ_UST} üstüne hiç çıkmadı; geçmiş karnesi yok.</p>`}</div></details>`;
+  }).join('');
+  const erken = en.donem.filter((d) => d.ek > 5).length, nD = en.donem.length;
+  const uyari = en.p >= KY_BZ_UST && nD ? `<div class="ky-kutu"><b>Zamanlama işareti değil.</b> ${kyBozV(en.k)} bu bölgeye ${nD} kez girdi${erken ? `; ${erken === nD ? (nD === 1 ? 'o zaman' : nD === 2 ? 'ikisinde de' : 'hepsinde') : `${erken} tanesinde`} ev fiyatını bir süre daha geçmeyi sürdürdü` : ''}. Satıra dokun, karnesini gör.</div>` : `<div class="ky-kutu"><b>Zamanlama işareti değil.</b> Satıra dokun, geçmiş karnesini gör.</div>`;
+  return `<div class="card" id="kyBoz"><span class="ct">Neyi bozdurayım?</span>
+    <div class="small sub ky-alti">Ev alacaksan: elindeki varlık, kendi geçmişine göre bugün ne kadar ev alıyor?</div>${seg}
+    <p class="ky-bzo">${yer} için en güçlü <b>${kyBozV(en.k)}</b>, en zayıf <b>${kyBozV(kot.k)}</b>.</p>
+    <div class="ky-bzh"><span></span><span class="ky-bzl"><span>zayıf</span><span>elverişli</span></span><span></span></div>${satir}${uyari}
+    ${kyNasil('boz', `<b>Sayı:</b> 100, 2010'dan beri en çok ev alabildiği ay; 81 ise geçmişteki ayların yaklaşık %81 kadarından iyi demek. Varlıkları birbiriyle değil, her birini kendi geçmişiyle kıyaslar. «Ev önde»: o gün eve geçen, varlıkta kalandan iyi durumda. Karnedeki aylar iç içe geçer, ayrı dönem sayısı çok azdır; oranlar olasılık sayılmaz. Alım satım masrafı ve kira yok. Konut ${yer} değerleme endeksidir, ilçeye göre değişir. BIST temettüsüz, dolar faizsizdir.`)}
+    <div class="note" style="margin-top:8px">Yalnız ölçüm. Momentum sisteminin kurallarını değiştirmez.</div></div>`;
+}
 function kyBenAyar() {
   const o = store.get('kyBen', null) || {}, sy = (x) => (typeof x === 'number' && isFinite(x)) ? x : null;
   return { end: o.end === 'tr' ? 'tr' : 'ist', ay: typeof o.ay === 'string' ? o.ay : '', fiyat: sy(o.fiyat), masraf: sy(o.masraf), deger: sy(o.deger), kr: sy(o.kr), fz: sy(o.fz), vd: sy(o.vd), kira: sy(o.kira) };
@@ -558,7 +604,7 @@ function ekranKiyas() {
     h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kySegMasraf()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIsiKart(C, reel) + kyNotlar(C) + kyIvmeSatiri();
   } else if (sk === 'risk') h += `<div class="ky-ust">${kySegMasraf()}</div>` + kySiklikKart(C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}${kySegMasraf()}</div>` + kyBirKart(C);
-  else if (sk === 'evim') h += kyBenKart(C) + kyKonutKart(C, b, reel);
+  else if (sk === 'evim') h += kyBozKart(C) + kyBenKart(C) + kyKonutKart(C, b, reel);
   else h += kySenKart(C);
   h += `<div class="note ky-alt-not">Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;
@@ -568,6 +614,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act^="ky"]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'kySekme') { if (KY.sekme === b.dataset.v) return; KY.sekme = b.dataset.v; store.set('kySekme', KY.sekme, true); if (window.BM_CIZ) window.BM_CIZ(); window.scrollTo(0, 0); return; }
+  if (act === 'kyHedef') { KY.hedef = b.dataset.v === 'tr' ? 'tr' : 'ist'; store.set('kyHedef', KY.hedef, true); if (window.BM_CIZ) window.BM_CIZ(); return; }
   if (act === 'kyGSon') { kyGoster(null); return; }
   if (act === 'kyDonem') { KY.donem = b.dataset.v; KY.hucre = null; store.set('kyDonem', KY.donem, true); }
   else if (act === 'kyGorunum') { KY.gorunum = b.dataset.v; store.set('kyGorunum', KY.gorunum, true); }
