@@ -627,3 +627,12 @@ html[data-tema="koyu"] .strip.act .ic{background:var(--red)}
 .ky-bz .ky-acik{padding-left:0}.ky-bz .ky-acik div{gap:12px}.ky-bz .ky-acik b{text-align:right;font-weight:600}
 .ky-bz>summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 html[data-tema="koyu"] .ky-bzc{background:linear-gradient(90deg,rgba(215,38,30,.45) 0 20%,#333 20% 80%,rgba(46,158,87,.5) 80%)}
+/* v7.3: değer katıyor mu? */
+.dk-c{font-size:17px;font-weight:700;line-height:1.35}
+.dk{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,58px);gap:3px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.dk>span:not(:first-child){text-align:right;white-space:nowrap}
+.dk>span:nth-child(2){font-weight:700}
+.dk em{display:block;font-style:normal;font-size:11px;font-weight:400;color:var(--mut)}
+.dk.h{border-top:0;padding:0 0 6px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.dk.top{border-top:2px solid var(--txt);font-weight:700}
+@media (max-width:379px){.dk{grid-template-columns:minmax(0,1fr) repeat(4,55px);gap:2px;font-size:12px}.dk.h{font-size:11px}}

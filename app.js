@@ -702,7 +702,7 @@ function dususKarti(dd, p, V) {
 /* ---------- getiri hesapları (telefondaki günlük kayıtlardan) ---------- */
 function anlikKaydet(p, V) {
   const f = p.flows.reduce((a, x) => a + x.amount, 0);
-  if (V.toplam > 0) { p.snaps[D.dataDate] = { v: Math.round(V.toplam), f: Math.round(f) }; pfYaz(p, true); }
+  if (V.toplam > 0) { const g = D.gold && D.gold.today && D.gold.today.gram; p.snaps[D.dataDate] = { v: Math.round(V.toplam), f: Math.round(f), ...(g ? { g } : {}) }; pfYaz(p, true); }
 }
 function aylikHarita(p) { // {'2027-01': getiri%} para giriş-çıkışından arındırılmış
   const g = Object.keys(p.snaps).sort(), out = {};
@@ -899,27 +899,45 @@ function aralikYazi(dd) {
   const d = dd > -10 ? 'normal aralık' : dd >= -NORMAL_DUSUS ? 'testte yaşanan aralıkta' : 'testin dışında, kontrol et';
   return `${dd > -0.5 ? 'zirvede' : 'zirveden −' + yuzde1(dd)} · ${d}<span class="aralik"><i style="width:${w.toFixed(0)}%"></i></span>`;
 }
-function reelKazanc(p) {
+function gramAltin(p, d) { // o günün gram altını: kayıtlı görüntü → bugünkü veri → 1 yıllık haftalık grafikten ara değer
+  if (p.snaps[d] && p.snaps[d].g) return p.snaps[d].g;
+  const T = D.gold && D.gold.today, c = D.gold && D.gold.chart; if (T && T.date === d) return T.gram;
+  if (!c || !c.gram || c.gram.length < 2 || !c.from || !c.to || d < c.from || d > c.to) return null;
+  const a = parseIso(c.from), x = (parseIso(d) - a) / (parseIso(c.to) - a) * (c.gram.length - 1), k = Math.min(Math.floor(x), c.gram.length - 2);
+  return c.gram[k] + (c.gram[k + 1] - c.gram[k]) * (x - k);
+}
+function reelKazanc(p) { // ay ay ve toplam: sen, PPF, gram altın, enflasyon; ayrıca "PPF'de dursaydı" tutarı
   const H = aylikHarita(p), aylar = Object.keys(H).sort(); if (!aylar.length) return null;
   const tufe = (D.cpi && D.cpi.aylik) || {}, sonT = Object.keys(tufe).sort().slice(-1)[0], g = Object.keys(p.snaps).sort();
-  let sen = 1, enf = 1, ppf = 1, tahmin = false;
+  let sen = 1, enf = 1, ppf = 1, altin = 1, tahmin = false, bas = null; const satir = [];
   for (const a of aylar) {
-    sen *= 1 + H[a] / 100;
-    const e = tufe[a] !== undefined ? tufe[a] : (sonT ? tufe[sonT] : 0); if (tufe[a] === undefined) tahmin = true;
-    enf *= 1 + e / 100;
-    const once = g.filter((d) => d < a + '-01'), icinde = g.filter((d) => d.startsWith(a));
-    ppf *= 1 + ppfDonem(once[once.length - 1], icinde[icinde.length - 1]) / 100;
+    const once = g.filter((d) => d < a + '-01').pop(), son = g.filter((d) => d.startsWith(a)).pop(), th = tufe[a] === undefined;
+    if (!bas) bas = once; if (th) tahmin = true;
+    const e = !th ? tufe[a] : (sonT ? tufe[sonT] : 0), pp = ppfDonem(once, son), g0 = gramAltin(p, once), g1 = gramAltin(p, son), al = g0 && g1 ? (g1 / g0 - 1) * 100 : null;
+    sen *= 1 + H[a] / 100; enf *= 1 + e / 100; ppf *= 1 + pp / 100; altin = altin === null || al === null ? null : altin * (1 + al / 100);
+    satir.push({ ay: a, sen: H[a], ppf: pp, altin: al, enf: e, tahmin: th, suruyor: a === D.dataDate.slice(0, 7) && !D.isMonthEnd });
   }
-  return { n: aylar.length, sen: (sen - 1) * 100, enf: (enf - 1) * 100, ppf: (ppf - 1) * 100, tahmin };
+  const son = g[g.length - 1], ic = g.filter((d) => d >= bas); // aynı para, aynı giriş-çıkışlarla PPF'de dursaydı
+  let dursa = p.snaps[bas].v * (1 + ppfDonem(bas, son) / 100);
+  for (let i = 1; i < ic.length; i++) { const f = p.snaps[ic[i]].f - p.snaps[ic[i - 1]].f; if (f) dursa += f * (1 + ppfDonem(ic[i], son) / 100); }
+  const y = (x) => x === null ? null : (x - 1) * 100;
+  return { n: aylar.length, sen: y(sen), enf: y(enf), ppf: y(ppf), altin: y(altin), tahmin, satir, bas, son, simdi: p.snaps[son].v, dursa, fark: p.snaps[son].v - dursa };
 }
 function reelKarti(p) {
-  const r = reelKazanc(p); if (!r) return '';
-  const fE = r.sen - r.enf, fP = r.sen - r.ppf, f = (x) => nf(1).format(Math.abs(x));
-  const bas = `${fE >= 0 ? 'Enflasyonu' : 'Enflasyonun'} ${f(fE)} puan ${fE >= 0 ? 'geçtin' : 'gerisindesin'}`;
-  const ek = `, PPF'yi ${f(fP)} puan ${fP >= 0 ? 'geçtin' : 'altında kaldın'}`;
-  return katla('reel', 'Reel kazanç', `<span class="${kzSinif(fE * 100)}">${puan(fE)}</span> · ${r.n} ay`, `<div style="font-weight:700;font-size:16px;line-height:1.35" class="${fE >= 0 ? 'up' : ''}">${bas}${ek}</div>
-    <div class="small sub" style="margin-top:4px">Senin getirin ${pct(r.sen)} · enflasyon ${pct(r.enf)} · PPF ${pct(r.ppf)}${r.tahmin ? ' · açıklanmayan ayların enflasyonu son ayınki gibi alındı' : ''}</div>
-    ${r.n < 6 ? '<div class="note" style="margin-top:6px">Kısa dönem rakamıdır, dalgalanması normaldir. Asıl resim ilk yıldan sonra oluşur.</div>' : ''}`);
+  const r = reelKazanc(p), BAS = 'Değer katıyor mu?';
+  if (!r) return Object.keys(p.snaps).length ? katla('reel', BAS, 'ay sonunda başlar', '<div class="small sub" style="line-height:1.5">Bir ay sonu geçince burada her ay tek satır oluşur: senin paran, PPF, altın ve enflasyon aynı sürede ne yaptı.</div>') : '';
+  const fE = r.sen - r.enf, fP = r.sen - r.ppf, f = (x) => nf(1).format(Math.abs(x)), ayni = Math.abs(r.fark) < Math.max(1, r.dursa * 0.003);
+  const cevap = ayni ? `Şimdilik PPF ile aynı.${p.holdings.length || p.cash.gold.units ? '' : ' Paran PPF\'de beklediği için bu normal; fark, sistem hisseye ya da altına geçince oluşur.'}`
+    : `Sistem PPF'ye göre <span class="${kzSinif(r.fark)}">${tl(Math.abs(r.fark))}</span> ${r.fark > 0 ? 'kazandırdı' : 'geride bıraktı'}.`;
+  const yz = (x) => Math.abs(x) < 0.05 ? '%0,0' : pct(x), h = (x, ek = '') => `<span class="${x === null ? '' : kzSinif(Math.abs(x) < 0.05 ? 0 : x * 100)}">${x === null ? '–' : ek + yz(x)}</span>`, duz = (x, ek = '') => `<span>${x === null ? '–' : ek + yz(x)}</span>`;
+  const sat = (ad, x, cls = '') => `<div class="dk ${cls}"><span>${ad}</span>${h(x.sen)}${duz(x.ppf)}${duz(x.altin)}${duz(x.enf, x.tahmin ? '≈' : '')}</div>`;
+  const son = r.satir.slice(-12).reverse();
+  const bas = `${fE >= 0 ? 'Enflasyonu' : 'Enflasyonun'} ${f(fE)} puan ${fE >= 0 ? 'geçtin' : 'gerisindesin'}${ayni ? '' : `, PPF'${fP >= 0 ? 'yi' : 'nin'} ${f(fP)} puan ${fP >= 0 ? 'geçtin' : 'altında kaldın'}`}.`;
+  return katla('reel', BAS, `${ayni ? 'PPF ile aynı' : `<span class="${kzSinif(r.fark)}">${kzTl(r.fark)}</span>`}`, `<div class="dk-c">${cevap}</div>
+    <div class="small sub" style="margin-top:6px;line-height:1.5">Bugün <b>${tl(r.simdi)}</b>, hep PPF'de dursaydı <b>${tl(r.dursa)}</b>. ${bas}</div>
+    <div class="dk h" style="margin-top:12px"><span></span><span>Sen</span><span>PPF</span><span>Altın</span><span>Enflasyon</span></div>${son.map((x) => sat(`${AY3[+x.ay.slice(5) - 1]} ’${x.ay.slice(2, 4)}${x.suruyor ? '<em>sürüyor</em>' : ''}`, x)).join('')}${sat(`Toplam<em>${r.n} ay</em>`, r, 'top')}
+    ${r.n < 12 ? `<div class="ky-kutu"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bırakma kararı için Portföy'deki çıkış kriteri geçerli.</div>` : ''}
+    ${nasil('deger', `Para giriş-çıkışın hesaptan arındırılır; «PPF'de dursaydı» tutarına aynı günlerde aynı para eklenir. PPF net, altın masrafsız gram altındır. «≈»: o ayın enflasyonu açıklanmadı, son açıklanan ay kullanıldı. Bu sürümden önceki günlerin altın fiyatı haftalık grafikten yaklaşık alınır. Kayıt telefonda tutulur, uygulamayı ay sonlarında açman gerekir.`)}`);
 }
 const SOK_ESIK = -5; /* BIST100 günlük değişimi bu seviyeye eşit ya da altındaysa sakin not çıkar */
 function sokGunu() {
