@@ -1,5 +1,6 @@
-Başladı: 2026-12-22T20:14:12.313985+03:00
+Başladı: 2026-12-22T20:52:13.389952+03:00
 626 hisse bulundu
 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/yfinance/scrapers/quote.py:52: DeprecationWarning: 'Ticker.fast_info' is deprecated, use 'Ticker.info' instead.
   warnings.warn("'Ticker.fast_info' is deprecated, use 'Ticker.info' instead.", DeprecationWarning)
-Yazıldı: data.json | veri 2026-12-22 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 35.4 | boştaki para PPF (fark -36.5) | evren 165 | uygun 1 | tedbirli 148 | pazar thm 2026-12-22 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 55 sn
+Nabız: {'gen': {'kisa': 13.6, 'uzun': 4.7, 'kisaOnce': 21.3, 'uzunOnce': 5.1, 'from': '2025-12-28', 'to': '2026-12-22'}, 'faiz': {'simdi': {'rate': 38.99, 'infl12': 30.1, 'real': 8.9}, 'ay3': {'rate': 36.55, 'infl12': 31.5, 'real': 5.1}, 'yil1': {'rate': 37.75, 'infl12': 31.1, 'real': 6.7}}, 'yab': {'t': '2026-12-11', 'son': 298.4, 'd4': -537.9, 'd4Once': 447.7, 'stok': 29875.0, 'seri': [466.0, 203.0, 11.0, 34.0, 38.0, 39.0, -186.0, 2.0, 176.0, 150.0, 329.0, -648.0, 278.0, -110.0, 359.0, -190.0, -248.0, -89.0, -100.0, -66.0, 367.0, 247.0, -48.0, -331.0, -457.0, 298.0], 'from': '2026-06-19'}} | {'ok': True, 'msg': None}
+Yazıldı: data.json | veri 2026-12-22 | karar 2026-11-30 aysonu | piyasa False | PPF eşiği 35.4 | boştaki para PPF (fark -36.5) | evren 165 | uygun 1 | tedbirli 148 | pazar thm 2026-12-22 | KAP tamam | adet {'refreshed': 58, 'failed': 2, 'cached': 624} | süre 62 sn
