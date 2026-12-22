@@ -53,7 +53,7 @@ function hnAyEkle(a, n) { const x = Number(a.slice(0, 4)) * 12 + Number(a.slice(
 const HN_YER = [['g', 'PPF\'ye', 'güvenlik parası'], ['b', 'krediye', 'ara ödeme'], ['s', 'sisteme', 'portföyüne eklenir'], ['f', 'PPF\'ye', 'sistem dışında birikim']];
 
 function hnSonuc(H, sistem) {
-  if (!hnTam(H)) return '<div class="small sub" style="line-height:1.5">Gelirini, giderini ve kenardaki paranı gir; bu ay artan paranın nereye gideceğini söyleyeyim.</div>';
+  if (!hnTam(H)) return '<div class="small sub" style="line-height:1.5">Gelirini, giderini ve kenardaki paranı gir; bu ay artan paranın nereye gideceğini söyleyeyim.</div><button class="btn sm" style="margin-top:12px" data-act="hnAc">Rakamlarımı gir</button>';
   const P = hnPlan(H, sistem), ay = hnBuAy(), yap = H.yap && H.yap.ay === ay ? H.yap : null;
   const adim = (no, ad, durum, met, ek) => `<div class="hn-a"><i class="${durum}">${durum === 'tm' ? '✓' : no}</i><div><b>${ad}</b><span>${met}</span>${ek || ''}</div></div>`;
   if (P.art <= 0 && !yap) {
@@ -94,9 +94,9 @@ function hnForm(H) {
     <div style="margin-top:14px"><button class="btn sm" data-act="hnBitti">Tamam</button></div>${H.t ? '<button class="lnk" style="margin-top:6px" data-act="hnSil">Bilgileri sil</button>' : ''}`;
 }
 function haneKarti(V) {
-  const H = hnOku(), acik = KY.ac.hane !== undefined ? KY.ac.hane : !hnTam(H);
+  const H = hnOku(), acik = !!KY.ac.hane;
   return `<div class="card" id="hane"><span class="ct">Hane bütçem</span><div id="hnSonuc">${hnSonuc(H, V.toplam)}</div>
-    <details class="ky-det" style="margin-top:14px" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir / değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details>
+    <details class="ky-det" style="margin-top:14px${!acik && !hnTam(H) ? ';display:none' : ''}" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir / değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details>
     ${kyNasil('hane', `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır. <b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez. <b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir. <b>3) Sistem:</b> %28 düşüşte kaybın seçtiğin sınırı geçmeyecek kadar. Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`, 'Nasıl hesaplandı?')}</div>`;
 }
 function hnHatirlat() { // Bugün ekranı: 3 ayda bir
@@ -114,9 +114,10 @@ function hnEklendi(tutar) { // «Para ekle» penceresi bu karttan açılıp kayd
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act^="hn"]'); if (!b) return;
   const act = b.dataset.act, H = hnOku(), gun = bugunIso(), sis = () => degerleme(pfOku()).toplam;
+  if (act === 'hnAc') { KY.ac.hane = true; store.set('kyAc', KY.ac, true); ciz(); const y = document.querySelector('[data-hn="gelir"]'); if (y) y.focus(); return; }
   if (act === 'hnSec') { H[b.dataset.k] = Number(b.dataset.v); H.t = gun; }
   else if (act === 'hnBitti') { if (!hnTam(H)) { toast('Gelir, gider ve kenardaki parayı gir'); return; } KY.ac.hane = false; store.set('kyAc', KY.ac, true); H.t = gun; }
-  else if (act === 'hnSil') { store.set('hane', null, true); KY.ac.hane = true; ciz(); return; }
+  else if (act === 'hnSil') { store.set('hane', null, true); KY.ac.hane = false; ciz(); return; }
   else if (act === 'hnKoydum') {
     const y = H.yap && H.yap.ay === hnBuAy() ? H.yap : null, P = y || hnPlan(H, sis()), K = hnKredi(H); if ((y && !y.bekle) || !(P.g + P.b + P.f >= 1)) return;
     H.yap = { ay: hnBuAy(), g: P.g, b: P.b, s: P.s, f: P.f, ...(y && y.sis ? { sis: 1 } : {}), eski: { nakit: H.nakit, borc: H.borc, n: H.n, kt: H.kt } };

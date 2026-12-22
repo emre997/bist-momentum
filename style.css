@@ -796,3 +796,21 @@ a.lnk{display:inline-flex;align-items:center}
 .hn-a b{display:block;font-size:15px;line-height:1.3}.hn-a span{display:block;margin-top:2px;font-size:13px;line-height:1.5;color:var(--sub)}
 .hn-c{height:6px;margin-top:8px;border-radius:3px;background:var(--surf2);overflow:hidden}.hn-c i{display:block;height:100%;background:var(--up)}
 .seg.hn-seg{display:grid}.hn-seg button{min-width:0;height:38px;padding:0 2px}
+/* v7.11: bölüm başlıkları, takip */
+.bolum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin:10px 0 -4px;padding:0 2px}
+.bolum h2{margin:0;font:800 24px/1.1 var(--cond);letter-spacing:.01em}
+.bolum span{grid-column:1/-1;font-size:13px;color:var(--sub)}
+.yol-d{margin:4px -18px 0;padding:0 18px;border-top:1px solid var(--line)}
+.yol-d>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;list-style:none;cursor:pointer;font-size:15px;font-weight:700}
+.yol-d>summary::-webkit-details-marker{display:none}
+.yol-d>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 3px 0 0}
+.yol-d[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+.yol-d>summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.tk-g{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px 12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--sub)}
+.kat-ic>.tk-g:first-child{border-top:0;padding-top:0}
+.tk-n{grid-column:2/-1;margin-top:-6px}.tk-t{grid-row:1/3;height:44px;border-radius:6px;background:var(--surf2);text-align:center;font-size:11px;line-height:1.1;padding-top:5px}.tk-t b{display:block;font:800 19px/1.05 var(--cond);color:var(--txt)}
+.tk-g.karar .tk-t{background:var(--red);color:#fff}.tk-g.karar .tk-t b{color:#fff}
+.tk-m b{display:block;font-size:14.5px;line-height:1.3;color:var(--txt)}.tk-m em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+.tk-k{font-size:12.5px;font-weight:600;color:var(--txt);white-space:nowrap}
+.tk-b{margin:14px 0 4px;font-size:14.5px;font-weight:700}.tk-b+.row{border-top:0}
+.tk-e{display:block;font-style:normal;font-size:12px;color:var(--mut)}
