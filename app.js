@@ -1079,7 +1079,7 @@ function ekranBugun() {
   if (!dususVar) ek += disiplinKarti(p, V);
   ek += ozetSatiri(p);
   if (!V.hisseler.length && !P.alis.length && !D.decision.isToday) ek += `<div class="note">Hisse alımları ay sonu kararıyla (ya da piyasa şartı ay içinde oluşursa erken girişle) yapılır.${ib('erken')}</div>`;
-  const durum = `${D.market.ok ? 'alım açık' : 'alım kapalı'} · ${B.secim === null ? 'PPF getirisini gir' : bostaKisa(B).toLocaleLowerCase('tr-TR')}`;
+  const durum = `${D.market.ok ? 'alım açık' : 'alım kapalı'} · ${B.secim === null ? 'PPF getirisini gir' : bostaKisa(B).toLocaleLowerCase('tr-TR').replace(/ppf/g, 'PPF')}`;
   h += `<details class="detay" id="detay"${store.get('detayAcik', false) ? ' open' : ''}><summary><span>Detaylar</span><small>${durum}</small></summary><div class="detay-ic">${ek}</div></details>`;
   return h;
 }
@@ -1199,7 +1199,7 @@ function emirMetni(P) {
 
 function ekranPortfoy() {
   const p = pfOku(), V = degerleme(p);
-  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `<div class="hbtns"><button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button><button class="btn sm" data-act="yeniIslem" style="border-radius:22px">+ İşlem</button></div>`);
+  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `<div class="hbtns"><button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button><button class="btn sm" data-act="yeniIslem" style="border-radius:6px">+ İşlem</button></div>`);
   if (V.toplam <= 0 && !p.holdings.length) return h + kurulumKarti();
   const kzAcik = V.hisseler.reduce((a, x) => a + (x.eksik ? 0 : x.kz), 0);
   const yil = D.dataDate.slice(0, 4);

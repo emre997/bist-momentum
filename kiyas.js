@@ -300,7 +300,7 @@ function kyIsiKart(C, reel) {
     const r = veri.find((x) => x.k === KY.hucre.k), x = r && r.h[KY.hucre.i], q = yillar[KY.hucre.i];
     if (x && q) yazi = `<b>${q.y}${q.kismi ? ' (' + AY3[Number(C.K.ay[C.iT].slice(5)) - 1] + ' sonuna kadar)' : ''} · ${KY_AD[KY.hucre.k]}</b>: reel <b class="${kySinif(x.reel)}">${kyP(x.reel * 100)}</b> · nominal <b>${kyP(x.nom * 100)}</b>`;
   }
-  return `<div class="card"><details class="ky-det" data-kyd="isi" ${KY.ac.isi ? 'open' : ''}><summary><span class="ct">Yıl yıl: kim kazandı?</span><i class="ky-chev"></i></summary><div class="ky-det-b">
+  return `<div class="card katk"><details class="ky-det" data-kyd="isi" ${KY.ac.isi ? 'open' : ''}><summary><span class="ct">Yıl yıl: kim kazandı?</span><i class="ky-chev"></i></summary><div class="ky-det-b">
     <div style="margin-top:10px">${baslik}${sat}</div>
     <div class="small" style="margin-top:10px;min-height:32px;line-height:1.45">${yazi}</div>
     <div class="note" style="margin-top:6px">${reel ? 'Reel getiri' : 'Nominal getiri'}: yeşil arttı, kırmızı azaldı; koyu renk büyük hareket. «reel+»: enflasyonu geçtiği tam yıl sayısı. * yıl henüz bitmedi.${KY.masraf === 'yok' ? '' : ' Bu harita masrafsızdır (yıllık alım-satım varsayılmaz).'}</div></div></details></div>`;
@@ -369,7 +369,7 @@ function kyNotlar(C) {
       <b style="color:var(--txt)">Dolar/TL:</b> kurun kendisi; faiz getirisi yok.<br>
       <b style="color:var(--txt)">BIST 100:</b> fiyat endeksi, temettü dahil değil. Endeksi doğrudan alamazsın; fon ya da ETF masrafı ayrıca vardır.<br>
       <b style="color:var(--txt)">Enflasyon:</b> TÜİK TÜFE (TCMB tablosu), son: ${son('tufe')}. Reel getiri bununla arındırılır.</div>`;
-  return `<div class="card">${kyDetay('notlar', 'Veriler nasıl hesaplandı?', icerik)}</div>`;
+  return `<div class="card katk">${kyDetay('notlar', 'Veriler nasıl hesaplandı?', icerik)}</div>`;
 }
 function kyIvmeSatiri() {
   try {

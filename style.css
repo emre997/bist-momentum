@@ -636,3 +636,59 @@ html[data-tema="koyu"] .ky-bzc{background:linear-gradient(90deg,rgba(215,38,30,.
 .dk.h{border-top:0;padding:0 0 6px;font-size:11.5px;font-weight:600;color:var(--mut)}
 .dk.top{border-top:2px solid var(--txt);font-weight:700}
 @media (max-width:379px){.dk{grid-template-columns:minmax(0,1fr) repeat(4,55px);gap:2px;font-size:12px}.dk.h{font-size:11px}}
+/* v7.4: tek panel düzeni. Kutu 10, düğme/alan 6, etiket 4. Başlık şeridi + ince çizgi + içerik */
+:root{--surf:#FAF9F7;--surf2:#F0EEE9;--line:#E6E2DB;--cer:#D9D5CD;--panel:0 1px 2px rgba(17,17,17,.05),0 10px 24px -16px rgba(17,17,17,.28)}
+html[data-tema="koyu"]{--surf:#1A1A1A;--surf2:#242424;--line:#2C2C2C;--cer:#7A2420;--panel:none}
+.screen{gap:16px}
+.card,.strip,.banner,.kontrol,.hero{border-radius:10px;box-shadow:var(--panel)}
+.card,.strip:not(.act):not(.today){border:1px solid var(--cer)}
+.strip.act,.strip.today,.sheet .card{box-shadow:none}
+.hero{padding:20px 24px 20px 20px}
+.btn,.btn.xs,.btn.sm,.iconbtn,.fresh,input.in,select.in,.x,.ky-kutu,.is-uy,.ky-deg,.ky-chip.ky-deg,.ky-tog,.pill,.ky-gbas button{border-radius:6px}
+.chip,.badge2,.tag,.chipx{border-radius:4px}
+.seg{border-radius:8px;padding:3px}.seg button{border-radius:5px}
+.btn.ghost{border:1px solid #B9B4AB;background:var(--surf)}
+.iconbtn,.fresh{border-color:var(--cer)}
+/* kutu içi başlık şeridi */
+.card>.ct:first-child,.card>.h2row:first-child{display:flex;align-items:center;min-height:52px;margin:-18px -18px 14px;padding:8px 18px;border-bottom:1px solid var(--line)}
+.card>.h2row:first-child{justify-content:space-between;gap:10px}
+.card.yedek>.ct:first-child{margin-left:-18px}
+.ct,.kat>summary .ct,.katk .ky-sum-t{font:800 19px/1.1 var(--cond);text-transform:uppercase;letter-spacing:.015em}
+.ky-alti{margin-top:0}
+/* dışarıdaki bölüm başlığı altındaki kutuyla birleşir */
+.screen>h2,.screen>.h2row,.detay-ic>h2{display:flex;align-items:center;min-height:52px;margin:4px 0 -16px;padding:8px 18px;background:var(--surf);border:1px solid var(--cer);border-bottom-color:var(--line);border-radius:10px 10px 0 0;font:800 19px/1.1 var(--cond);letter-spacing:.015em}
+.screen>.h2row h2{margin:0;font:inherit;letter-spacing:inherit}
+.screen>h2+.card,.screen>.h2row+.card,.detay-ic>h2+.card{border-top:0;border-radius:0 0 10px 10px}
+/* katlanan kartlar tek kutuda sıralanır */
+.kat,.katk{padding:0 18px}
+.katk .ky-det>summary{min-height:56px}.katk .ky-det-b{margin:0;padding-bottom:16px}
+.kat[open]>summary,.katk .ky-det[open]>summary{margin:0 -18px 14px;padding:0 18px;border-bottom:1px solid var(--line)}
+.kat+.kat,.katk+.katk{margin-top:-16px;border-top:0;border-radius:0 0 10px 10px}
+.kat:has(+.kat),.katk:has(+.katk){border-bottom-color:var(--line);border-radius:10px 10px 0 0;box-shadow:none}
+.kat+.kat:has(+.kat),.katk+.katk:has(+.katk){border-radius:0}
+/* Durum ve Detaylar */
+details.detay{margin:0!important;border:1px solid var(--cer);border-radius:10px;background:var(--surf);box-shadow:var(--panel);padding:0 18px}
+html[data-tema="koyu"] details.detay{border-top-color:var(--cer)}
+details.detay>summary{min-height:56px;padding:0;font:800 19px/1.1 var(--cond);letter-spacing:.015em}
+details.detay>summary small{font:600 13px/1.3 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--sub)}
+details.detay>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 3px 0 2px;transition:transform .15s}
+details.detay[open]>summary::after{content:"";transform:rotate(225deg);margin-top:3px}
+details.detay[open]>summary{margin:0 -18px 6px;padding:0 18px;border-bottom:1px solid var(--line)}
+.detay-ic{gap:0;padding-bottom:12px}
+.detay-ic>.card,.detay-ic>.kontrol{border:0;border-radius:0;box-shadow:none;background:none;padding:14px 0}
+.detay-ic>.card+.card,.detay-ic>.card+.kontrol,.detay-ic>.kontrol+.card{border-top:1px solid var(--line)}
+.detay-ic>.card>.ct:first-child,.detay-ic>.card>.h2row:first-child{margin:0 0 8px;padding:0;min-height:0;border:0}
+/* küçük iç kutular: çerçevesiz, tek ton */
+.ky-chip.ky-deg{border-color:transparent;padding:9px 10px}
+.ky-deg.off{border-color:var(--cer)}
+.ky-kutu{padding:12px 14px}
+.hs .chip,.isrow .chip{min-width:44px;justify-content:center}
+@media (prefers-reduced-motion:reduce){details.detay>summary::after,.kat>summary::after{transition:none}}
+details.detay>summary small::first-letter{text-transform:uppercase}
+html[data-tema="koyu"] .detay-ic>.card,html[data-tema="koyu"] .detay-ic>.kontrol{border:0}
+html[data-tema="koyu"] .detay-ic>.card+.card,html[data-tema="koyu"] .detay-ic>.card+.kontrol,html[data-tema="koyu"] .detay-ic>.kontrol+.card{border-top:1px solid var(--line)}
+html[data-tema="koyu"] .kat+.kat,html[data-tema="koyu"] .katk+.katk{border-top:0}
+html[data-tema="koyu"] .kat:has(+.kat),html[data-tema="koyu"] .katk:has(+.katk){border-bottom-color:var(--line)}
+html[data-tema="koyu"] .screen>h2+.card,html[data-tema="koyu"] .screen>.h2row+.card,html[data-tema="koyu"] .detay-ic>h2+.card{border-top:0}
+html[data-tema="koyu"] .card.yedek{border-left:6px solid var(--red)}
+html[data-tema="koyu"] .card>svg[style^="width:22px"]{filter:invert(1)}
