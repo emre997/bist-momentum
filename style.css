@@ -466,6 +466,15 @@ button.og-h .og-u>b{text-decoration:underline dotted 1px;text-decoration-color:v
 .og-on{margin-bottom:3px;font-size:14px;font-weight:600;line-height:1.4;color:var(--sub)}
 .og-dg{padding:11px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--sub)}.kb+.og-dg{border-top:0;padding-top:0}.og-dg:last-child{padding-bottom:0}.og-dg p{margin-bottom:5px;font-size:14.5px;line-height:1.45;color:var(--txt)}.og-dg span+span{float:right}.og-dg s{color:var(--mut)}.og-dg b{color:var(--txt)}
 
+/* sistem bozuldu mu: düşüş ölçeği */
+.kr-ol{position:relative;height:10px;margin-top:4px;border-radius:5px;background:var(--surf3);overflow:hidden}.kr-ol i{position:absolute;inset:0 auto 0 0;min-width:4px;background:var(--mut)}.kr-ol i.s{background:var(--amber)}.kr-ol i.k{background:var(--dn)}.kr-ol u{position:absolute;top:0;bottom:0;width:2px;background:var(--surf-a)}
+.kr-ol-y{position:relative;display:flex;height:18px;margin-top:5px;font-size:12.5px;color:var(--sub)}.kr-ol-y span+span{position:absolute;transform:translateX(-50%)}
+/* haftanın zinciri */
+a.kr-git,a.kr-git .ct,a.kr-git small{text-decoration:none;color:inherit}a.kr-git small{color:var(--sub)}
+.hz-l{margin-top:10px}.hz-h{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:15px;line-height:1.45;color:var(--txt)}
+.hz-h>span{grid-column:1}.hz-h em{font-style:normal;color:var(--sub)}.hz-h small{grid-column:2;grid-row:1/4;font-size:14px;font-weight:700;white-space:nowrap}
+.hz-ok{grid-column:1;width:2px;height:12px;margin:2px 0 2px 5px;background:var(--txt)}.hz-ok.y{background:repeating-linear-gradient(var(--amber) 0 3px,transparent 3px 5px)}
+
 /* ---------- hareket ---------- */
 @keyframes gir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes sh{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}

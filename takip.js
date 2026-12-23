@@ -19,6 +19,7 @@ function tkOlaylar(V, B, gun = 60) {
   for (const g of TK_PPK) ek(g, 'Merkez Bankası faiz kararı', altin ? 'Faiz artarsa PPF\'ye dönüş yaklaşır, inerse uzaklaşır.' : 'Faiz inerse PPF\'nin getirisi azalır ve altına geçiş yaklaşır; artarsa tersi olur.', '14.00');
   for (const [g, s] of TK_FED) ek(g, 'Fed faiz kararı (ABD)', 'Altının dolar fiyatını oynatabilir. Sistemde doğrudan bir şey değiştirmez.', s);
   for (const g of TATILLER) { const h = parseIso(g).getDay(); if (h > 0 && h < 6) ek(g, 'Borsa kapalı', 'Resmi tatil, işlem yapılmaz.'); }
+  for (const g of YARIM) ek(g, 'Borsa yarım gün', 'Pay piyasası 12.40’ta kapanır. Satış ya da alış varsa öğleden önce yap.', '12.40');
   return O.sort((x, y) => (x.t < y.t ? -1 : x.t > y.t ? 1 : 0));
 }
 function tkKalan(t) { const n = Math.round((parseIso(t) - parseIso(bugunIso())) / 86400000); return n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün`; }

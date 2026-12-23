@@ -45,6 +45,8 @@ import nabiz
 import altin_arac
 import donem
 import ogren
+import fiyat_yedek
+import hafta
 import golge
 from yfinance import EquityQuery
 
@@ -74,7 +76,8 @@ TEDBIR_ADI = {1: "Açığa satış ve kredili işlem yasağı", 2: "Brüt takas"
 PAZAR_ADI = {"Z": "Yıldız Pazar", "N": "Ana Pazar", "T": "Alt Pazar", "W": "Yakın İzleme Pazarı",
              "S": "Piyasa Öncesi İşlem Platformu"}
 
-# Borsa İstanbul'un tam gün kapalı olduğu günler (hafta içi). 2027 bayramları resmi takvim çıkınca kontrol edilmeli.
+# Borsa İstanbul'un tam gün kapalı olduğu günler (hafta içi). 2027 dini bayramları Diyanet'in takvimiyle karşılaştırıldı (23 Aralık 2026);
+# Borsa İstanbul 2027 tablosunu yayımlayınca bir kez daha bakılmalı. Aynı liste app.js'te de var.
 TATILLER = {
     "2026-01-01", "2026-03-20", "2026-04-23", "2026-05-01", "2026-05-19",
     "2026-05-27", "2026-05-28", "2026-05-29", "2026-07-15", "2026-10-29",
@@ -212,13 +215,16 @@ def bist_listesi():
     raise RuntimeError("Hisse listesi alınamadı ve kayıtlı liste (semboller.json) yok")
 
 
+TEMETTU = {}               # hisse -> {gün: brüt TL/pay}; indir() doldurur
+
+
 def indir(semboller, period="2y"):
     kapanis, hacim, yuksek, acilis = {}, {}, {}, {}
     for i in range(0, len(semboller), 100):
         parca = semboller[i:i + 100]
         for _ in range(3):
             try:
-                d = yf.download(parca, period=period, auto_adjust=True, progress=False,
+                d = yf.download(parca, period=period, auto_adjust=True, actions=True, progress=False,
                                 group_by="ticker", threads=True)
                 break
             except Exception as e:
@@ -236,6 +242,9 @@ def indir(semboller, period="2y"):
                     hacim[kod] = x.Volume
                     yuksek[kod] = x.High
                     acilis[kod] = x.Open
+                    if "Dividends" in x.columns:
+                        t = x.Dividends
+                        TEMETTU[kod] = {g.date().isoformat(): round(float(a), 4) for g, a in t[t > 0].items()}
             except Exception:
                 pass
     return pd.DataFrame(kapanis), pd.DataFrame(hacim), pd.DataFrame(yuksek), pd.DataFrame(acilis)
@@ -260,6 +269,12 @@ def bolunme_olaylari(ham_c, gun_sayisi=60):
         for t, v in s[(s - 1).abs() > BOLUNME_ESIK].items():
             olaylar.append({"code": kod, "date": t.date().isoformat(), "ratio": r2(1 / v, 3)})
     return sorted(olaylar, key=lambda x: x["date"], reverse=True)
+
+
+def temettu_olaylari(gun, gun_sayisi=75):
+    """Son haftalarda temettü (nakit kâr payı) veren hisseler: hisse başına brüt TL."""
+    bas = (pd.Timestamp(gun) - pd.Timedelta(days=gun_sayisi)).date().isoformat()
+    return sorted(({"code": k, "date": g, "amount": a} for k, t in TEMETTU.items() for g, a in t.items() if g >= bas), key=lambda x: (x["date"], x["code"]), reverse=True)
 
 
 def tek_seri(ticker, period="2y", zorunlu=True):
@@ -786,12 +801,12 @@ def bulten_oku(g):
     return out
 
 
-def bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi):
+def bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi, gun_say=7):
     """Yahoo'nun eksik bıraktığı son günleri resmi bültenle doldurur; son günün kapanışlarını bültenle sağlar.
     Bülten akşam yayımlandığı için 18:45 çalışmasında son gün henüz olmayabilir; sonraki çalışmalar tamamlar."""
     son = simdi.date() if simdi.hour * 60 + simdi.minute >= 18 * 60 + 10 else simdi.date() - timedelta(days=1)
     gunler, d = [], son
-    while len(gunler) < 7:
+    while len(gunler) < gun_say:
         if is_gunu(d):
             gunler.append(d)
         d -= timedelta(days=1)
@@ -848,16 +863,31 @@ def main():
     ayar = ayarlari_oku()
     kaynaklar, uyarilar = {}, []
 
-    semboller = bist_listesi()
-    print(len(semboller), "hisse bulundu")
-    ham_c, v, ham_h, ham_o = indir(semboller)
+    yedek = None                                     # Yahoo gelmezse: kendi fiyat arşivimiz
+    try:
+        semboller = bist_listesi()
+        print(len(semboller), "hisse bulundu")
+        ham_c, v, ham_h, ham_o = indir(semboller)
+    except Exception as e:
+        print("Yahoo hatası:", type(e).__name__, e)
+        ham_c = pd.DataFrame()
+    n_yahoo = int(ham_c.shape[1])
+    if n_yahoo < 300:
+        yedek = fiyat_yedek.oku()
+        if yedek is None:
+            raise RuntimeError(f"Çok az hisse indirildi ({n_yahoo}) ve fiyat arşivi yok")
+        ham_c, v, ham_h, ham_o = (yedek[k] for k in ("c", "v", "h", "o"))
+        print("Yahoo yerine fiyat arşivi kullanılıyor, son gün:", ham_c.index[-1].date())
     # Seans içinde elle çalıştırılırsa bugünün yarım mumu kullanılmaz
     if simdi.hour * 60 + simdi.minute < 18 * 60 + 10:
         bugun_ts = pd.Timestamp(simdi.date())
         ham_c, v = ham_c[ham_c.index < bugun_ts], v[v.index < bugun_ts]
-    if ham_c.shape[1] < 300:
-        raise RuntimeError(f"Çok az hisse indirildi ({ham_c.shape[1]}), veri kaynağında sorun olabilir")
-    ham_c, v, ham_h, ham_o, bulten = bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi)
+    gun_say = 7
+    if yedek is not None:
+        gun_say = sum(is_gunu(d.date()) for d in pd.bdate_range(ham_c.index[-1] + pd.Timedelta(days=1), pd.Timestamp(simdi.date()))) + 1
+        if gun_say > fiyat_yedek.EN_FAZLA_GUN:
+            raise RuntimeError(f"Yahoo {gun_say} iş günüdür yok; arşiv bu kadar uzun süre güvenilir değil")
+    ham_c, v, ham_h, ham_o, bulten = bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi, max(2, gun_say))
     if bulten["doldurulan"] or bulten["duzeltilen"]:
         print("Resmi bültenle tamamlandı:", bulten["doldurulan"], "| düzeltilen kapanış:", bulten["duzeltilen"])
     # Yahoo bazı günleri sadece birkaç hisse için verir (son gün ya da aradaki bir gün). Hisselerin çoğunun
@@ -866,7 +896,9 @@ def main():
     for g, n in atlanan:
         print("Eksik gün atlandı:", g, n, "hisse")
     atlanan_gunler = {g for g, _ in atlanan}
-    kaynaklar["yahoo"] = {"ok": True, "n": int(ham_c.shape[1])}
+    kaynaklar["yahoo"] = {"ok": yedek is None, "n": int(ham_c.shape[1]), "msg": None if yedek is None else "gelmedi; kendi arşivimiz ve resmi bülten kullanıldı"}
+    if yedek is not None:
+        uyarilar.append("Yahoo bugün fiyat vermedi. Hisse fiyatları kendi arşivimizden ve resmi bültenden tamamlandı; liste ve satış sinyalleri geçerli.")
     kaynaklar["bulten"] = bulten
     C = ham_c.apply(bolunme_duzelt)
     # yüksek/açılış fiyatları da aynı bölünme düzeltmesiyle (gölge portföydeki limitli satış için)
@@ -874,9 +906,33 @@ def main():
     H = (ham_h.reindex(index=C.index, columns=C.columns) * oran)
     O = (ham_o.reindex(index=C.index, columns=C.columns) * oran)
 
-    xu = tek_seri("XU100.IS")
-    ons = tek_seri("GC=F")
-    usdtry = tek_seri("TRY=X")
+    def seri(ticker, ad, evds_kod):
+        """Yahoo serisi; gelmezse arşivdeki seri, sonu TCMB'den."""
+        s = tek_seri(ticker, zorunlu=False)
+        if s is not None:
+            return s
+        a = yedek or fiyat_yedek.oku()
+        if a is None or ad not in a["seri"]:
+            raise RuntimeError(f"{ticker} indirilemedi ve arşivde yok")
+        s = a["seri"][ad].dropna()
+        ek, hata_e = evds([evds_kod], s.index[-1].date(), C.index[-1].date())
+        print(f"{ticker} arşivden, sonu TCMB'den:", s.index[-1].date(), hata_e)
+        return fiyat_yedek.seri_uzat(s, ek[evds_kod] if ek else None)
+
+    xu = seri("XU100.IS", "xu", "TP.MK.F.BILESIK")
+    ons = seri("GC=F", "ons", "TP.ALTINPIYASA.KAP03")
+    usdtry = seri("TRY=X", "usdtry", "TP.DK.USD.S.YTL")
+    xu, kaynaklar["endeks"] = fiyat_yedek.endeks_tamamla(xu, list(C.index[-10:]), evds)
+    if kaynaklar["endeks"]["eklenen"]:
+        print("BIST100 eksik kapanışı tamamlandı:", kaynaklar["endeks"])
+    try:                                             # haftada bir: Yahoo'suz da çalışabilmek için fiyatların kopyası
+        if yedek is None and fiyat_yedek.yaz(ham_c, v, {"xu": xu, "ons": ons, "usdtry": usdtry}, C.index[-1]):
+            print("Fiyat arşivi yazıldı:", C.index[-1].date(), ham_c.shape)
+        ar = fiyat_yedek.tarih()
+        kaynaklar["arsiv"] = {"ok": ar is not None, "date": ar.date().isoformat() if ar is not None else None}
+    except Exception as e:
+        print("Fiyat arşivi yazılamadı:", type(e).__name__, e)
+        kaynaklar["arsiv"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     fon_fiyat = {}
     for kod in ayar["goldCodes"]:
         s = tek_seri(kod + ".IS", period="1mo", zorunlu=False)
@@ -896,6 +952,17 @@ def main():
     veri_tarihi = gun.date()
     bugun = simdi.date()
     ay_sonu = ayin_son_is_gunu_mu(veri_tarihi)
+    # BIST100'ün son kapanışı hiçbir kaynakta yoksa ve sonuç değişebilecekse karar verilmez; ay sonuysa eski karar geçerli kalır
+    bekle = None
+    if gun not in xu.index:
+        son_xu = xu[xu.index < gun]
+        uzak = (float(son_xu.iloc[-1]) / float(XU_SMA.asof(son_xu.index[-1])) - 1) * 100
+        n_eksik = int((C.index > son_xu.index[-1]).sum())
+        if fiyat_yedek.karar_kesin(uzak, n_eksik):
+            kaynaklar["endeks"]["msg"] = f"{veri_tarihi.day}.{veri_tarihi.month} kapanışı yok ama borsa ortalamasından %{abs(uzak):.0f} uzakta: sonuç değişemez"
+        else:
+            bekle = {"date": veri_tarihi.isoformat(), "aySonu": bool(ay_sonu), "son": son_xu.index[-1].date().isoformat(), "uzak": r2(uzak, 1)}
+            ay_sonu = False
     islem_gunu = sonraki_is_gunu(veri_tarihi)       # kararların uygulanacağı gün
 
     # ---- piyasa değeri (pay adedi x kapanış, 20 günlük medyan)
@@ -1082,6 +1149,7 @@ def main():
     altin_karar = altin_durum(ay_sonu_karar)
 
     # ---- hisseler
+    alt = (EMA9 < EMA21) & EMA21.notna()
     hisseler = {}
     onceki_gun = C.index[-2]
     for kod in C.columns:
@@ -1094,6 +1162,10 @@ def main():
         h = {"p": r2(p), "d": r2((p / p0 - 1) * 100 if pd.notna(p0) else None, 1),
              "e9": r2(e9), "e21": r2(e21), "x": bool(e9 < e21) if pd.notna(e9) and pd.notna(e21) else None,
              "tr": bool(pd.notna(p10) and p / p10 - 1 > 0.40)}
+        if h["x"]:                                   # satış sinyalinin başladığı gün (en çok 120 iş günü geriye bakılır)
+            a = alt[kod].values[-120:]
+            n_alt = int(np.argmin(a[::-1])) if not a.all() else len(a)
+            h["xs"] = C.index[-n_alt].date().isoformat() if n_alt else None
         try:  # likidite uyarısı için 60 günlük ortalama günlük işlem hacmi (milyon TL); hata ana akışı bozmaz
             vm = float(IS_HACMI.loc[gun, kod])
             if np.isfinite(vm):
@@ -1140,9 +1212,11 @@ def main():
     if eksik:
         uyarilar.append("Şu iş günlerinde veri yok: " + ", ".join(eksik)
                         + ". Bu günler resmi tatilse motorun tatil listesine eklenmeli.")
-    if pd.Timestamp(xu.index[-1]) < gun:                          # hisseler geldi ama endeksin son günü yok: piyasa şartı bir önceki günle hesaplanır
-        uyarilar.append(f"BIST100'ün {veri_tarihi.day}.{veri_tarihi.month} kapanışı veri kaynağında yok; {xu.index[-1].day}.{xu.index[-1].month} değeri kullanıldı. "
-                        "Motorun bir sonraki çalışmasında düzelir.")
+    if bekle:
+        uyarilar.append(f"BIST100'ün {veri_tarihi.day}.{veri_tarihi.month} kapanışı hiçbir kaynaktan alınamadı. Yeni alım kararı verilmedi; motor yeniden çalışana kadar bekle.")
+    yil_sonu = date(int(max(TATILLER)[:4]), 12, 31)
+    if (yil_sonu - bugun).days <= 45:
+        uyarilar.append(f"Tatil listesi {yil_sonu.year} sonunda bitiyor. Karar günleri kaymasın diye {yil_sonu.year + 1} tatilleri eklenmeli.")
     if is_gunu(bugun) and veri_tarihi < bugun and simdi.hour >= 18:
         uyarilar.append("Bugün iş günü ama bugünün verisi henüz gelmedi. Tatil olabilir ya da veri gecikiyor; "
                         "motor daha sonra tekrar deneyecek, o zamana kadar işlem yapma.")
@@ -1167,11 +1241,14 @@ def main():
            "xu_ust": xu_ust, "altin_secimi": altin_secimi, "liste": liste, "ara_karar": ara_karar,
            "karar_tarihi_bul": karar_tarihi_bul, "son_ay_sonu": son_ay_sonu}
     try:
+        if yedek is not None:
+            raise RuntimeError("Yahoo yok, gün içi fiyat eksik")
         golge_cikti = golge.hesapla(ctx, ayar["shadowStart"])
     except Exception as e:
-        golge_cikti = {"started": False, "start": ayar["shadowStart"], "error": f"{type(e).__name__}: {e}"}
+        eski_g = json_oku(CIKTI, {}).get("shadow") or {}
+        golge_cikti = eski_g if yedek is not None and eski_g.get("started") else {"started": False, "start": ayar["shadowStart"], "error": f"{type(e).__name__}: {e}"}
         print("Gölge hatası:", golge_cikti["error"])
-    if not golge_cikti["started"]:
+    if not golge_cikti["started"] and yedek is None:
         try:
             golge.prova(ctx, "2026-06-30")
         except Exception as e:
@@ -1264,6 +1341,16 @@ def main():
     except Exception as e:
         print("Öğren sayımı yapılamadı:", type(e).__name__, e)
         kaynaklar["ogren"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- haftanın zinciri (yalnız öğretir; hafta bitince ve sonraki ilk iş gününde hesaplanır, hata ana akışı bozmaz)
+    try:
+        bitti = islem_gunu.isocalendar()[:2] != veri_tarihi.isocalendar()[:2]
+        yeni_h, kaynaklar["hafta"] = hafta.uret(tek_seri, xu, json_oku("hafta.json", {}), veri_tarihi, bitti, donem.endeks_duzelt)
+        if yeni_h:
+            json_yaz("hafta.json", yeni_h)
+            print("Haftanın zinciri:", yeni_h["hafta"], [(x["id"], x["y"], x["ok"]) for x in yeni_h["H"]])
+    except Exception as e:
+        print("Haftanın zinciri hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["hafta"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1305,7 +1392,8 @@ def main():
         "tedbirInfo": {"ok": bool(kap.get("ok")), "at": kap.get("alindi"), "forDate": islem_gunu.isoformat(),
                        "n": len(tedbir_cikti), "bistDate": pazar.get("date") if pazar else None},
         "stocks": hisseler,
-        "events": {"splits": bolunme_olaylari(ham_c)},
+        "events": {"splits": bolunme_olaylari(ham_c), "dividends": temettu_olaylari(gun)},
+        "bekle": bekle,
         "shadow": golge_cikti,
         "cpi": bilgi.get("tufe"),
         "health": {"sources": kaynaklar, "checks": kontroller, "missingDays": eksik,
@@ -1332,6 +1420,10 @@ if __name__ == "__main__":
                 f.write(datetime.now(TR).isoformat(timespec="minutes") + "\n" + traceback.format_exc())
         except Exception:
             pass
+        if os.environ.get("FIREBASE_SA", "").strip() and datetime.now(TR).hour >= 20:   # günün son denemesi de olmadıysa telefona haber ver
+            import subprocess
+            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "firebase-admin"], check=False)
+            subprocess.run([sys.executable, "bildirim.py", "--hata"], check=False)
         sys.exit(1)
     else:
         if os.path.exists("motor_hata.txt"):

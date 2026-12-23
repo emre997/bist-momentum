@@ -1,8 +1,9 @@
-"""Telefon bildirimleri (isteğe bağlı), sürüm 4.
+"""Telefon bildirimleri (isteğe bağlı), sürüm 5.
 
 Motor çalıştıktan sonra GitHub Actions tarafından çalıştırılır. Firebase'deki portföyünü okur,
 data.json'daki kararlara göre kısa bir mesaj hazırlar ve telefonuna gönderir.
-Aynı veri günü için ikinci kez bildirim göndermez.
+Aynı veri günü için ikinci kez bildirim göndermez. Uygulamada «Yaptım» denmeyen satış her akşam yeniden hatırlatılır.
+Motor günün son denemesinde de çalışmazsa «--hata» ile çağrılır ve yalnız bunu haber verir.
 
 Gerekli gizli değişken: FIREBASE_SA (Firebase hizmet hesabı anahtarının JSON içeriği)
 İsteğe bağlı: BILDIRIM_EPOSTA (virgülle ayrılmış e-posta listesi; sadece bu kullanıcılara gönderilir)
@@ -112,6 +113,40 @@ def portfoy_degeri(D, u, pf, elde):
     return hisse, sum(hisse.values()) + ppf + altin
 
 
+def is_gunu_farki(a, b):
+    """a gününden b gününe kaç iş günü (a hariç, b dahil)."""
+    a, b, n = date.fromisoformat(a), date.fromisoformat(b), 0
+    while a < b:
+        a += timedelta(days=1)
+        n += is_gunu(a)
+    return n
+
+
+def dusus(pf):
+    """Portföyün zirvesinden uzaklığı (%), para giriş çıkışı ayrılmış; uygulamadaki dususDurumu ile aynı."""
+    S = pf.get("snaps") or {}
+    g = sorted(S)
+    if len(g) < 5:
+        return None
+    x = pk = 1.0
+    for i in range(1, len(g)):
+        a, b = S[g[i - 1]], S[g[i]]
+        if not a.get("v"):
+            continue
+        x *= (b["v"] - (b.get("f", 0) - a.get("f", 0))) / a["v"]
+        pk = max(pk, x)
+    return (x / pk - 1) * 100
+
+
+def hata_mesaji(simdi):
+    """Motor akşamın son denemesinde de çalışmadıysa."""
+    bugun = simdi.date()
+    if not is_gunu(bugun):
+        return None
+    return {"key": "hata-" + bugun.isoformat(), "title": "Motor bu akşam çalışmadı",
+            "body": "Bugünün listesi ve satış sinyalleri hesaplanamadı. Yarın yeni alım yapma; uygulamada Sistem durumu'ndaki adımları izle.", "url": "./#bugun"}
+
+
 def mesaj_olustur(D, u, simdi):
     bugun = simdi.date()
     veri_gunu = D["dataDate"]
@@ -127,7 +162,7 @@ def mesaj_olustur(D, u, simdi):
     kodlar = [h["code"] for h in elde]
     S = D["stocks"]
     K = D["decision"]
-    satis, azalt, alis, notlar = [], [], [], []
+    satis, azalt, alis, notlar, bekleyen = [], [], [], [], {}
     gecis = False
     esik_lv = C.get("tedbirMinLevel", 2)
 
@@ -135,6 +170,32 @@ def mesaj_olustur(D, u, simdi):
         s = S.get(h["code"])
         if s and s.get("x"):
             satis.append(h["code"])
+            ilk = max(s.get("xs") or veri_gunu, h.get("date") or "")      # sinyal alıştan önce başladıysa alış gününden say
+            bekleyen[h["code"]] = is_gunu_farki(ilk, veri_gunu)
+
+    # önceki günlerin kararından kalan işler: «Yaptım» denmedikçe hatırlatılır (alımlar 5 iş günü, satışlar ay boyunca)
+    gecen = 0 if K.get("isToday") else is_gunu_farki(K["date"], veri_gunu)
+    if gecen and not D.get("bekle"):
+        islem = [t for t in pf.get("trades", []) if t.get("date", "") >= K["date"]]
+        yeni_alinan = {t["code"] for t in islem if t.get("side") == "AL"}
+        eski_elde = [k for k in kodlar if k not in yeni_alinan]
+        esik, _ = ppf_esik(D, u)
+        aday = [x["code"] for x in K["ranked"] if esik is not None and x["mom"] > esik
+                and not (tedbir_seviye(D, u, x["code"]) >= esik_lv and x["code"] not in kodlar)] if K["marketOk"] else []
+        plan = pf.get("ayPlan") or {}
+        atla = set(plan.get("skips") or []) if plan.get("date") == K["date"] else set()
+        liste = [k for k in aday if k not in atla][:HISSE_SAYISI]
+        if K["kind"] == "aysonu" and (not K["marketOk"] or esik is not None):
+            for k in eski_elde:
+                if k not in liste and k not in satis:
+                    satis.append(k)
+                    bekleyen[k] = gecen
+        if K["marketOk"] and esik is not None and gecen <= 5:
+            kalan = [k for k in eski_elde if k not in satis or k in liste]
+            cikan = {t["code"] for t in islem if t.get("side") == "SAT" and not t.get("azalt") and t["code"] in liste and t["code"] not in yeni_alinan}
+            bos = HISSE_SAYISI - len(kalan) - len(cikan) - len(yeni_alinan)
+            alis = [k for k in aday if k not in kodlar and k not in atla and k not in yeni_alinan and k not in cikan
+                    and not (S.get(k) or {}).get("x")][:max(0, bos)]
 
     if K.get("isToday"):
         esik, ppf12 = ppf_esik(D, u)
@@ -169,6 +230,14 @@ def mesaj_olustur(D, u, simdi):
     olay = [e["code"] for e in D.get("events", {}).get("splits", []) if e["date"] == veri_gunu and e["code"] in kodlar]
     if olay:
         notlar.append(", ".join(olay) + ": bedelsiz/bölünme, lot sayını gir")
+    temettu = [e["code"] for e in D.get("events", {}).get("dividends", []) if e["date"] == veri_gunu and e["code"] in kodlar]
+    if temettu:
+        notlar.append(", ".join(temettu) + " temettü verdi, hesabına geçince uygulamaya yaz")
+    if D.get("bekle"):
+        notlar.insert(0, "BIST100 kapanışı gelmedi, alım kararı verilmedi: bekle")
+    dd = dusus(pf)
+    if dd is not None and dd <= -30:
+        notlar.append(f"Portföy zirvesinden %{abs(dd):.0f} aşağıda: yeni alımı durdur, durma kuralına bak")
     riskli = [k for k in alis if S.get(k, {}).get("tr")]
     if riskli:
         notlar.append(", ".join(riskli) + " son 10 günde çok yükseldi, kontrol et")
@@ -186,8 +255,13 @@ def mesaj_olustur(D, u, simdi):
             return f"{k} (kapanış seansı)"
         return f"{k} (limit {fiyat(limit_fiyat(p, pay))})" if p else k
 
+    geciken = {k: n for k, n in bekleyen.items() if n >= 1}
     if satis or alis or azalt or gecis:
-        if K.get("isToday") and K["kind"] == "erken":
+        if geciken and not K.get("isToday"):
+            en = max(geciken.values())
+            baslik = f"{len(geciken)} satış bekliyor, {en} iş günü oldu" if en > 1 else f"{len(geciken)} satış dünden bekliyor"
+            notlar.append("Sattıysan uygulamada Yaptım'a bas" + (". Testte 5 iş günü gecikme yılda 4 puan götürdü" if en >= 2 else ""))
+        elif K.get("isToday") and K["kind"] == "erken":
             baslik = "Erken giriş kararı"
         elif K.get("isToday"):
             baslik = "Ay sonu kararı"
@@ -219,8 +293,10 @@ def mesaj_olustur(D, u, simdi):
     parca.append(f"Sıradaki ay sonu {kisa_tarih(D['nextMonthEnd'])}")
     if K.get("isToday") and not K["marketOk"]:
         parca.insert(0, "Borsa zayıf, yeni hisse alınmayacak")
+    if x.isocalendar()[:2] != date.fromisoformat(veri_gunu).isocalendar()[:2]:
+        parca.append("Haftanın zinciri Öğren'de")
     govde = ". ".join(parca + notlar) + "."
-    return {"key": f"ozet-{veri_gunu}", "title": "İşlem yok", "body": govde, "url": "./#bugun"}
+    return {"key": f"ozet-{veri_gunu}", "title": "Bekle: karar verilmedi" if D.get("bekle") else "İşlem yok", "body": govde, "url": "./#bugun"}
 
 
 def main():
@@ -249,12 +325,12 @@ def main():
             continue
         if izinli and (u.get("email") or "").lower() not in izinli:
             continue
-        m = mesaj_olustur(D, u, simdi)
+        m = hata_mesaji(simdi) if "--hata" in sys.argv else mesaj_olustur(D, u, simdi)
         if not m or u.get("sonBildirim") == m["key"]:
             continue
         mesajlar = [messaging.Message(
             token=t,
-            data={"title": m["title"], "body": m["body"][:230], "tag": "bm-" + m["key"].split("-")[0], "url": m.get("url", "./#bugun")},
+            data={"title": m["title"], "body": m["body"][:330], "tag": "bm-" + m["key"].split("-")[0], "url": m.get("url", "./#bugun")},
             webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "43200"}),
         ) for t in tokenlar]
         sonuc = messaging.send_each(mesajlar)
