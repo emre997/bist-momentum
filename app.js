@@ -1663,7 +1663,7 @@ function saglikHtml() {
       ${k.bulten ? sat('Resmi bülten kontrolü', k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ', ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`) : ''}
       ${k.payAdedi ? sat('Pay adedi (piyasa değeri)', `${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse`, k.payAdedi.ok ? 'up' : 'dn') : ''}
       ${pz ? sat('Pazar bilgisi (Borsa İstanbul)', pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`) : ''}
-      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}
+      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}${k.ogren ? sat('Öğren sayımı (ayda bir)', durum(k.ogren)) : ''}
       ${sat('PPF getirisi (EVDS)', durum(k.evdsPpf))}${sat('Sağlama (EVDS)', durum(k.evdsKontrol))}
       ${c.xu100 ? sat('BIST100 resmi kapanışla fark', '%' + virgul(Math.abs(c.xu100.diffPct), 2), c.xu100.ok ? 'up' : 'dn') : ''}${c.gold ? sat('Gram altın resmi veriyle fark', '%' + virgul(Math.abs(c.gold.diffPct), 2), c.gold.ok ? 'up' : 'dn') : ''}
       ${(hl.missingDays || []).length ? sat('Verisi olmayan iş günleri', hl.missingDays.map(kisaTarih).join(', '), 'dn') : ''}

@@ -44,6 +44,7 @@ import kiyas
 import nabiz
 import altin_arac
 import donem
+import ogren
 import golge
 from yfinance import EquityQuery
 
@@ -1254,6 +1255,15 @@ def main():
     except Exception as e:
         print("Benzer dönemler hesaplanamadı:", type(e).__name__, e)
         kaynaklar["donem"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- Öğren ekranındaki bilgilerin aylık yeniden sayımı (yeni enflasyon gelince bir kez; karara girmez, hata ana akışı bozmaz)
+    try:
+        yeni_o, kaynaklar["ogren"] = ogren.uret(tek_seri, json_oku("kiyas.json", {}), json_oku("ogren_say.json", {}), donem.endeks_duzelt)
+        if yeni_o:
+            json_yaz("ogren_say.json", yeni_o)
+            print("Öğren sayımı:", yeni_o["ay"], "| değişen:", [g for g in yeni_o["gec"] if g["ay"] == yeni_o["ay"]])
+    except Exception as e:
+        print("Öğren sayımı yapılamadı:", type(e).__name__, e)
+        kaynaklar["ogren"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
