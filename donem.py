@@ -102,10 +102,19 @@ def benzer(eps, k, enaz):
     return {"say": en, "kac": len(k), "s": [e["s"] for e, n in zip(eps, say) if n == en] if en >= enaz else []}
 
 
+def zincir(S, gram, wti, kiyas, t):
+    """Öğren ekranındaki neden zincirlerinin bugünkü değerleri. Yalnız gösterilir; eksik olan boş geçilir."""
+    d = lambda s, k, oran=True, n=1: None if s is None else _r(degisim(s, t, k, oran), n)
+    f, fd, re = tl_faiz(kiyas, t)
+    return {"us10_12": d(S["tnx"], 252, False, 2), "us10_6": d(S["tnx"], 126, False, 2), "dxy_12": d(S["dxy"], 252), "ons_12": d(S["ons"], 252), "gram_12": d(gram, 252),
+            "usd_3": d(S["usd"], 63), "gram_3": d(gram, 63), "bist_3": d(S["xu"], 63), "spx_3": d(S["spx"], 63), "ons_3": d(S["ons"], 63), "wti_6": d(wti, 126),
+            "faiz_6": _r(fd, 1), "reelf": _r(re, 1)}
+
+
 def uret(gun, tek_seri, altin_benzer, kiyas, eski=None):
     """(çıktı, durum). Günde bir kez hesaplanır; aynı gün için hazırsa olduğu gibi döner."""
     gun = pd.Timestamp(gun)
-    if eski and eski.get("at") == gun.date().isoformat():
+    if eski and eski.get("at") == gun.date().isoformat() and "zincir" in eski:
         return eski, {"ok": True, "msg": "bugün hesaplandı"}
     al = lambda t: tek_seri(t, period="max", zorunlu=False)
     ham = {k: al(t) for k, t in dict(xu="XU100.IS", usd="TRY=X", spx="^GSPC", irx="^IRX", tnx="^TNX", dxy="DX-Y.NYB", ons="GC=F").items()}
@@ -159,4 +168,10 @@ def uret(gun, tek_seri, altin_benzer, kiyas, eski=None):
     A += esk  # en yeni önce
     na = ka(o.index[-1])
     altin = {"eps": A, "now": G["now"], "bugun": na, "ben": benzer(A, na["k"], 2), "sum": G["sum"], "rule": G["rule"]}
-    return {"at": gun.date().isoformat(), "borsa": borsa, "altin": altin}, {"ok": True, "msg": None}
+    try:
+        w = al("CL=F")
+        w = None if w is None or len(w.dropna()) < 200 else w.dropna().astype(float)[lambda q: q.index <= gun]
+        z = zincir(S, gram.dropna(), w, kiyas, son)
+    except Exception:
+        z = None  # yalnız Öğren ekranındaki «şu an» satırları boş kalır
+    return {"at": gun.date().isoformat(), "borsa": borsa, "altin": altin, "zincir": z}, {"ok": True, "msg": None}
