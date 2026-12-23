@@ -48,6 +48,8 @@ import ogren
 import fiyat_yedek
 import hafta
 import golge
+import uyari
+import beklenti
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1009,6 +1011,8 @@ def main():
         del gecmis[k]
     hata_tufe = tufe_oku(bilgi)
     kaynaklar["tufe"] = {"ok": hata_tufe is None, "msg": hata_tufe}
+    hata_bek = beklenti.oku(bilgi, bugun, http_al)
+    kaynaklar["beklenti"] = {"ok": hata_bek is None and bool(bilgi.get("bek", {}).get("son")), "msg": hata_bek, "date": (bilgi.get("bek", {}).get("son") or {}).get("ay")}
     json_yaz(BILGI_DOSYASI, bilgi)
 
     def tedbir_tarihte(t):
@@ -1045,7 +1049,7 @@ def main():
 
     xu_son, xu_ort = float(xu.asof(gun)), float(XU_SMA.asof(gun))
     piyasa = {"xu100": r2(xu_son, 0), "sma200": r2(xu_ort, 0), "diffPct": r2((xu_son / xu_ort - 1) * 100, 1),
-              "ok": bool(xu_son > xu_ort)}
+              "ok": bool(xu_son > xu_ort), "donus": uyari.donus(xu, XU_SMA, gun)}
     _xh, _xs = xu[xu.index <= gun].resample("W").last().tail(53), XU_SMA[XU_SMA.index <= gun].resample("W").last().tail(53)
     piyasa["chart"] = {"xu": [r2(x, 0) for x in _xh.values], "sma": [r2(x, 0) if pd.notna(x) else None for x in _xs.reindex(_xh.index).values],
                        "from": _xh.index[0].date().isoformat(), "to": min(_xh.index[-1].date(), gun.date()).isoformat()}
@@ -1150,6 +1154,14 @@ def main():
 
     # ---- hisseler
     alt = (EMA9 < EMA21) & EMA21.notna()
+    try:                                             # kilit riski işaretleri ve haftalık birlikte hareket dosyası: yalnız bilgi, hata ana akışı bozmaz
+        isaret = uyari.isaretler(C, xu)
+        if uyari.birlik_yaz(C, gun):
+            print("Birlikte hareket dosyası yazıldı:", gun.date())
+        kaynaklar["uyari"] = {"ok": True, "msg": None}
+    except Exception as e:
+        print("Kilit işaretleri hesaplanamadı:", type(e).__name__, e)
+        isaret, kaynaklar["uyari"] = {}, {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     hisseler = {}
     onceki_gun = C.index[-2]
     for kod in C.columns:
@@ -1162,6 +1174,12 @@ def main():
         h = {"p": r2(p), "d": r2((p / p0 - 1) * 100 if pd.notna(p0) else None, 1),
              "e9": r2(e9), "e21": r2(e21), "x": bool(e9 < e21) if pd.notna(e9) and pd.notna(e21) else None,
              "tr": bool(pd.notna(p10) and p / p10 - 1 > 0.40)}
+        if h["x"] is False:                          # yarın bunun altında kapanırsa satış sinyali çıkar
+            h["sf"] = uyari.satis_siniri(float(e9), float(e21), fiyat_adimi)
+        if kod in isaret:
+            q = uyari.isaret_ozeti(isaret[kod])
+            if q:
+                h["kr"] = q
         if h["x"]:                                   # satış sinyalinin başladığı gün (en çok 120 iş günü geriye bakılır)
             a = alt[kod].values[-120:]
             n_alt = int(np.argmin(a[::-1])) if not a.all() else len(a)
@@ -1351,6 +1369,13 @@ def main():
     except Exception as e:
         print("Haftanın zinciri hesaplanamadı:", type(e).__name__, e)
         kaynaklar["hafta"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- beklenen reel faiz (yalnız bilgi kartı)
+    try:
+        rf = reel_faiz(gun)
+        bek_cikti = beklenti.cikti(bilgi, rf["rate"] if rf else None, enflasyon_12, tufe_aylik, lambda a: pd.Period(a, "M"))
+    except Exception as e:
+        print("Beklenti kartı hesaplanamadı:", type(e).__name__, e)
+        bek_cikti = None
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1367,7 +1392,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti, "donem": donem_cikti,
+        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,

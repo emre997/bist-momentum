@@ -1,4 +1,4 @@
-/* Piyasa nabzı: Liste sekmesindeki bilgi kartı. Borsanın bugünkü halini dört soruyla anlatır; hiçbir kararı etkilemez.
+/* Piyasa nabzı: Liste sekmesindeki bilgi kartı. Borsanın bugünkü halini üç soruyla anlatır; hiçbir kararı etkilemez. Yabancı alımı altta tek satır: ileriyi göstermiyor.
    Veri: data.json → nabiz (motor), ucuzluk için kiyas.json. app.js ve kiyas.js'ten sonra yüklenir. */
 'use strict';
 
@@ -65,17 +65,17 @@ function nabizKarti() {
       <div class="yol-k">Faiz enflasyonun ne kadar üstündeyse para risksiz yerde o kadar rahat kazanır, borsaya gelmesi zorlaşır. Fark brüt faizle, son açıklanan 12 aylık enflasyona göredir.</div>`));
   }
   // 4) yabancı
+  let yab = '';
   if (B) {
-    const ad = B.d4 > 100 ? 'Alıyor' : B.d4 < -100 ? 'Satıyor' : 'Kararsız';
-    h.push(nbSatir('yab', 'Yabancı ne yapıyor?', ad, B.d4 > 100 ? 'up' : B.d4 < -100 ? 'dn' : '', `son 4 haftada net ${nbMn(B.d4)}`,
-      `${nbCubuk(B.seri, 'Yabancıların haftalık net hisse alımı', kisaTarih(B.from), kisaTarih(B.t))}
-      <div class="yol-k">Yurt dışı yerleşikler ${kisaTarih(B.t)} haftasında net <b>${nbMn(B.son)}</b>, son 4 haftada <b>${nbMn(B.d4)}</b>, önceki 4 haftada <b>${nbMn(B.d4Once)}</b>.${B.stok ? ` Ellerindeki hisse yaklaşık ${nf(1).format(B.stok / 1000)} milyar dolar.` : ''} Merkez Bankası haftada bir, yaklaşık bir hafta gecikmeli yayımlar.</div>`));
+    const ad = B.d4 > 100 ? 'alıyor' : B.d4 < -100 ? 'satıyor' : 'kararsız';
+    yab = `<div class="note nb-y">${dok('nb_yab', `Yabancı ${ad}: son 4 haftada net ${nbMn(B.d4)}`, 'Yabancı ne yapıyor?', `${nbCubuk(B.seri, 'Yabancıların haftalık net hisse alımı', kisaTarih(B.from), kisaTarih(B.t))}
+      <div class="yol-k">Yurt dışı yerleşikler ${kisaTarih(B.t)} haftasında net <b>${nbMn(B.son)}</b>, son 4 haftada <b>${nbMn(B.d4)}</b>, önceki 4 haftada <b>${nbMn(B.d4Once)}</b>.${B.stok ? ` Ellerindeki hisse yaklaşık ${nf(1).format(B.stok / 1000)} milyar dolar.` : ''} Merkez Bankası haftada bir, yaklaşık bir hafta gecikmeli yayımlar.</div><div class="yol-k"><b>Geçmişte yol gösterdi mi?</b> ${NB_GECMIS.yab}</div>`)}</div>`;
   }
   if (h.length < 2) return '';
   const g = M.ok, us = U ? U.r.sira : null;
   const bir = us === null ? `Borsa ${g ? 'güçlü' : 'zayıf'}.` : us <= 25 ? `Borsa ${g ? 'güçlü ve hâlâ ucuz' : 'zayıf ama ucuz'}.` : us >= 75 ? `Borsa ${g ? 'güçlü ama pahalı' : 'zayıf ve pahalı'}.` : `Borsa ${g ? 'güçlü' : 'zayıf'}; ne ucuz ne pahalı.`;
   const iki = !G ? '' : G.kisa < 30 ? (g ? 'Yükseliş az sayıda hisseye dayanıyor.' : 'Düşüş genele yayılmış.') : G.kisa > 60 ? (g ? 'Yükseliş genele yayılmış.' : 'Hisselerin çoğu toparlanıyor.') : 'Hisseler karışık.';
   const bek = g ? `Borsa güçlü olduğu için hisse alımı zaten açık; karar günü ${D.nextMonthEnd ? kisaTarih(D.nextMonthEnd) : 'ay sonu'}.` : `BIST100'ün ${num(M.sma200)} üstünde kapanması (şimdi ${num(M.xu100)}, ${nbY((M.sma200 / M.xu100 - 1) * 100, 1)} yükselmeli).`;
-  return `<div class="card" id="nabiz">${kb('Piyasa nabzı', { i: bi('nabiznot', 'Piyasa nabzı', '<p>Borsanın bugünkü halini dört soruyla anlatır. Bir satıra dokununca grafiği, açıklaması ve geçmişte işe yarayıp yaramadığı açılır.</p><p>Yalnız bilgidir, alım satım kararını değiştirmez.</p>') })}<p class="nb-b">${bir} ${iki}</p>${h.join('')}
-    <div class="nb-k"><b>Sistem neyi bekliyor?</b> ${bek}</div></div>`;
+  return `<div class="card" id="nabiz">${kb('Piyasa nabzı', { i: bi('nabiznot', 'Piyasa nabzı', '<p>Borsanın bugünkü halini üç soruyla anlatır. Bir satıra dokununca grafiği, açıklaması ve geçmişte işe yarayıp yaramadığı açılır.</p><p>Yalnız bilgidir, alım satım kararını değiştirmez.</p>') })}<p class="nb-b">${bir} ${iki}</p>${h.join('')}
+    <div class="nb-k"><b>Sistem neyi bekliyor?</b> ${bek}</div>${yab}</div>`;
 }
