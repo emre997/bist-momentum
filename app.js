@@ -1924,7 +1924,9 @@ document.addEventListener('keydown', (e) => {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (vardi && !window.__yenilendi) { window.__yenilendi = true; location.reload(); } });
   }
-  await veriYukle(); ciz();
+  await veriYukle();
+  if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true })); // veri, sayfanın öbür dosyalarından önce inebilir
+  ciz();
   if (window.BMCloud) window.BMCloud.baslat().then(() => ciz()).catch(() => {});
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && !SHEET) { await veriYukle(); ciz(); }

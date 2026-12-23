@@ -1,6 +1,6 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
 // Bildirimler: GitHub'daki bildirim.py Firebase üzerinden veri mesajı yollar, burada gösterilir.
-const SURUM = 'bm-v9.2';
+const SURUM = 'bm-v9.2.1';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'koruma.js', 'hafta.js', 'kiyas_uzun.js', 'kiyas.js', 'nabiz.js', 'hane.js', 'takip.js', 'donem.js', 'golge.js', 'ogren_veri.js', 'ogren.js', 'gecmis.json', 'kiyas.json', 'ogren_say.json', 'hafta.json', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
