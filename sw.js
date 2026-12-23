@@ -1,7 +1,7 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
 // Bildirimler: GitHub'daki bildirim.py Firebase üzerinden veri mesajı yollar, burada gösterilir.
-const SURUM = 'bm-v9.5';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'koruma.js', 'gosterge.js', 'grafik.js', 'hafta.js', 'kiyas_uzun.js', 'kiyas.js', 'nabiz.js', 'hane.js', 'takip.js', 'donem.js', 'golge.js', 'ogren_veri.js', 'ogren.js', 'gecmis.json', 'kiyas.json', 'ogren_say.json', 'hafta.json', 'birlik.json', 'grafik.json', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const SURUM = 'bm-v9.6';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'koruma.js', 'gosterge.js', 'grafik.js', 'hafta.js', 'kiyas_uzun.js', 'kiyas.js', 'nabiz.js', 'hane.js', 'takip.js', 'donem.js', 'golge.js', 'ogren_veri.js', 'ogren.js', 'gecmis.json', 'kiyas.json', 'ogren_say.json', 'hafta.json', 'birlik.json', 'grafik.json', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'ivme-192.png', 'ivme-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -29,10 +29,10 @@ self.addEventListener('push', (e) => {
   let p = {};
   try { p = e.data ? e.data.json() : {}; } catch (er) { p = { body: e.data ? e.data.text() : '' }; }
   const d = Object.assign({}, p.data || {}, p.notification || {}, p.title ? p : {});
-  const baslik = d.title || 'BIST Momentum';
+  const baslik = d.title || 'İvme';
   e.waitUntil(self.registration.showNotification(baslik, {
     body: d.body || '', tag: d.tag || 'bm', renotify: true,
-    icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './#bugun' }
+    icon: 'ivme-192.png', badge: 'ivme-192.png', data: { url: d.url || './#bugun' }
   }));
 });
 

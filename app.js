@@ -993,7 +993,7 @@ function sakinOnay(ek) {
 
 function ekranBugun() {
   const saat = trSimdi().getHours(), selam = saat < 11 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
-  let h = `<div class="head"><div><div class="wm">İvme<i>.</i></div><div class="subt">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button></div></div>`;
+  let h = `<div class="head"><div><svg class="wm" viewBox="0 0 1874 745" role="img" aria-label="ivme"><use href="#ivme"/></svg><div class="subt">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button></div></div>`;
   if (!D.decision) return h + `<div class="banner red">${ICON.warn}<span>Motor eski sürümde. GitHub'daki motor.py dosyasını güncelle.</span></div>`;
   const p = pfOku(), V = degerleme(p);
   anlikKaydet(p, V);
@@ -1901,7 +1901,7 @@ document.addEventListener('keydown', (e) => {
   }
   await veriYukle();
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true })); // veri, sayfanın öbür dosyalarından önce inebilir
-  ciz();
+  ciz(); if (window.BM_HAZIR) window.BM_HAZIR();
   if (window.BMCloud) window.BMCloud.baslat().then(() => ciz()).catch(() => {});
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && !SHEET) { await veriYukle(); ciz(); }

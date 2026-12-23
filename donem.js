@@ -86,9 +86,9 @@ function borsaDonemKart() {
   return katla('rejim', 'Borsa zayıfken ne oluyor?', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Bu dönemlerde sistem hisse almaz; para PPF ya da altında bekler. 2010’dan beri ${S.n} kez oldu, ortanca ${virgul(S.ayMed, 1)} ay sürdü, ${S.uzun} tanesi 6 ayı geçti.</div>
     ${kapali ? '' : grDusSvg('borsa')}${benzer}
-    <details class="yol-d" data-kat="rejimTablo"${ACIK.rejimTablo ? ' open' : ''}><summary>Tek tek dönemler</summary>${turler}
+    ${turler}
     <h4 class="dn-h">Dönem dönem</h4><div class="dn-b h"><span></span><span>Süre</span><span>Düşüş</span><span>12 ay sonra</span></div>${L.map(satir).join('')}
-    ${E.length > 5 ? `<div style="margin-top:10px"><button class="btn ghost sm" data-act="dnTum">${DN_TUM ? 'Daha az göster' : `Hepsini göster (${E.length})`}</button></div>` : ''}</details>
+    ${E.length > 5 ? `<div style="margin-top:10px"><button class="btn ghost sm" data-act="dnTum">${DN_TUM ? 'Daha az göster' : `Hepsini göster (${E.length})`}</button></div>` : ''}
     ${nasil('donemb', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> ilk günden en kötü seviyeye.</p><p><b>12 ay sonra:</b> borsa yeniden güçlendikten sonra BIST100’ün TL getirisi; enflasyon dahil, sistemin getirisi değil. Tür tablosunda ortanca değerler var; bazı türlerde yalnız 2-3 örnek bulunur. 2021’deki dönemlerin yüksek getirisi, TL’nin hızla değer kaybettiği yıla denk gelmesinden.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. TL faizi, PPF’nin vergi sonrası getirisidir; bu yüzden Piyasa Nabzı’ndaki vergi öncesi farktan küçüktür. Bu kart hiçbir kararı değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 
@@ -114,8 +114,17 @@ function altinDonemKart() {
     ${ppf === null ? '' : `<div class="ky-kutu" style="margin-top:10px"><b>Çıta bugün daha yüksek.</b> O yıllarda PPF yılda %${nf(0).format(Math.min(...PP))}-${nf(0).format(Math.max(...PP))} kazandırıyordu, son 12 ayda %${nf(0).format(ppf)}. Altının PPF’yi geçmesi için o günkünden çok daha fazla yükselmesi gerekir.</div>`}` : '';
   return katla('benzer', 'Geçmişte benzer dönemler', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Ons altın 5 yıllık zirvesinden en az %${R.rule.dus} düşmüş ve 200 günlük ortalamasının en az %${R.rule.sma} altındayken. ${S.n} dönem var ama aslında ${gr.length} ayrı hikâye: gerçek örnek sayısı çok az.</div>
-    ${N.active ? '' : grDusSvg('altin')}${benzer}${anlam}
-    <details class="yol-d" style="margin-top:14px" data-kat="benzerTablo"${ACIK.benzerTablo ? ' open' : ''}><summary>Tek tek dönemler</summary>${gr.map((x) => bolum(x.g.ad, x.g.yil, x.g.yazi, x.L)).join('')}${dis.length ? bolum('Diğer', '', '', dis) : ''}</details>
+    ${N.active ? '' : grDusSvg('altin')}${benzer}${gr.map((x) => bolum(x.g.ad, x.g.yil, x.g.yazi, x.L)).join('')}${dis.length ? bolum('Diğer', '', '', dis) : ''}${anlam}
     ${nasil('donema', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> dönem içinde zirveye göre en derin seviye.</p><p><b>Toparlanma:</b> fiyatın 200 günlük ortalamasının üstüne ilk dönüşü; 2008’deki gibi sonra yeniden düşebilir.</p><p><b>12 ay:</b> dönemin ilk gününden sonraki getiri; ons dolar, gram TL olarak. Aynı hikâyenin dönemleri birbirinden bağımsız değildir.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. Altın mı PPF mi kararını değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-act="dnTum"]')) { DN_TUM = !DN_TUM; if (window.BM_CIZ) window.BM_CIZ(); } });
+/* grafiğin altındaki yazılı özet: ortalamanın altında ne kadar kaldı */
+function dnSure(tip) {
+  const R = D.donem && D.donem[tip], E = R && R.eps; if (!E || !E.length) return ''; const altin = tip === 'altin', N = R.now || {};
+  const L = E.map((e) => ({ s: e.s, x: altin ? e.rec : e.ay })).filter((e) => typeof e.x === 'number').sort((a, b) => a.x - b.x); if (L.length < 3) return '';
+  const y = (x) => (altin ? `${nf(0).format(x)} gün` : `${virgul(x, 1)} ay`), a = L[0], b = L[L.length - 1], bas = altin ? N.start : N.s;
+  return `<div class="yol-k"><b>${altin ? 'Ortalamanın üstüne çıkması ne kadar sürdü?' : 'Ortalamanın altında ne kadar kaldı?'}</b></div>
+    ${bas ? bks('Bu kez', y(altin ? N.days : N.ay), 'am', `${kisaTarih(bas)} gününden beri sürüyor`) : ''}${bks('Ortanca', y(dnMed(L.map((e) => e.x))), '', `geçmiş ${L.length} dönem`)}${bks('En kısa', y(a.x), '', dnAyU(a.s))}${bks('En uzun', y(b.x), '', dnAyU(b.s))}
+    <button class="lnk" data-act="dnAc" data-k="${altin ? 'benzer' : 'rejim'}">${E.length} dönemi nedenleriyle oku</button>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-act="dnAc"]'); if (!b) return; const d = document.querySelector(`[data-kat="${b.dataset.k}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });

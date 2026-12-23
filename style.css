@@ -46,7 +46,7 @@ svg{display:block}
 .head>div:first-child{min-width:0}
 .head h1{font:700 36px/1 var(--cond)}
 .subt{margin-top:5px;font-size:13.5px;line-height:1.3;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
-.wm{font:800 31px/1 var(--cond);text-transform:uppercase;letter-spacing:.015em}.wm i{font-style:normal;color:var(--red)}
+.wm{display:block;width:auto;height:30px}
 .hbtns{display:flex;flex:none;align-items:center;gap:8px}
 .fresh{display:flex;align-items:center;gap:7px;height:40px;padding:0 13px;border:1px solid var(--cizgi);border-radius:9px;background:none;color:var(--sub);font-size:13.5px;font-weight:600;white-space:nowrap}
 .fresh i{width:7px;height:7px;border-radius:50%;background:var(--up)}

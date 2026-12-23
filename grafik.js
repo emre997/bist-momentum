@@ -108,7 +108,7 @@ function grDusKart(tip) { // ayrı kart: yalnız böyle bir dönem sürerken
   const d = GRF && GRF.dus; if (!d || !d[tip + 'Simdi'] || (tip === 'borsa' && D.market.ok) || (tip === 'altin' && !(D.donem && D.donem.altin && D.donem.altin.now && D.donem.altin.now.active))) return ''; const g = grDusSvg(tip); if (!g) return '';
   const nas = tip === 'borsa' ? '<p>Sarı çizgi şimdiki zayıf dönem. Gri çizgiler 2010’dan beri BIST100’ün 200 günlük ortalamasının altında kaldığı dönemler; hepsi ilk günlerinden başlatıldı. Yeşil nokta, borsanın yeniden güçlendiği gün.</p><p>Parmağını gezdir: o ayda geçmişte kaç dönemin hâlâ sürdüğünü görürsün.</p><p>Geçmişe benzemesi aynı biteceği anlamına gelmez.</p>'
     : '<p>Sarı çizgi şimdiki dönem. Gri çizgiler, ons altının 5 yıllık zirvesinden en az %25 düştüğü eski dönemlerin ilk gününden sonraki 12 ay. Dolar olarak; gram altında dolar/TL de etkilidir.</p><p>Geçmişe benzemesi aynı biteceği anlamına gelmez.</p>';
-  return `<div class="card">${kb(tip === 'borsa' ? 'Bu düşüş öncekilere benziyor mu?' : 'Altın böyle düşünce ne yaptı?', { i: bi('grdus_' + tip, 'Grafik nasıl okunur?', nas) })}${g}<p class="og-p" style="margin-top:12px">${grDusSoz(tip)}</p></div>`;
+  return `<div class="card">${kb(tip === 'borsa' ? 'Bu düşüş öncekilere benziyor mu?' : 'Altın böyle düşünce ne yaptı?', { i: bi('grdus_' + tip, 'Grafik nasıl okunur?', nas) })}${g}<p class="og-p" style="margin-top:12px">${grDusSoz(tip)}</p>${typeof dnSure === 'function' ? dnSure(tip) : ''}</div>`;
 }
 
 /* ---------- portföyün büyük grafiği ---------- */

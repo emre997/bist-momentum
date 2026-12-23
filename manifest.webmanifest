@@ -11,17 +11,17 @@
   "theme_color": "#0C0D0F",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "ivme-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "ivme-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icon-maskable.png",
+      "src": "ivme-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -34,7 +34,7 @@
       "url": "./#bugun/isler",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "ivme-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -46,7 +46,7 @@
       "url": "./#liste",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "ivme-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -58,7 +58,7 @@
       "url": "./#altin",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "ivme-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -70,7 +70,7 @@
       "url": "./#islem",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "ivme-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
