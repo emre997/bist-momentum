@@ -1139,6 +1139,9 @@ def main():
     if eksik:
         uyarilar.append("Şu iş günlerinde veri yok: " + ", ".join(eksik)
                         + ". Bu günler resmi tatilse motorun tatil listesine eklenmeli.")
+    if pd.Timestamp(xu.index[-1]) < gun:                          # hisseler geldi ama endeksin son günü yok: piyasa şartı bir önceki günle hesaplanır
+        uyarilar.append(f"BIST100'ün {veri_tarihi.day}.{veri_tarihi.month} kapanışı veri kaynağında yok; {xu.index[-1].day}.{xu.index[-1].month} değeri kullanıldı. "
+                        "Motorun bir sonraki çalışmasında düzelir.")
     if is_gunu(bugun) and veri_tarihi < bugun and simdi.hour >= 18:
         uyarilar.append("Bugün iş günü ama bugünün verisi henüz gelmedi. Tatil olabilir ya da veri gecikiyor; "
                         "motor daha sonra tekrar deneyecek, o zamana kadar işlem yapma.")

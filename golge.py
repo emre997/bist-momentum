@@ -218,7 +218,7 @@ def adim(kim, s, g, g0, c):
 
 
 # ---------------------------------------------------------------- yürütme
-def yurut(kim, c, bas, kayit=None):
+def yurut(kim, c, bas, kayit=None, izle=False):
     """bas gününden c['gun']'e kadar yürütür. kayit: {'anlik': {gün: durum}, 'deger': {gün: değer}}; son YENIDEN gün yeniden hesaplanır."""
     T = [g for g in c["C"].index if g >= pd.Timestamp(bas)]
     kayit = kayit or {}
@@ -234,13 +234,16 @@ def yurut(kim, c, bas, kayit=None):
         s, anlik, deger = bos_durum(), {}, {}
     son = g0.date().isoformat() if g0 is not None else ""
     anlik, deger = {d: v for d, v in anlik.items() if d <= son}, {d: v for d, v in deger.items() if d <= son}
+    iz = {}
     for g in T:
         if g0 is not None and g <= g0:
             continue
         deger[g.date().isoformat()] = round(adim(kim, s, g, g0, c), 5)
         anlik[g.date().isoformat()] = copy.deepcopy(s)
+        iz[g.date().isoformat()] = sorted(s["poz"])
         g0 = g
-    return {"anlik": {d: anlik[d] for d in sorted(anlik)[-SAKLA:]}, "deger": {d: deger[d] for d in sorted(deger)}}
+    out = {"anlik": {d: anlik[d] for d in sorted(anlik)[-SAKLA:]}, "deger": {d: deger[d] for d in sorted(deger)}}
+    return {**out, "_iz": iz} if izle else out
 
 
 def ozet(kim, k, yil):
@@ -296,8 +299,17 @@ def prova(motor, bas):
     """Başlangıçtan önce: aynı kod geçmiş bir tarihten çalıştırılır, sonuç yalnız kayda yazılır (uygulamada görünmez)."""
     c = baglam(motor)
     for kim in KURALLAR:
-        k = yurut(kim, c, bas)
+        k = yurut(kim, c, bas, izle=True)
         o = ozet(kim, k, motor["gun"].year)
         d = k["deger"]
         print("Gölge provası", kim, bas, "→", motor["gun"].date(), "| değer", o["value"], "| en derin", o["dd"], "| elde", ",".join(o["holdings"]) or "yok", "| 11 Ara", d.get("2026-12-11"),
               "| satış", o["sells"], "| satılamayan", o["stuck"], "| alınamayan", o["missed"])
+        onceki, iz = set(), []
+        for g in [x for x in c["C"].index if x >= pd.Timestamp(bas)]:
+            simdi = set(k["_iz"].get(g.date().isoformat(), []))
+            for h in sorted(simdi - onceki):
+                iz.append(f"{g:%d.%m}+{h}")
+            for h in sorted(onceki - simdi):
+                iz.append(f"{g:%d.%m}-{h}")
+            onceki = simdi
+        print("   işlemler:", " ".join(iz))
