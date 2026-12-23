@@ -2,23 +2,9 @@
    Sıra: değişkenler · taban · yüzeyler · düğme ve alanlar · bilgi kutusu · satırlar · Bugün · Piyasa · Altın · Portföy · pencereler · Kıyas · Öğren · küçük ekran.
    Renk kuralı: kırmızı yalnız «senden bir şey bekleniyor», ibre ve açık sekme için; yeşil/soluk kırmızı yalnız kazanç/kayıp için. */
 
-/* ---------- değişkenler: açık tema beton, koyu tema mat karbon ---------- */
-:root{
+/* ---------- değişkenler: mat karbon, tek tema ---------- */
+:root{color-scheme:dark;
   --cond:'Barlow Condensed',system-ui,sans-serif;--govde:Barlow,system-ui,sans-serif;
-  --bg:#DAD9D5;--isik:rgba(255,255,255,.6);
-  --surf:#FAF9F7;--surf-a:#F5F4F1;--surf2:#ECEAE5;--surf3:#DEDBD4;--kutu:#FFFFFF;--alan:#FFFFFF;--ray:#CECBC4;
-  --line:rgba(22,22,24,.11);--cizgi:rgba(22,22,24,.24);
-  --cer:linear-gradient(145deg,#C1BDB5,#D7D4CD 42%,#CBC8C0);--cerb:linear-gradient(145deg,#C1BDB5,#DAD7D1);--cerk:linear-gradient(145deg,#55575D,#1C1D20 45%,#131416);
-  --txt:#151517;--sub:#454548;--mut:#5B5B5F;
-  --btn:linear-gradient(180deg,#2C2C2F,#161618);--prit:#F8F6F2;--segon:#FCFBFA;
-  --red:#CF2A20;--redt:#B3241B;--up:#2C9A58;--upt:#146838;--dn:#A3382F;
-  --amber:#8F5308;--amberbg:#F5E8CF;--gold:#C58A1C;--goldt:#875D0E;--plat:#151517;
-  --yes:#DDF0E4;--kir:#F8DEDA;--uyari:#FBE9E6;--uyaric:#EFC4BE;--uyarit:#7A1C14;
-  --golge:0 1px 2px rgba(20,20,22,.05),0 16px 30px -22px rgba(20,20,22,.4);--golgeb:0 26px 60px -18px rgba(20,20,22,.45);
-  --tab:rgba(20,20,22,.95);
-  --kz1:#CFCBC3;--kz3:#EBCF97;--k-altin:#B97E12;--k-ppf:#23796A;--k-ist:#6B46C1;--k-tr:#9474D4;--k-usd:#CC4457;
-}
-html[data-tema="koyu"]{color-scheme:dark;
   --bg:#0C0D0F;--isik:rgba(255,255,255,.07);
   --surf:#191B1E;--surf-a:#141518;--surf2:#212428;--surf3:#2D3035;--kutu:#26292E;--alan:#0F1012;--ray:#0E0F11;
   --line:rgba(255,255,255,.085);--cizgi:rgba(255,255,255,.18);
@@ -76,7 +62,7 @@ svg{display:block}
 .bolum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;margin:12px 2px -2px}
 .bolum h2{font:700 27px/1.1 var(--cond)}
 .bolum span{flex-basis:100%;font-size:13.5px;color:var(--sub)}
-/* siyah karbon panel: iki temada da koyu; içindeki renkler kendi değişkenleriyle okunur kalır */
+/* siyah karbon panel; içindeki renkler kendi değişkenleriyle okunur kalır */
 .kok,.hero{--txt:#F5F3EE;--sub:#C2C3C6;--mut:#989BA1;--line:rgba(255,255,255,.1);--cizgi:rgba(255,255,255,.22);--surf2:rgba(255,255,255,.065);--red:#E3372C;--up:#37BA70;--upt:#62D697;--dn:#F28377;--amber:#EDB155;--gold:#DFA93F;--goldt:#EDC168;
   position:relative;padding:18px;border:1px solid transparent;border-radius:12px;color:var(--txt);
   background:radial-gradient(circle at 1.2px 1.2px,rgba(255,255,255,.055) .7px,transparent 1.25px) 0 0/6px 6px padding-box,radial-gradient(circle at 4.2px 4.2px,rgba(255,255,255,.04) .7px,transparent 1.25px) 0 0/6px 6px padding-box,linear-gradient(158deg,#2B2E33 0%,#1B1C1F 46%,#111214 100%) padding-box,var(--cerk) border-box;box-shadow:var(--golge)}

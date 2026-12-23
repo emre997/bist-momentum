@@ -177,15 +177,6 @@ gecmisYukle();
 const cfg = (k, def) => (D && D.config && D.config[k] !== undefined && D.config[k] !== null) ? D.config[k] : def;
 const islemGunu = () => (D && D.execDate) || sonrakiIsGunu(D.dataDate);
 
-/* ---------- gece modu ---------- */
-function temaUygula() {
-  const t = ayar.tema();
-  const koyu = t === 'koyu' || (t !== 'acik' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.tema = koyu ? 'koyu' : 'acik';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0C0D0F' : '#DAD9D5';
-}
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaUygula); } catch (e) { /* eski tarayıcı */ }
-
 /* ---------- ayarlar ---------- */
 const ayar = {
   kom: () => store.get('kom', 0.2) / 100,
@@ -195,7 +186,6 @@ const ayar = {
   ucret: () => (cfg('ppfFeePct', 1) + cfg('ppfSpreadPct', 7)) / 100,
   altinStopaj: () => store.get('altinStopaj', cfg('goldStopajPct', 17.5)),
   tavsiye: () => store.get('tavsiye', true),
-  tema: () => store.get('tema', 'oto'),
   gunluk: () => store.get('gunlukGoster', false),
   tavan: () => cfg('capPct', 15) / 100,
   azaltHedef: () => cfg('trimToPct', 10) / 100,
@@ -626,7 +616,7 @@ function cikisKriteri(p) {
   const [y, m] = bas.split('-').map(Number), mm = m + 18, yy = y + Math.floor((mm - 1) / 12), ay = ((mm - 1) % 12) + 1;
   const son = `${yy}-${String(ay).padStart(2, '0')}-${String(new Date(yy, ay, 0).getDate()).padStart(2, '0')}`;
   const kalan = Math.max(0, Math.round(isGunuFarki(bugunIso(), son) / 21));
-  return katla('cikis', 'Sistem bozuldu mu?', krDurmaOzet(p), krDurmaIc(p, `Değerlendirme günü ${trTarih(son)}${kalan ? ` (yaklaşık ${kalan} ay sonra)` : ''}. O gün sanal portföyün net getirisi PPF'nin altındaysa sistemi bırakıp PPF'ye geçmek baştan yazılan kuraldı. Bil ki sağlam sistem de 18 ay sonunda yaklaşık 4 kezde 1 PPF'nin gerisinde kalabiliyor.`));
+  return katla('cikis', 'Sistem bozuldu mu?', krDurmaOzet(p), krDurmaIc(p, `Değerlendirme günü ${trTarih(son)}${kalan ? ` (yaklaşık ${kalan} ay sonra)` : ''}. O gün sanal portföyün net getirisi PPF'nin altındaysa <b>dur, birlikte inceleyelim:</b> yeni alımı durdur, eldeki hisseler kendi satış sinyaliyle çıksın. Bu tek başına bırakma sebebi değildir; sağlam sistem de 18 ay sonunda yaklaşık 4 kezde 1 PPF'nin gerisinde kalıyor.`));
 }
 
 /* ---------- işlem kaydı ---------- */
@@ -971,7 +961,7 @@ function karneDeger(p) {
   return `<div class="dk-c kr-c">${cevap}</div>
     <div class="small sub" style="margin-top:6px">Bugün <b>${tl(r.simdi)}</b>, hep PPF'de dursaydı <b>${tl(r.dursa)}</b>. ${bas}</div>
     <div class="dk h" style="margin-top:12px"><span></span><span>Sen</span><span>PPF</span><span>Altın</span><span>Enflasyon</span></div>${son.map((x) => sat(`${AY3[+x.ay.slice(5) - 1]} ’${x.ay.slice(2, 4)}${x.suruyor ? '<em>sürüyor</em>' : ''}`, x)).join('')}${sat(`Toplam<em>${r.n} ay</em>`, r, 'top')}
-    ${r.n < 12 ? `<div class="ky-kutu" style="margin-top:12px"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bırakma kararı için Portföy'deki çıkış kriteri geçerli.</div>` : ''}
+    ${r.n < 12 ? `<div class="ky-kutu" style="margin-top:12px"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bir sorun olup olmadığını Portföy'deki «Sistem bozuldu mu?» bölümü söyler.</div>` : ''}
     ${nasil('deger', `Para giriş-çıkışın hesaptan arındırılır; «PPF'de dursaydı» tutarına aynı günlerde aynı para eklenir. PPF net, altın masrafsız gram altındır. «≈»: o ayın enflasyonu açıklanmadı, son açıklanan ay kullanıldı.</p><p>Bu sürümden önceki günlerin altın fiyatı haftalık grafikten yaklaşık alınır. Kayıt telefonda tutulur, uygulamayı ay sonlarında açman gerekir.`)}`;
 }
 const SOK_ESIK = -5; /* BIST100 günlük değişimi bu seviyeye eşit ya da altındaysa sakin not çıkar */
@@ -1294,8 +1284,7 @@ function ayarlarHtml() {
   const el = tedbirElle(), an = (act, ac, ad) => `<button class="anah" role="switch" aria-checked="${ac}" data-act="${act}" aria-label="${ad}"></button>`, git = (act, ad, alt = '') => `<button class="ay ay-l" data-act="${act}"><span>${ad}${alt ? `<small>${alt}</small>` : ''}</span></button>`;
   return `<h3>Ayarlar</h3>
     <div class="sh-g">Görünüm</div>
-    <div class="card tight"><div class="ay"><span>Tema</span><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr));width:min(230px,62%)" role="group" aria-label="Tema">${[['oto', 'Otomatik'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([v, ad]) => `<button class="${ayar.tema() === v ? 'on' : ''}" aria-pressed="${ayar.tema() === v}" data-act="temaDegis" data-v="${v}">${ad}</button>`).join('')}</div></div>
-      <div class="ay"><span>Günlük değişimi göster<small>Kapalıyken aylık sonuç görünür. Sık bakmak kayıp korkusunu büyütür.</small></span>${an('gunlukAc', ayar.gunluk(), 'Günlük değişimi göster')}</div>
+    <div class="card tight"><div class="ay"><span>Günlük değişimi göster<small>Kapalıyken aylık sonuç görünür. Sık bakmak kayıp korkusunu büyütür.</small></span>${an('gunlukAc', ayar.gunluk(), 'Günlük değişimi göster')}</div>
       <div class="ay"><span>Durumsal tavsiyeler<small>Kötü ay, geciken satış gibi durumlarda kısa not.</small></span>${an('tavsiyeAc', ayar.tavsiye(), 'Durumsal tavsiyeler')}</div></div>
     <div class="sh-g">İşlem ve fonlar</div>
     <div class="card" style="display:flex;flex-direction:column;gap:14px">
@@ -1710,7 +1699,7 @@ function sayiSay() {
   };
   requestAnimationFrame(adim);
 }
-const TITRET = new Set(['shKaydet', 'yaptim', 'topluOnay', 'emirKopyala', 'kopyalaTek', 'kaydet', 'yedekAl', 'temaDegis', 'tavsiyeTamam', 'atla']);
+const TITRET = new Set(['shKaydet', 'yaptim', 'topluOnay', 'emirKopyala', 'kopyalaTek', 'kaydet', 'yedekAl', 'tavsiyeTamam', 'atla']);
 const titret = (ms = 14) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* yok say */ } };
 
 /* ---------- katmanlar: açık pencere ve bilgi kutusu, telefonun geri tuşuyla da kapanır ---------- */
@@ -1855,7 +1844,6 @@ document.addEventListener('click', async (e) => {
   if (act === 'yedekAl') return yedekAl();
   if (act === 'yedekYukle') return document.getElementById('yedekDosya').click();
   if (act === 'tavsiyeAc') { store.set('tavsiye', !ayar.tavsiye()); ciz(); return ayarYenile(); }
-  if (act === 'temaDegis') { store.set('tema', ['oto', 'acik', 'koyu'].includes(b.dataset.v) ? b.dataset.v : 'oto', true); temaUygula(); return ayarYenile(); }
   if (act === 'gunlukAc') { store.set('gunlukGoster', !ayar.gunluk()); ciz(); return ayarYenile(); }
   if (act === 'zararTamam') { const p = pfOku(); p.zararNotu = null; pfYaz(p); return ciz(); }
   if (act === 'tedbirEkle') {
