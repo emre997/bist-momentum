@@ -1216,12 +1216,12 @@ function ekranPortfoy() {
       ic += bks('Alış', kisaTarih(x.date), '', `${gun} gün önce`) + bks('PPF aynı sürede', pct(pp), '', 'aynı para PPF\'de dursaydı') + bks('PPF\'ye göre fark', puan(f), f >= 0 ? 'up' : 'dn');
     }
     ic += bks('Portföydeki payı', yuzde1(pay), pay > ayar.tavan() * 100 ? 'dn' : '', pay > ayar.tavan() * 100 ? 'ay sonunda %10\'a indirilir' : '');
-    if (s) ic += bks('Kısa vadeli trend', s.x ? 'aşağı döndü, sat' : 'yukarı, tut', s.x ? 'dn' : 'up', '9 ve 21 günlük ortalama');
+    if (s) ic += bks('Kısa vadeli trend', s.x ? 'aşağı döndü, sat' : 'yukarı, tut', s.x ? 'dn' : 'up', s.e9 && s.e21 ? `9 günlük ortalama ${num(s.e9, 2)}; 21 günlük ${num(s.e21, 2)}` : '9 ve 21 günlük ortalama');
     if (s) ic += gsSinirSatir(s) + gsKilitSatir(x.code, true);
     if (t) ic += bks('Tedbir', esc(t.ad), 'am', t.son ? `${kisaTarih(t.son)}'a kadar` : '');
     if (x.tem) ic += bks('Aldığın temettü', tl(x.tem), 'up', 'kâr/zarara dahil');
     ic += `<button class="btn ghost sm" data-act="duzenle" data-kod="${x.code}">Lot ya da maliyeti düzelt</button>`;
-    return `<button class="hs" data-kod="${x.code}" ${x.eksik ? 'data-act="duzenle"' : kt('hs_' + x.code, x.code, ic)}><span style="min-width:0"><span class="code">${x.code}</span><span class="small sub hs-a">${x.eksik ? 'lot ve maliyet eksik, tamamla' : `${num(x.lot)} lot, payı <span class="${pay > ayar.tavan() * 100 ? 'dn' : ''}">${yuzde(pay)}</span>`}</span>${gsSinirKisa(s)}${tdb || gsKilitTag(x.code) ? `<span class="hs-t">${tdb}${gsKilitTag(x.code)}</span>` : ''}</span>
+    return `<button class="hs" data-kod="${x.code}" ${x.eksik ? 'data-act="duzenle"' : kt('hs_' + x.code, x.code, ic)}><span style="min-width:0"><span class="code">${x.code}</span><span class="small sub hs-a">${x.eksik ? 'lot ve maliyet eksik, tamamla' : `${num(x.lot)} lot, payı <span class="${pay > ayar.tavan() * 100 ? 'dn' : ''}">${yuzde(pay)}</span>`}</span>${x.eksik ? '' : `<span class="small sub hs-a"><span class="nw">maliyet ${num(x.cost, 2)}${s ? ',</span> <span class="nw">son ' + num(s.p, 2) : ''}</span></span>`}${gsSinirKisa(s)}${tdb || gsKilitTag(x.code) ? `<span class="hs-t">${tdb}${gsKilitTag(x.code)}</span>` : ''}</span>
       <span class="hs-d"><b>${x.eksik ? '–' : tl(x.deger)}</b>${x.eksik ? '' : `<span class="small ${kzSinif(x.kz)}">${pct(x.kzPct)}</span>`}</span>${durum}</button>`;
   }).join('') + gsBirlikSatir(V.hisseler) : '<div class="note">Elinde hisse yok.</div>'}</div>`;
 

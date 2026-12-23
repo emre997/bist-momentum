@@ -167,18 +167,19 @@ function kySiraKart(C, b, reel, ist, rIst) {
   const sira = C.mevcut.filter((k) => ist[k]).sort((p, q) => ist[q].ret - ist[p].ret);
   const ln = (k) => rIst[k] ? Math.log(Math.max(1e-6, 1 + rIst[k].ret / 100)) : 0, mx = Math.max(0.01, ...sira.map((k) => Math.abs(ln(k))));
   const A = kyA(), tut = (p) => kyNokta(100 * (1 + p / 100));
+  const uzunSayi = sira.some((k) => 100 * (1 + ist[k].ret / 100) >= 999.5); // uzun TL tutarlarında yer açmak için baştaki 100 yazılmaz
   const kutu = (k) => () => { // satırın dökümü: 100 TL ne oldu, konutta fiyat → masraf → kira
-    const x = ist[k], h = kyKonut(k) ? kyKonutHesap(C, k, b, reel, A) : null, kat = (cls, v) => `<span class="${kySinif(v)} ${cls}">${kyP(v)}</span>`;
+    const x = ist[k], h = kyKonut(k) ? kyKonutHesap(C, k, b, reel, A) : null, kat = (cls, v) => `<span class="${kySinif(v)} ${cls}">${kyP(v)}</span>`, be = ((1 + A.a / 100) / (1 - A.s / 100) - 1) * 100;
     return `<div class="bk-v ${kySinif(x.ret)}">${kyP(x.ret)} <small>${reel ? 'reel' : 'nominal'}, yılda ${kyP(x.yillik)}</small></div><p style="margin:4px 0 8px">${kyAy(C.K.ay[b])} ayında koyduğun 100 TL ${reel ? `bugünkü alım gücüyle <b>${tut(x.ret)} TL</b> eder.` : `TL olarak <b>${tut(x.ret)} TL</b> olmuş.`}</p>
-      ${h ? `<div class="ky-dkm">${bks('Yalnız fiyat', kat('', h.fiyat))}${bks('Alım satım masrafı düşünce', kat('', h.masraf))}${bks('Kira eklenince', kat('', h.kira))}</div>` : ''}${bks('Son 12 ay', kyP(x.r12), 'ky-r12 ' + kySinif(x.r12))}${bks('Dönem içi en derin düşüş', kyD(x.dus), 'ky-dus ' + kySinif(x.dus))}<p>${KY_VERI_AC[k]}</p>`;
+      ${h ? `<div class="ky-dkm">${bks('Yalnız fiyat', kat('', h.fiyat))}${bks('Alım satım masrafı düşünce', kat('', h.masraf))}${bks('Kira eklenince', kat('', h.kira))}</div><p class="ky-bb"><b>Başa baş:</b> masrafı çıkarmak için fiyat ${reel ? 'enflasyonun üstünde' : ''} en az <b class="nw">%${nf(1).format(be)}</b> artmalı (alış %${nf(1).format(A.a)}, satış %${nf(1).format(A.s)}). Bu dönemde fiyat ${reel ? 'reel' : 'nominal'} <b class="nw ${kySinif(h.fiyat)}">${kyP(h.fiyat)}</b>: eşiği ${h.fiyat >= be ? 'aştı' : 'aşamadı'}.</p>` : ''}${bks('Son 12 ay', kyP(x.r12), 'ky-r12 ' + kySinif(x.r12))}${bks('Dönem içi en derin düşüş', kyD(x.dus), 'ky-dus ' + kySinif(x.dus))}<p>${KY_VERI_AC[k]}</p>`;
   };
   const satir = sira.map((k) => {
     const x = ln(k), yendi = x > 0, en = Math.max(2, Math.abs(x) / mx * 100).toFixed(1);
-    const yazi = '<span></span>', cubuk = `<span class="ky-cz"><i class="${yendi ? 'yk' : 'as'}" style="width:${en}%"></i></span>`;
+    const yazi = `<span class="ky-yt">${uzunSayi ? '' : '<i>100</i>'}→${tut(ist[k].ret)}</span>`, cubuk = `<span class="ky-cz"><i class="${yendi ? 'yk' : 'as'}" style="width:${en}%"></i></span>`;
     return `<button class="ky-row" ${kt('ky_s_' + k, KY_AD[k], kutu(k))} aria-label="${KY_AD[k]}, ${kyP(ist[k].ret)}, enflasyonu ${yendi ? 'yendi' : 'yenemedi'}"><span class="ky-ad"><i style="background:${KY_RENK[k]}"></i><span style="min-width:0">${KY_AD[k]}<span class="ky-ve">${KY_VERI[k]}</span></span></span>
       <span class="ky-cb ${yendi ? 'yendi' : 'kaybetti'}">${yendi ? yazi + cubuk : cubuk + yazi}</span><span class="ky-tot"><b class="${kySinif(ist[k].ret)}">${kyP(ist[k].ret)}</b><small class="ky-yil">${kyP(ist[k].yillik)} / yıl</small></span></button>`;
   }).join('');
-  const nas = `Çubuklar enflasyon çizgisinden sağa gidiyorsa alım gücünü artırdı, sola gidiyorsa eritti; ${reel ? '' : 'yüzdeler nominal olsa da '}çubuk hep reel sonuca göredir.</p><p>Her varlıktan kendi alım satım masrafı düşülmüştür; konuta tahmini kira eklenir. PPF'nin faizi sayılırken evin kirasını saymamak haksız olurdu. Dolar faizi ve BIST temettüsü ise dahil değil, bu ikisi gerçekte biraz daha iyidir.`;
+  const nas = `Çubuklar enflasyon çizgisinden sağa gidiyorsa alım gücünü artırdı, sola gidiyorsa eritti; ${reel ? '' : 'yüzdeler nominal olsa da '}çubuk hep reel sonuca göredir.</p><p><b>100→X:</b> dönem başındaki 100 TL, ${reel ? 'bugünkü alım gücüyle X TL eder' : 'TL olarak X olmuş'}.</p><p>Her varlıktan kendi alım satım masrafı düşülmüştür; konuta tahmini kira eklenir. PPF'nin faizi sayılırken evin kirasını saymamak haksız olurdu. Dolar faizi ve BIST temettüsü ise dahil değil, bu ikisi gerçekte biraz daha iyidir.`;
   return `<div class="card">${kb('Enflasyona göre sıralama', { i: kyBi('sira', nas) })}
     <div class="ky-rowh"><span></span><span class="ky-cbh">enflasyon</span><span>${reel ? 'Reel' : 'Nominal'}</span></div>${satir}
     <div class="note" style="margin-top:10px">Satıra dokun: dökümü, son 12 ayı ve en derin düşüşü gör.</div></div>`;
