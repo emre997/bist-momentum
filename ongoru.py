@@ -6,6 +6,8 @@ Yöntemler 23 Aralık 2026'da geçmiş verilerle sınandı (araştırma notu EK 
 - borsa şartı: BIST100'ün 200 günlük ortalamasını geçme (güçlüyken altına inme) ihtimali, benzetimle; yanında benzer uzaklıktaki geçmiş sıklık.
 - altına geçiş: gram altının 12 aylık net getirisinin PPF'yi kural payı kadar geçme ihtimali, benzetimle (örnek az).
 - konut: kredi faizi, satış ve kira serileri; yorum uygulamada yapılır.
+- dolar: aralık sınamayı geçemedi (EK 29), bu yüzden yalnız göstergeler ve sıçrama geçmişi.
+Ayrıca: geçen haftanın aynı hesabı («ne değişti»), «şöyle olursa» tabloları ve öngörü karnesi (karne.json).
 """
 import io
 import urllib.request
@@ -77,43 +79,81 @@ def yollar(P, H, n=4000, tohum=28):
     return float(P.iloc[-1]) * np.exp(o.cumsum(1))
 
 
-def ortalama_gecme(P, hs=(21, 63, 126)):
-    """200 günlük ortalamanın altındaysa üstüne çıkma, üstündeyse altına inme ihtimali (en az bir kapanış)."""
-    V, S = P.values, P.rolling(200).mean().values
-    alt, H = bool(V[-1] < S[-1]), max(hs)
-    F, g = yollar(P, H), V[-199:]
-    kum, gec = np.cumsum(F, 1), np.zeros((4000, H), bool)
-    son = np.concatenate([[0.], np.cumsum(g[::-1])])                          # son k günün toplamı
+def _gecme(F, V, alt, N):
+    """F: olası yollar; V: bilinen son 199 kapanış. Her gün için 200 günlük ortalamayı geçmiş mi?"""
+    H = F.shape[1]
+    kum, gec = np.cumsum(F, 1), np.zeros((N, H), bool)
+    son = np.concatenate([[0.], np.cumsum(V[::-1])])                          # son k günün toplamı
     for h in range(H):
         ort = (son[199 - h] + kum[:, h]) / 200 if h < 199 else kum[:, h - 199:h + 1].sum() / 200
         gec[:, h] = F[:, h] > ort if alt else F[:, h] < ort
+    return gec
+
+
+def _sikliklar(V, S, ilk, hs):
+    """u uzaklığındayken (ortalama fiyatın yüzde kaç üstünde) geçmişte h gün içinde ortalamanın üstüne çıkma sıklığı.
+    Yakın uzaklıktaki günler ağır basar (çan eğrisi, 3 puan); keskin dilim sınırı yoktur."""
+    n, uz = len(V), S / V - 1
+    ust = np.concatenate([[0], np.cumsum(V > S)])                             # NaN karşılaştırması False verir
+    i0 = np.array([t for t in range(max(ilk, 199), n) if V[t] < S[t]], int)
+
+    def bul(u):
+        sik, ayri = [], 0
+        for h in hs:
+            i = i0[i0 < n - h]
+            w = np.exp(-.5 * ((uz[i] - u) / .03) ** 2)
+            if w.sum() < 20:
+                return None, 0
+            sik.append(_r(float((w * (ust[i + h + 1] - ust[i + 1] > 0)).sum() / w.sum()) * 100, 0))
+            y = i[w > .5]
+            ayri = 1 + int((np.diff(y) > 21).sum()) if len(y) else 0
+        return sik, ayri
+    return bul
+
+
+def ortalama_gecme(P, hs=(21, 63, 126), senaryo=False):
+    """200 günlük ortalamanın altındaysa üstüne çıkma, üstündeyse altına inme ihtimali (en az bir kapanış)."""
+    V, S = P.values, P.rolling(200).mean().values
+    alt, H, N = bool(V[-1] < S[-1]), max(hs), 4000
+    F, g = yollar(P, H, N), V[-199:]
+    gec = _gecme(F, g, alt, N)
     out = {"alt": alt, "sma": _r(S[-1], 0), "sim": [_r(gec[:, :h].any(1).mean() * 100, 0) for h in hs]}
+    ilk = int(np.argmax(P.index >= "2003-01-01"))
     if alt:                                                                   # endeks yerinde sayarsa ortalama kaç iş günü sonra altına iner?
+        son = np.concatenate([[0.], np.cumsum(g[::-1])])
         for h in range(1, 200):
             if (son[199 - h] + h * V[-1]) / 199 < V[-1]:
                 out["duz"] = h
                 break
+    if alt:
+        T = _sikliklar(V, S, ilk, hs)
     if alt:                                                                   # benzer uzaklıktaki geçmiş günler (2003'ten beri)
-        uz = S / V - 1
-        dilim = np.digitize(uz, [.05, .1, .2])
-        ilk = int(np.argmax(P.index >= "2003-01-01"))
-        sik, ayri = [], None
-        for h in hs:
-            i = np.array([t for t in range(max(ilk, 199), len(V) - h) if V[t] < S[t] and dilim[t] == dilim[-1]])
-            if len(i) < 60:
-                return out
-            sik.append(_r(np.mean([(V[t + 1:t + h + 1] > S[t + 1:t + h + 1]).any() for t in i]) * 100, 0))
-            ayri = 1 + int((np.diff(i) > 21).sum())
-        out.update({"sik": sik, "ayri": ayri})
+        sik, ayri = T(S[-1] / V[-1] - 1)
+        if sik:
+            out.update({"sik": sik, "ayri": ayri})
+    if senaryo:                                                               # «BIST100 şu seviyede olsaydı»: aynı yollar, başka başlangıç
+        X, tab = [], []
+        for y in range(-20, 41, 5):
+            x = V[-1] * (1 + y / 100)
+            g2 = np.append(g[:-1], x)
+            sma = S[-1] + (x - V[-1]) / 200
+            X.append(_r(x, 0))
+            if x >= sma:
+                tab.append(None)
+                continue
+            q = _gecme(F * (x / V[-1]), g2, True, N)
+            tab.append([_r(q[:, :h].any(1).mean() * 100, 0) for h in hs])
+        out["sen"] = {"x": X, "t": tab}
     return out
 
 
-def altina_gecis(gram, ppf_ay, gun, gid, stp, pay, aylar=(3, 6, 12)):
-    """PPF'deyken: önümüzdeki 3/6/12 ay sonunun birinde altına geçme ihtimali (12 aylık net getiri kuralı)."""
+def altina_gecis(gram, ppf_ay, gun, gid, stp, pay, aylar=(3, 6, 12), kat=1.0, F=None):
+    """PPF'deyken: önümüzdeki 3/6/12 ay sonunun birinde altına geçme ihtimali (12 aylık net getiri kuralı).
+    kat: gram altın bugün bu katta olsaydı («şöyle olursa»); F: hazır yollar."""
     k = max(ppf_ay)
     son = sorted(ppf_ay)
     hiz = ppf_ay[k] / ppf_ay[son[-2]]
-    F = yollar(gram, 21 * max(aylar) + 25)
+    F = (yollar(gram, 21 * max(aylar) + 25) if F is None else F) * kat
     gec = np.zeros((F.shape[0], max(aylar)), bool)
     for j in range(1, max(aylar) + 1):
         m = pd.Period(k, "M") + j
@@ -144,22 +184,26 @@ def ay_once(s, ay):
 
 
 # ---------------------------------------------------------------- üç bölüm
-def borsa(xu, ppf_ay):
+def borsa(xu, ppf_ay, senaryo=True):
     a21, a63 = aralik(xu, 21), aralik(xu, 63)
     r, _, _ = hazirla(xu)
     vol = pd.Series(r, xu.index).rolling(60).std().dropna() * np.sqrt(252) * 100
     vy = vol[vol.index >= "2000-08-01"]
     ay = pd.concat([vy.groupby(vy.index.to_period("M")).last().iloc[:-1], pd.Series([vy.iloc[-1]])])
     f = pd.Series({k: ((ppf_ay[k] / ppf_ay[o]) ** 12 - 1) * 100 for o, k in zip(sorted(ppf_ay), sorted(ppf_ay)[1:])}).rolling(2).mean().dropna()
-    return {"p": _r(xu.iloc[-1], 0), "ar": [[_r(x, 0) for x in a21], [_r(x, 0) for x in a63]], "ih": ortalama_gecme(xu),
+    return {"p": _r(xu.iloc[-1], 0), "ar": [[_r(x, 0) for x in a21], [_r(x, 0) for x in a63]], "ih": ortalama_gecme(xu, senaryo=senaryo),
             "oyn": {"v": _r(vol.iloc[-1], 0), "yz": _r(yuzdelik(ay), 0), "seri": [_r(x, 0) for x in haftalik(vol)]},
             "faiz": {"v": _r(f.iloc[-1]), "once": _r(f.iloc[-7]), "ay": f.index[-1], "seri": [_r(x) for x in f.tail(25)]}}
 
 
-def altin(gram, ons, dxy, reel, cpi, ppf_ay, gun, gid, stp, pay, ppfde):
+def altin(gram, ons, dxy, reel, cpi, ppf_ay, gun, gid, stp, pay, ppfde, senaryo=True):
     out = {"p": _r(gram.iloc[-1], 0), "ar": [_r(x, 0) for x in aralik(gram[gram.index >= "2005-01-03"], 21)]}
     if ppfde:
-        out["ih"] = altina_gecis(gram, ppf_ay, gun, gid, stp, pay)
+        F = yollar(gram, 21 * 12 + 25)
+        out["ih"] = altina_gecis(gram, ppf_ay, gun, gid, stp, pay, F=F)
+        if senaryo:
+            K = [1 + y / 100 for y in range(-20, 81, 10)]
+            out["sen"] = {"x": [_r(gram.iloc[-1] * k, 0) for k in K], "t": [altina_gecis(gram, ppf_ay, gun, gid, stp, pay, kat=k, F=F) for k in K]}
     if reel is not None:
         out["us"] = {"v": _r(reel.iloc[-1], 2), "once": _r(ay_once(reel, 6), 2), "seri": [_r(x, 2) for x in haftalik(reel)]}
     if dxy is not None:
@@ -171,6 +215,32 @@ def altin(gram, ons, dxy, reel, cpi, ppf_ay, gun, gid, stp, pay, ppfde):
         s = (o / c.reindex(o.index).shift(1).ffill()).dropna()
         out["ons"] = {"p": _r(ons.iloc[-1], 0), "yz": _r(yuzdelik(s), 0), "dus": _r((s.iloc[-1] / s.max() - 1) * 100, 0),
                       "bas": str(s.index[0]), "seri": [_r(x / s.iloc[-1] * 100, 0) for x in s.iloc[::-3][::-1]]}
+    return out
+
+
+def dolar(usd, cpi, tufe, ppf_ay):
+    """Dolar/TL: son 6 ve 12 ayda PPF ile yarış, enflasyondan arındırılmış seviye, geçmiş sıçramalar (1 ayda %10+)."""
+    v = float(usd.iloc[-1])
+    out = {"p": _r(v, 2), "y12": _r((v / ay_once(usd, 12) - 1) * 100), "y6": _r((v / ay_once(usd, 6) - 1) * 100), "seri": [_r(x, 2) for x in haftalik(usd)]}
+    a = sorted(ppf_ay)
+    out["ppf6"] = _r((ppf_ay[a[-1]] / ppf_ay[a[-7]] - 1) * 100)
+    if cpi is not None and tufe:
+        c = cpi.copy()
+        c.index = c.index.to_period("M").astype(str)
+        t = pd.Series(tufe)
+        u = usd.groupby(usd.index.to_period("M").astype(str)).last().reindex(t.index)
+        s = (u / t * c.reindex(t.index).ffill()).dropna()
+        out["reel"] = {"yz": _r(yuzdelik(s), 0), "dus": _r((s.iloc[-1] / s.max() - 1) * 100, 0), "zirve": s.idxmax(), "bas": s.index[0], "seri": [_r(x / s.iloc[-1] * 100, 0) for x in s.iloc[::-2][::-1]]}
+    r = (usd.shift(-21) / usd - 1).values
+    g = []
+    for j in np.where(r > .10)[0]:
+        if g and j - g[-1][1] <= 42:
+            g[-1][1] = j
+        else:
+            g.append([j, j])
+    out["sic"] = [[usd.index[i].strftime("%Y-%m"), _r(np.nanmax(r[i:k + 1]) * 100, 0)] for i, k in g]
+    bas = usd.index.year
+    out["sicYil"] = int(bas[-1] - bas[0])
     return out
 
 
@@ -193,11 +263,8 @@ def konut(kn):
     return out
 
 
-def uret(gun, tek_seri, xu_son, gram_son, kiyas, kn, ayar, ppfde, duzelt, eski=None):
-    """(nabiz.on, kaynak durumu). Bir bölüm hesaplanamazsa eski kaydı korunur."""
-    eski, out, hata = eski or {}, {"at": gun.date().isoformat()}, []
-
-    def al(ad, f, zorunlu=True):
+def _veri(gun, tek_seri, xu_son, gram_son, duzelt, hata):
+    def al(ad, f):
         try:
             x = f()
             if x is None or not len(x):
@@ -206,34 +273,206 @@ def uret(gun, tek_seri, xu_son, gram_son, kiyas, kn, ayar, ppfde, duzelt, eski=N
         except Exception as e:
             hata.append(f"{ad}: {type(e).__name__}")
             return None
-    ppf_ay = {a: v for a, v in zip(kiyas.get("ay") or [], (kiyas.get("s") or {}).get("ppf") or []) if v is not None}
-    try:
-        xu = duzelt(tek_seri("XU100.IS", period="max", zorunlu=False))
-        y = xu_son.dropna()
-        xu = pd.concat([xu[xu.index < y.index[0]], y]) if len(y) > 250 else xu
-        xu = xu[(xu.index >= "1998-01-01") & (xu.index <= gun)]
-        out["borsa"] = borsa(xu, ppf_ay)
+
+    def ekle(x, y):                                                           # son yıllarda motorun kendi serisi (ekrandaki fiyatla aynı)
+        y = y.dropna()
+        x = pd.concat([x[x.index < y.index[0]], y]) if len(y) > 250 else x
+        return x[x.index <= gun]
+    S = {"dxy": al("dolar endeksi", lambda: tek_seri("DX-Y.NYB", period="max", zorunlu=False)), "ons": al("ons", lambda: tek_seri("GC=F", period="max", zorunlu=False)),
+         "usd": al("dolar/TL", lambda: tek_seri("TRY=X", period="max", zorunlu=False)), "reel": al("ABD reel faizi", lambda: abd_reel(gun)), "cpi": al("ABD TÜFE", lambda: fred("CPIAUCSL"))}
+    x = al("BIST100", lambda: duzelt(tek_seri("XU100.IS", period="max", zorunlu=False)))
+    if x is not None:
+        x = ekle(x, xu_son)
+        S["xu"] = x[x.index >= "1998-01-01"]
+    if S["ons"] is not None and S["usd"] is not None:
+        g = S["ons"].index.union(S["usd"].index)
+        gram = (S["ons"].reindex(g).ffill() * S["usd"].reindex(g).ffill() / GRAM).dropna()
+        S["gram"] = ekle(gram, gram_son)
+    if S["usd"] is not None:
+        u = S["usd"][S["usd"].index >= "2005-01-03"]
+        S["usd"] = u[(u / u.shift(1) - 1).abs().fillna(0) < .35]
+    return S
+
+
+def kes(S, t):
+    return {k: (None if v is None else v[v.index <= t]) for k, v in S.items()}
+
+
+def hesapla(S, ppf_ay, tufe, gun, ayar, ppfde, senaryo, hata):
+    """Bir günün bütün hesabı; yalnız o güne kadarki veriyle."""
+    pa = {a: v for a, v in ppf_ay.items() if a < f"{gun:%Y-%m}"}
+    gid, stp, pay = ayar["goldFeePct"] / 100, ayar["goldStopajPct"] / 100, ayar["idleMarginPts"] / 100
+    out = {}
+    for ad, f in (("borsa", lambda: borsa(S["xu"], pa, senaryo)), ("altin", lambda: altin(S["gram"], S["ons"], S["dxy"], S["reel"], S["cpi"], pa, gun, gid, stp, pay, ppfde, senaryo)),
+                  ("dolar", lambda: dolar(S["usd"], S["cpi"], {a: v for a, v in tufe.items() if a in pa}, pa))):
+        try:
+            out[ad] = f()
+        except Exception as e:
+            hata.append(f"{ad}: {type(e).__name__} {e}"[:60])
+            out[ad] = None
+    return out
+
+
+def _seri_yok(x):
+    return {k: _seri_yok(v) for k, v in x.items() if k not in ("seri", "sen", "sic")} if isinstance(x, dict) else x
+
+
+# ---------------------------------------------------------------- öngörü karnesi
+def hafta_ad(t):
+    y, w, _ = t.isocalendar()
+    return f"{y}-{w:02d}"
+
+
+def _ort(ih, i):
+    return round((ih["sim"][i] + ih["sik"][i]) / 2) if ih.get("sik") else ih["sim"][i]
+
+
+def kayit(o, t):
+    """Bir haftanın tahminleri: aralıklar ve borsa ihtimali (söylenen = iki hesabın ortası)."""
+    b, a = o["borsa"], o["altin"]
+    n = 3 if b["ih"]["alt"] else 2                                            # borsa güçlüyken 6 aylık hesap sınamayı geçmedi
+    return {"t": t.date().isoformat(), "b1": b["ar"][0], "b3": b["ar"][1], "a1": a["ar"], "alt": b["ih"]["alt"], "ih": [_ort(b["ih"], i) for i in range(n)]}
+
+
+def karne_islet(K, S, simdi, gun, kiyas, kn, reel_fn, geri, hesap):
+    """karne.json: haftalık (aralık, borsa) ve aylık (altın, konut, dolar) tahmin kayıtları. geri: ilk kurulumda geriye dönük hafta sayısı."""
+    K = K or {}
+    H = K.get("hafta") or {}
+    hb = hafta_ad(gun)
+    if not H and geri:                                                        # her hafta yalnız o güne kadarki veriyle; canlı kayıttan ayrı tutulur
+        g = S["xu"].index
+        son = pd.Series(g, index=[hafta_ad(t) for t in g]).groupby(level=0).last().sort_values()
+        for w, t in son.items():
+            if w != hb and t > gun - pd.Timedelta(weeks=geri + 1):
+                H[w] = {**kayit(hesap(t), t), "g": 1}
+    if simdi.get("borsa") and simdi.get("altin"):
+        H[hb] = kayit(simdi, gun)                                             # hafta içinde yenilenir, hafta bitince değişmez
+    A = K.get("ay") or {}
+    m = max(a for a, v in zip(kiyas["ay"], kiyas["s"]["tufe"]) if v is not None)
+    if m not in A and simdi.get("altin"):
+        A[m] = {"t": gun.date().isoformat(), **aylik_durum(m, kiyas, kn, reel_fn), "aIh": simdi["altin"].get("ih")}
+    return {"bas": K.get("bas") or gun.date().isoformat(), "hafta": H, "ay": A}
+
+
+# sonraki 3/6/12 ayda PPF'yi (konutta 6/12 ayda enflasyonu) geçme oranları; nabiz.js'teki tablolarla aynı (EK 28, EK 29)
+ORAN = {"altin": {1: [63, 74, 82], -1: [49, 48, 46]}, "dolar": {1: [55, 61, 67], -1: [35, 40, 44]},
+        "ist": {"iyi": [81, 80], "orta": [41, 44], "kotu": [17, 22]}, "tr": {"iyi": [78, 79], "orta": [41, 41], "kotu": [23, 31]}}
+
+
+def konut_hal(kiyas, kn, y, m):
+    i, j = kiyas["ay"].index(m), None
+    P, T, kr = kiyas["s"][y], kiyas["s"]["tufe"], (kn.get("s") or {}).get("kredi") or []
+    j = (int(m[:4]) - int(kn["bas"][:4])) * 12 + int(m[5:]) - int(kn["bas"][5:])
+    if P[i] / P[i - 3] > T[i] / T[i - 3]:
+        return "iyi"
+    return "kotu" if kr[j] - kr[j - 6] >= 1 else "orta"
+
+
+def aylik_durum(m, kiyas, kn, reel_fn):
+    i, s = kiyas["ay"].index(m), kiyas["s"]
+    out = {"altin": ORAN["altin"][1 if s["altin"][i] / s["altin"][i - 12] > s["ppf"][i] / s["ppf"][i - 12] else -1]}
+    rf = reel_fn(m)
+    if rf is not None:
+        out["dolar"] = ORAN["dolar"][1 if rf < 0 else -1]
+    for y in ("ist", "tr"):
+        try:
+            out[y] = ORAN[y][konut_hal(kiyas, kn, y, m)]
+        except Exception:
+            pass
+    return out
+
+
+def karne_ozet(K, S, kiyas):
+    """Uygulamanın gösterdiği özet: geriye dönük (g) ve canlı (c) ayrı. [tutan, sonucu belli] ve ihtimalde [söylenen ort., gerçekleşen %, sayı]."""
+    xu, gram = S["xu"], S["gram"]
+    sma = xu.rolling(200).mean()
+    ix = {"b": xu, "a": gram[gram.index.isin(xu.index)]}
+    H = [K["hafta"][w] for w in sorted(K["hafta"])]
+    out = {"bas": K["bas"], "say": {"c": sum(1 for h in H if not h.get("g")), "g": sum(1 for h in H if h.get("g"))}}
+
+    def sonuc(P, t, h):
+        i = P.index.searchsorted(pd.Timestamp(t), side="right") - 1
+        return (float(P.iloc[i + h]) if i + h < len(P) else None), i
+
+    for ad, P, h in (("b1", ix["b"], 21), ("b3", ix["b"], 63), ("a1", ix["a"], 21)):
+        say = {"g": [0, 0], "c": [0, 0]}
+        dizi = []
+        for k in H:
+            v, _ = sonuc(P, k["t"], h)
+            lo, hi = k[ad]
+            ok = None if v is None else int(lo <= v <= hi)
+            if ok is not None:
+                q = say["g" if k.get("g") else "c"]
+                q[0] += ok
+                q[1] += 1
+            dizi.append([k["t"], lo, hi, _r(v, 0), ok])
+        d = dizi[-56:]
+        out[ad] = {**say, "t": [x[0] for x in (d[0], d[-1])], "lo": [x[1] for x in d], "hi": [x[2] for x in d], "v": [x[3] for x in d], "ok": [x[4] for x in d]}
+    ih = {}
+    for yon in (True, False):
+        for j, h in enumerate((21, 63, 126)):
+            R = {"g": [], "c": []}
+            for k in H:
+                if k["alt"] != yon or j >= len(k["ih"]):
+                    continue
+                i = xu.index.searchsorted(pd.Timestamp(k["t"]), side="right") - 1
+                if i + h >= len(xu):                                          # süre dolmadan sayılmaz (yalnız gerçekleşenleri saymak oranı şişirir)
+                    continue
+                a, b = xu.values[i + 1:i + h + 1], sma.values[i + 1:i + h + 1]
+                R["g" if k.get("g") else "c"].append((k["ih"][j], bool((a > b).any() if yon else (a < b).any())))
+            ih[("alt" if yon else "ust") + str(h)] = {z: [_r(np.mean([x[0] for x in v]), 0), _r(np.mean([x[1] for x in v]) * 100, 0), len(v)] for z, v in R.items() if v}
+    out["ih"] = ih
+    ay, s = kiyas["ay"], kiyas["s"]                                           # aylık kayıtlar: altın ve dolar PPF'yi, konut enflasyonu geçti mi
+    A = {}
+    for ad, seri, olcu, hs in (("altin", "altin", "ppf", (3, 6, 12)), ("dolar", "usd", "ppf", (3, 6, 12)), ("ist", "ist", "tufe", (6, 12)), ("tr", "tr", "tufe", (6, 12))):
+        R = []
+        for m, k in sorted((K.get("ay") or {}).items()):
+            if ad not in k or m not in ay:
+                continue
+            i = ay.index(m)
+            for j, h in enumerate(hs):
+                ok = None
+                if i + h < len(ay) and s[seri][i + h] is not None and s[olcu][i + h] is not None:
+                    ok = int(s[seri][i + h] / s[seri][i] > s[olcu][i + h] / s[olcu][i])
+                R.append([m, h, k[ad][j], ok])
+        A[ad] = R[-24:]
+    out["ay"] = A
+    return out
+
+
+def uret(gun, tek_seri, xu_son, gram_son, kiyas, kn, ayar, ppfde, duzelt, eski=None, karne=None, durum_fn=None, reel_fn=None):
+    """(nabiz.on, kaynak durumu, karne.json içeriği). Bir bölüm hesaplanamazsa eski kaydı korunur."""
+    eski, hata = eski or {}, []
+    s, ay = kiyas.get("s") or {}, kiyas.get("ay") or []
+    ppf_ay = {a: v for a, v in zip(ay, s.get("ppf") or []) if v is not None}
+    tufe = {a: v for a, v in zip(ay, s.get("tufe") or []) if v is not None}
+    S = _veri(gun, tek_seri, xu_son, gram_son, duzelt, hata)
+    out = {"at": gun.date().isoformat(), **hesapla(S, ppf_ay, tufe, gun, ayar, ppfde, True, hata)}
+    for k in ("borsa", "altin", "dolar"):
+        out[k] = out[k] or eski.get(k)
+    for k in ("us", "dxy", "ons"):
+        if out["altin"] and k not in out["altin"] and (eski.get("altin") or {}).get(k):
+            out["altin"][k] = eski["altin"][k]
+    if out["dolar"] and "reel" not in out["dolar"] and (eski.get("dolar") or {}).get("reel"):
+        out["dolar"]["reel"] = eski["dolar"]["reel"]
+    try:                                                                      # geçen haftanın son iş günü, aynı hesapla
+        g = S["xu"].index
+        t = g[[hafta_ad(x) != hafta_ad(gun) for x in g[-15:]].count(True) - 15 - 1 + len(g)] if len(g) > 300 else None
+        o = _seri_yok(hesapla(kes(S, t), ppf_ay, tufe, t, ayar, ppfde, False, []))
+        out["gecen"] = {"t": t.date().isoformat(), **o, **({"gt": durum_fn(t)} if durum_fn else {})}
     except Exception as e:
-        hata.append(f"borsa: {type(e).__name__} {e}"[:60])
-        out["borsa"] = eski.get("borsa")
+        hata.append(f"geçen hafta: {type(e).__name__} {e}"[:60])
+        out["gecen"] = eski.get("gecen")
     try:
-        ons, usd = al("ons", lambda: tek_seri("GC=F", period="max", zorunlu=False)), al("usd", lambda: tek_seri("TRY=X", period="max", zorunlu=False))
-        g = ons.index.union(usd.index)
-        gram = (ons.reindex(g).ffill() * usd.reindex(g).ffill() / GRAM).dropna()
-        y = gram_son.dropna()                                                 # son yıllarda motorun kendi serisi (ekrandaki fiyatla aynı)
-        gram = pd.concat([gram[gram.index < y.index[0]], y]) if len(y) > 250 else gram
-        gram = gram[gram.index <= gun]
-        out["altin"] = altin(gram, ons, al("dolar endeksi", lambda: tek_seri("DX-Y.NYB", period="max", zorunlu=False)), al("ABD reel faizi", lambda: abd_reel(gun)), al("ABD TÜFE", lambda: fred("CPIAUCSL")),
-                             ppf_ay, gun, ayar["goldFeePct"] / 100, ayar["goldStopajPct"] / 100, ayar["idleMarginPts"] / 100, ppfde)
-        for k in ("us", "dxy", "ons"):
-            if k not in out["altin"] and (eski.get("altin") or {}).get(k):
-                out["altin"][k] = eski["altin"][k]
+        karne = karne_islet(karne, S, out, gun, kiyas, kn or {}, reel_fn or (lambda m: None), 104,
+                            lambda t: hesapla(kes(S, t), ppf_ay, tufe, t, ayar, False, False, []))
+        out["karne"] = karne_ozet(karne, S, kiyas)
     except Exception as e:
-        hata.append(f"altın: {type(e).__name__} {e}"[:60])
-        out["altin"] = eski.get("altin")
+        hata.append(f"karne: {type(e).__name__} {e}"[:60])
+        out["karne"] = eski.get("karne")
     try:
         out["konut"] = konut(kn or {}) or eski.get("konut")
     except Exception as e:
         hata.append(f"konut: {type(e).__name__} {e}"[:60])
         out["konut"] = eski.get("konut")
-    return out, {"ok": not hata, "msg": "; ".join(hata)[:160] or None}
+    return out, {"ok": not hata, "msg": "; ".join(hata)[:160] or None}, karne

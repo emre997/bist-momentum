@@ -1078,6 +1078,8 @@ function ekranBugun() {
   for (const f of sor) { const x = f(); if (x) { h += x; break; } }
   if (typeof ogBugun === 'function') h += ogBugun(kalan.length > 0); // öğrenme sorusu: iş varken çıkmaz
 
+  if (typeof nabizOzet === 'function') h += nabizOzet(); // borsa, altın, konut: birer satır
+
   // 5) takip: başlıktan özeti okunur, istenirse açılır
   h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), hzSatir(), karneSatiri(p, V));
   return h;
@@ -1414,7 +1416,7 @@ function ekranAltin() {
   h += `<div class="hero gold"><div class="lbl">${ay} kararı</div><div class="he-k">${sec === null ? 'PPF getirisini gir' : bostaKisa(B)}</div>
     <div class="small sub">${bostaNeden(B) ? `${buyukHarf(bostaNeden(B))}. ` : ''}${dok('karardet', 'Ayrıntı', `${ay} kararı`, karar)}</div>
     <div class="he-a"><div><div class="lbl">${ppfEt()}, 12 ay net</div><b>${B.ppf !== null ? pct(B.ppf) : '–'}</b></div><div><div class="lbl">Altın fonu, 12 ay net</div><b class="al">${pct(B.net)}</b></div></div></div>`;
-  if (typeof altinNabzi === 'function') h += altinNabzi();
+  if (typeof altinNabzi === 'function') h += altinNabzi() + (typeof dolarNabzi === 'function' ? dolarNabzi() : '');
   if (B.fark !== null) {
     const nas = `<p>Ayın son işlem günü altın fonunun 12 aylık <b>net</b> getirisi (yıllık gider %${virgul(cfg('goldFeePct', 0.35), 2)} ve stopaj %${virgul(ayar.altinStopaj(), 1)} düşülmüş; oranı Ayarlar'dan değiştirebilirsin) PPF'nin net getirisiyle karşılaştırılır.</p><p>Fark ${virgul(B.pay, 0)} puanı aşmazsa para yerinde kalır; aşarsa öndekine geçilir. Karar ay boyunca değişmez.</p><p>Ek kural: reel faiz eksiyse (faiz enflasyonun altında) para bu karşılaştırmaya bakılmadan altında durur.</p>`;
     h += `<div class="card">${kb('Hangisi önde?', { i: bi('n_kural', 'Kural nasıl işliyor?', nas), sag: B.fark > 0 ? 'Altın' : 'PPF' })}${cetvel(B.fark, B.pay, 'PPF önde', 'Altın önde', B.fark > 0 ? 'var(--goldt)' : 'var(--txt)')}</div>`;

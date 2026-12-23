@@ -67,7 +67,7 @@ const nbPay = (a, u = a) => u < 1 ? "%1'den az" : u - a < 4 ? '%' + Math.round((
 function nbIhtimal(id, soru, sut, alt, ic) { // sut: [['3 ay içinde', en az, en çok, normal]]
   return `<button class="nb-on" ${kt('nb_' + id, soru, ic)}><span class="nb-s">${soru}</span><span class="nb-ih" style="grid-template-columns:repeat(${sut.length},minmax(0,1fr))">${sut.map(([ad, a, u, n]) => `<span><b>${nbPay(a, u)}</b><small>${ad}</small><i class="nb-iz"><i style="left:0;width:${Math.max(1.5, a)}%"></i>${u - a >= 4 ? `<i class="ek" style="left:${a}%;width:${u - a}%"></i>` : ''}${n ? `<u style="left:${n}%"></u>` : ''}</i></span>`).join('')}</span><span class="nb-a">${alt}</span></button>`;
 }
-const nbSoz = (p) => p < 10 ? 'beklenmiyor' : p < 35 ? 'zor' : p < 65 ? 'yarı yarıya' : p < 90 ? 'olası' : 'çok olası';
+const nbSoz = (p) => p < 10 ? 'beklenmiyor' : p < 40 ? 'zor' : p < 60 ? 'yarı yarıya' : p < 90 ? 'olası' : 'çok olası';
 const nbSozler = (p, ad) => { // aynı sözler birleşir: «6 aya kadar beklenmiyor, 12 ayda zor»
   const o = []; p.forEach((x, i) => { const s = nbSoz(x), l = o[o.length - 1]; if (l && l.s === s) { l.i = i; l.c = 1; } else o.push({ s, i }); });
   return o.map((x) => x.c ? (x.i === p.length - 1 && o.length === 1 ? `${ad[x.i]} içinde ${x.s}` : `${ad[x.i]}a kadar ${x.s}`) : `${ad[x.i]}da ${x.s}`).join(', ');
@@ -146,7 +146,7 @@ function nbBorsaOn(O) {
     <div class="yol-k"><b>Tuttu mu?</b> 2005'ten beri her hafta denendi. 3 ay için %20–40 denen haftaların %30'unda, %40–60 denenlerin %42'sinde, %60–80 denenlerin %66'sında açıldı. Hesap biraz iyimser.</div><div class="yol-k"><b>Açılması yetmez.</b> 2010'dan beri 13 dönüşün 8'inde endeks 20 iş günü içinde yeniden ortalamanın altına indi.</div>`)
     : nbIhtimal('oIh', 'Borsa ortalamasının altına iner mi?', p.slice(0, 2).map((x, i) => [`${c[i]} içinde`, x[0], x[1]]), nbSozler([0, 1].map(ort), c),
       `<p>BIST100'ün 200 günlük ortalamasının (bugün ${num(I.sma)}) altında en az bir gün kapatma ihtimali. Ay sonunda da altındaysa sistem hisseleri satar.</p>${p.slice(0, 2).map((x, i) => bks(`${c[i]} içinde`, nbPay(x[0], x[1]))).join('')}<div class="yol-k"><b>Tuttu mu?</b> 2005'ten beri her hafta denendi. 3 ay için %20–40 denen haftaların %36'sında, %40–60 denenlerin %48'inde, %60–80 denenlerin %68'inde indi. 6 aylık hesap yeterince tutmadı, bu yüzden yok.</div>`);
-  return nbBolum('Önümüzdeki dönem') + ih + ar;
+  return nbBorsaDegisti(O) + nbBolum('Önümüzdeki dönem') + ih + ar + nbKarneBorsa() + nbSenBorsa(O);
 }
 
 /* ---------- altın nabzı (Altın ekranı) ---------- */
@@ -172,7 +172,7 @@ function altinNabzi() {
     `<p>Sistemin altın kuralı: ay sonunda altın fonunun 12 aylık net getirisi PPF'yi en az ${virgul(cfg('idleMarginPts', 5), 0)} puan geçerse para altına geçer. Bunun olma ihtimali:</p>${c3.map((x, i) => bks(`${x} içinde`, nbPay(O.ih[i]))).join('')}<div class="yol-k">Gram altın için bugünkü dalgalanmayla 4.000 olası yol kurulur, PPF'nin bugünkü hızla sürdüğü varsayılır. Faiz enflasyonun altına inerse de altına geçilir; bu ihtimal hesaba dahil değil.</div><div class="yol-k"><b>Tuttu mu?</b> 2010'dan beri normal orandan belirgin iyi bildi, ama PPF'de geçen yalnız 50 kadar ay var. Örnek az, kaba bir fikir say.</div>`) : '';
   const ar = nbAralik('aAr', 'Gram altın nerede olur?', O.p, [['1 ay sonra', O.ar]], NB_TUTTU('gram altının', "2009'dan beri her hafta denendi: 10 aralığın 8'i tuttu.") + '<div class="yol-k">3 aylık aralık son yıllarda yeterince tutmadı (%68), bu yüzden göstermiyorum.</div>');
   const bek = T ? `${kisaTarih(T.date)} kapanışında gram altın ${num(T.need)} TL'nin ${T.side === 'giris' ? 'üstündeyse para altına geçer' : 'altındaysa para PPF\'ye döner'} (şimdi ${num(T.now)}, ${T.pct >= 0 ? `%${nf(0).format(T.pct)} yükselmeli` : `%${nf(0).format(-T.pct)} düşmeli`}).${T.side === 'giris' && R && R.real >= 0 ? ' Faiz enflasyonun altına inerse de geçer.' : ''}` : '';
-  return `<div class="card" id="altinnabiz">${kb('Altın nabzı', { i: bi('anabiznot', 'Altın nabzı', NB_NOT('Altının')) })}<p class="nb-b">Altın PPF'nin ${onde ? 'önünde' : 'gerisinde'}. ${ruzgar}</p>${nbBolum('Önümüzdeki dönem')}${gec}${ih}${ar}${nbBolum('Göstergeler')}${h.join('')}
+  return `<div class="card" id="altinnabiz">${kb('Altın nabzı', { i: bi('anabiznot', 'Altın nabzı', NB_NOT('Altının')) })}<p class="nb-b">Altın PPF'nin ${onde ? 'önünde' : 'gerisinde'}. ${ruzgar}</p>${nbAltinDegisti(O, t)}${nbBolum('Önümüzdeki dönem')}${gec}${ih}${ar}${nbKarneAltin()}${nbSenAltin(O)}${nbBolum('Göstergeler')}${h.join('')}
     ${bek ? `<div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div>` : ''}</div>`;
 }
 
@@ -214,6 +214,6 @@ function konutNabzi(C) {
   // ne değişirse? bir sonraki ayın eşiği: son 3 ayın fiyat artışı enflasyonu geçsin
   const enf1 = F[T] / F[T - 1], esik = hiz ? null : (F[T] * enf1 / F[T - 2] / (P[T] / P[T - 2]) - 1) * 100, sonrakiAy = AYLAR[Number(C.K.ay[T].slice(5)) % 12];
   const bek = hiz ? 'Fiyat 3 ay üst üste enflasyonun gerisinde kalırsa ya da kredi faizi yeniden yükselirse tablo zayıflar.' : `${sonrakiAy} ayında fiyat en az %${nf(1).format(Math.max(0, esik))} artarsa (son ay ${nbIsaretli(nom(1), 1)}) yeniden enflasyonun önüne geçer.${yerinde ? ` Kredi faizi bugünkü yerinde kalırsa faiz tarafı ${yerinde} verisinde düzelir.` : ''}`;
-  return `<div class="card" id="konutnabiz">${kb('Konut nabzı', { i: bi('knabiznot', 'Konut nabzı', NB_NOT('Konut piyasasının')), sag: kyAy(O.son) })}${seg}<p class="nb-b">${yerde} fiyat enflasyonun ${hiz ? 'önünde' : 'gerisinde'}, kredi faizi ${fy < 0 ? '6 ay öncesinden yüksek' : fy > 0 ? '6 ay öncesinden düşük' : '6 ay öncesiyle aynı yerde'}.</p>${nbBolum('Önümüzdeki dönem')}${ih}${nbBolum('Göstergeler')}${h.join('')}
+  return `<div class="card" id="konutnabiz">${kb('Konut nabzı', { i: bi('knabiznot', 'Konut nabzı', NB_NOT('Konut piyasasının')), sag: kyAy(O.son) })}${seg}<p class="nb-b">${yerde} fiyat enflasyonun ${hiz ? 'önünde' : 'gerisinde'}, kredi faizi ${fy < 0 ? '6 ay öncesinden yüksek' : fy > 0 ? '6 ay öncesinden düşük' : '6 ay öncesiyle aynı yerde'}.</p>${nbKonutDegisti(C, k, kr)}${nbBolum('Önümüzdeki dönem')}${ih}${nbKarneAylik('kKonut', k, 'fiyat enflasyonu geçer mi?')}${nbSenKonut(C, k, kr)}${nbBolum('Göstergeler')}${h.join('')}
     <div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div></div>`;
 }

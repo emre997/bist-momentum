@@ -1351,8 +1351,13 @@ def main():
     try:
         eski_on = (json_oku(CIKTI, {}).get("nabiz") or {}).get("on")
         nabiz_cikti = nabiz_cikti or {}
-        nabiz_cikti["on"], kaynaklar["ongoru"] = ongoru.uret(gun, tek_seri, xu, gram, json_oku("kiyas.json", {}), json_oku("konut.json", {}), ayar,
-                                                              goreli_son == "PPF" if tetik else True, donem.endeks_duzelt, eski_on)
+        def ay_reel(m):
+            rf = reel_faiz(pd.Period(m, "M").end_time.normalize())
+            return rf["real"] if rf else None
+        nabiz_cikti["on"], kaynaklar["ongoru"], karne = ongoru.uret(gun, tek_seri, xu, gram, json_oku("kiyas.json", {}), json_oku("konut.json", {}), ayar,
+                                                                     goreli_son == "PPF" if tetik else True, donem.endeks_duzelt, eski_on, json_oku("karne.json", {}), altin_durum, ay_reel)
+        if karne:
+            json_yaz("karne.json", karne)
         print("Öngörü:", {k: {a: b for a, b in (v or {}).items() if a in ("p", "ar", "ih", "son")} for k, v in nabiz_cikti["on"].items() if isinstance(v, dict)}, "|", kaynaklar["ongoru"])
     except Exception as e:
         print("Önümüzdeki dönem hesaplanamadı:", type(e).__name__, e)
