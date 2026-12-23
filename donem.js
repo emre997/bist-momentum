@@ -70,7 +70,7 @@ function borsaDonemKart() {
   const R = D.donem && D.donem.borsa; if (!R || !R.eps || !R.eps.length) return '';
   const E = R.eps, S = R.sum, N = R.now, kapali = !D.market.ok, ne = N ? dnBul(DN_BORSA, N.s) : null;
   const simdi = kapali && N ? `<div class="dn-s"><b>Şu an zayıf: ${kisaTarih(N.s)} gününden beri ${virgul(N.ay, 1)} ay, en çok %${nf(0).format(Math.abs(N.dd))} düşüş.</b><span>${ne ? `<b>${ne[1]}.</b> ${ne[2]}${dnKaynak(ne)}` : 'Bu dönemin nedeni henüz eklenmedi.'}</span></div>`
-    : `<div class="small" style="line-height:1.5"><b>${kapali ? 'Borsa şu an zayıf.' : 'Borsa şu an güçlü: hisse alımı açık.'}</b></div>`;
+    : `<div class="small"><b>${kapali ? 'Borsa şu an zayıf.' : 'Borsa şu an güçlü: hisse alımı açık.'}</b></div>`;
   let benzer = '';
   if (kapali && N && R.bugun) {
     const M = R.ben.s.map((s) => E.find((e) => e.s === s)).filter(Boolean), m = M[0];
@@ -88,7 +88,7 @@ function borsaDonemKart() {
     ${benzer}${turler}
     <h4 class="dn-h">Dönem dönem</h4><div class="dn-b h"><span></span><span>Süre</span><span>Düşüş</span><span>12 ay sonra</span></div>${L.map(satir).join('')}
     ${E.length > 5 ? `<div style="margin-top:10px"><button class="btn ghost sm" data-act="dnTum">${DN_TUM ? 'Daha az göster' : `Hepsini göster (${E.length})`}</button></div>` : ''}
-    ${nasil('donemb', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür. <b>Düşüş:</b> ilk günden en kötü seviyeye. <b>12 ay sonra:</b> borsa yeniden güçlendikten sonra BIST100’ün TL getirisi; enflasyon dahil, sistemin getirisi değil. Tür tablosunda ortanca değerler var; bazı türlerde yalnız 2-3 örnek bulunur. 2021’deki dönemlerin yüksek getirisi, TL’nin hızla değer kaybettiği yıla denk gelmesinden. <b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. TL faizi, PPF’nin vergi sonrası getirisidir; bu yüzden Piyasa Nabzı’ndaki vergi öncesi farktan küçüktür. Bu kart hiçbir kararı değiştirmez. Yatırım tavsiyesi değildir.`)}`);
+    ${nasil('donemb', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> ilk günden en kötü seviyeye.</p><p><b>12 ay sonra:</b> borsa yeniden güçlendikten sonra BIST100’ün TL getirisi; enflasyon dahil, sistemin getirisi değil. Tür tablosunda ortanca değerler var; bazı türlerde yalnız 2-3 örnek bulunur. 2021’deki dönemlerin yüksek getirisi, TL’nin hızla değer kaybettiği yıla denk gelmesinden.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. TL faizi, PPF’nin vergi sonrası getirisidir; bu yüzden Piyasa Nabzı’ndaki vergi öncesi farktan küçüktür. Bu kart hiçbir kararı değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 
 /* ---------- Altın: geçmişte benzer dönemler ---------- */
@@ -96,7 +96,7 @@ function altinDonemKart() {
   const R = D.donem && D.donem.altin; if (!R || !R.eps || !R.eps.length) return '';
   const E = R.eps, S = R.sum, N = R.now || {}, ne = N.start ? dnBul(DN_ALTIN, N.start) : null;
   const simdi = N.active ? `<div class="dn-s"><b>Şu an böyle bir dönemdeyiz: ${kisaTarih(N.start)} gününden beri ${N.days} gün, zirveden en çok %${nf(0).format(Math.abs(N.depth))} düşüş.</b><span>${ne ? `<b>${ne[1]}.</b> ${ne[2]}${dnKaynak(ne)}` : 'Bu dönemin nedeni henüz eklenmedi.'}</span></div>`
-    : `<div class="small" style="line-height:1.5"><b>Şu an böyle bir dönem yok.</b> Ons zirvesinden %${nf(0).format(Math.abs(N.dd || 0))} aşağıda.</div>`;
+    : `<div class="small"><b>Şu an böyle bir dönem yok.</b> Ons zirvesinden %${nf(0).format(Math.abs(N.dd || 0))} aşağıda.</div>`;
   let benzer = '';
   if (N.active && R.bugun) {
     const M = R.ben.s.map((s) => E.find((e) => e.s === s)).filter(Boolean), hepsi = R.bugun.k.every((k) => k === 1);
@@ -107,13 +107,13 @@ function altinDonemKart() {
   const satir = (e) => { const n = dnBul(DN_ALTIN, e.s); return `<div class="dn-e"><div class="dn-a"><b>${dnAy(e.s)}</b><span class="dn">${dnY(e.dd)}</span><span>${e.rec === null ? 'dönmedi' : e.rec + ' gün'}</span><span class="${dnR(e.r12)}">${dnY(e.r12)}</span><span class="${dnR(e.t12)}">${dnY(e.t12)}</span></div><p>${n ? n[2] + dnKaynak(n) : 'Nedeni henüz eklenmedi.'}</p></div>`; };
   const bas = '<div class="dn-a h"><span></span><span>Düşüş</span><span>Toparlanma</span><span>Ons, 12 ay</span><span>Gram TL, 12 ay</span></div>';
   const gr = DN_GRUP.map((g) => ({ g, L: E.filter((e) => (dnBul(DN_ALTIN, e.s) || [''])[0] === g.id) })).filter((x) => x.L.length), dis = E.filter((e) => !gr.some((x) => x.L.includes(e)));
-  const bolum = (ad, yil, yazi, L) => `<div class="dn-g"><h4 class="dn-h">${ad}${yil ? ` <small>${yil}</small>` : ''}</h4>${yazi ? `<div class="small sub" style="line-height:1.5">${yazi}</div>` : ''}${bas}${L.map(satir).join('')}</div>`;
+  const bolum = (ad, yil, yazi, L) => `<div class="dn-g"><h4 class="dn-h">${ad}${yil ? ` <small>${yil}</small>` : ''}</h4>${yazi ? `<div class="small sub">${yazi}</div>` : ''}${bas}${L.map(satir).join('')}</div>`;
   const T = E.map((e) => e.t12).filter((x) => x !== null), PP = E.map((e) => e.p12).filter((x) => x !== null && x !== undefined), P = ppfDurum(), ppf = P.ret12 === null ? null : P.ret12 * 100;
-  const anlam = T.length && PP.length ? `<h4 class="dn-h">Sonra ne oldu?</h4><div class="small" style="line-height:1.55">12 ay sonra gram altın TL olarak ${T.every((x) => x > 0) ? 'her seferinde arttı' : `${T.filter((x) => x > 0).length}/${T.length} kez arttı`}: ${dnY(Math.min(...T))} ile ${dnY(Math.max(...T))} arası. Bunda dolar/TL’deki yükselişin payı büyük; onsun kendisi ortanca ${dnY(S.r12Med)}.</div>
+  const anlam = T.length && PP.length ? `<h4 class="dn-h">Sonra ne oldu?</h4><div class="small">12 ay sonra gram altın TL olarak ${T.every((x) => x > 0) ? 'her seferinde arttı' : `${T.filter((x) => x > 0).length}/${T.length} kez arttı`}: ${dnY(Math.min(...T))} ile ${dnY(Math.max(...T))} arası. Bunda dolar/TL’deki yükselişin payı büyük; onsun kendisi ortanca ${dnY(S.r12Med)}.</div>
     ${ppf === null ? '' : `<div class="ky-kutu" style="margin-top:10px"><b>Çıta bugün daha yüksek.</b> O yıllarda PPF yılda %${nf(0).format(Math.min(...PP))}-${nf(0).format(Math.max(...PP))} kazandırıyordu, son 12 ayda %${nf(0).format(ppf)}. Altının PPF’yi geçmesi için o günkünden çok daha fazla yükselmesi gerekir.</div>`}` : '';
-  return katla('benzer', 'Geçmişte benzer dönemler', `${S.n} dönem, ${gr.length} neden`, `${simdi}
+  return katla('benzer', 'Geçmişte benzer dönemler', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Ons altın 5 yıllık zirvesinden en az %${R.rule.dus} düşmüş ve 200 günlük ortalamasının en az %${R.rule.sma} altındayken. ${S.n} dönem var ama aslında ${gr.length} ayrı hikâye: gerçek örnek sayısı çok az.</div>
     ${benzer}${gr.map((x) => bolum(x.g.ad, x.g.yil, x.g.yazi, x.L)).join('')}${dis.length ? bolum('Diğer', '', '', dis) : ''}${anlam}
-    ${nasil('donema', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür. <b>Düşüş:</b> dönem içinde zirveye göre en derin seviye. <b>Toparlanma:</b> fiyatın 200 günlük ortalamasının üstüne ilk dönüşü; 2008’deki gibi sonra yeniden düşebilir. <b>12 ay:</b> dönemin ilk gününden sonraki getiri; ons dolar, gram TL olarak. Aynı hikâyenin dönemleri birbirinden bağımsız değildir. <b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. Altın mı PPF mi kararını değiştirmez. Yatırım tavsiyesi değildir.`)}`);
+    ${nasil('donema', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> dönem içinde zirveye göre en derin seviye.</p><p><b>Toparlanma:</b> fiyatın 200 günlük ortalamasının üstüne ilk dönüşü; 2008’deki gibi sonra yeniden düşebilir.</p><p><b>12 ay:</b> dönemin ilk gününden sonraki getiri; ons dolar, gram TL olarak. Aynı hikâyenin dönemleri birbirinden bağımsız değildir.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. Altın mı PPF mi kararını değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-act="dnTum"]')) { DN_TUM = !DN_TUM; if (window.BM_CIZ) window.BM_CIZ(); } });

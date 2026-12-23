@@ -24,10 +24,10 @@ function tkOlaylar(V, B, gun = 60) {
 function tkKalan(t) { const n = Math.round((parseIso(t) - parseIso(bugunIso())) / 86400000); return n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün`; }
 function tkGunler(V, B) {
   const O = tkOlaylar(V, B); if (!O.length) return '';
-  const satir = (o) => `<div class="tk-g ${o.tip}"><span class="tk-t"><b>${Number(o.t.slice(8))}</b>${AY3[Number(o.t.slice(5, 7)) - 1]}</span><span class="tk-m"><b>${o.ad}</b><em>${[GUNLER[parseIso(o.t).getDay()], o.saat].filter(Boolean).join(' ')}</em></span><span class="tk-k">${tkKalan(o.t)}</span><span class="tk-n">${o.ne}</span></div>`;
+  const gun = (o) => [GUNLER[parseIso(o.t).getDay()], o.saat].filter(Boolean).join(' ');
+  const satir = (o, i) => `<button class="tk-g ${o.tip}" ${kt('gun_' + i, o.ad, `<p>${o.ne}</p>${bks('Gün', trTarih(o.t).replace(/ \d{4}$/, ''), '', gun(o))}${bks('Kalan', tkKalan(o.t))}`)}><span class="tk-t"><b>${Number(o.t.slice(8))}</b>${AY3[Number(o.t.slice(5, 7)) - 1]}</span><span class="tk-m"><b>${o.ad}</b><em>${gun(o)}</em></span><span class="tk-k">${tkKalan(o.t)}</span></button>`;
   const ilk = O.slice(0, 4), kalan = O.slice(4), n = O[0];
-  return katla('gunler', 'Yaklaşan günler', `${Number(n.t.slice(8))} ${AY3[Number(n.t.slice(5, 7)) - 1]} · ${tkKalan(n.t)}`, `${ilk.map(satir).join('')}${kalan.length ? nasil('gunler2', kalan.map(satir).join(''), 'Sonraki günler') : ''}
-    <button class="lnk" data-act="takvim">Karar günlerini takvimime ekle</button>`, true);
+  return katla('gunler', 'Yaklaşan günler', `${kisaTarih(n.t)}, ${tkKalan(n.t)}`, `${ilk.map(satir).join('')}${kalan.length ? `<div class="tk-alt"><button class="lnk" ${kt('gunler2', 'Sonraki günler', kalan.map((o) => bks(`${kisaTarih(o.t)}`, o.ad, '', gun(o))).join(''))}>Devamını gör (${kalan.length})</button><button class="lnk" data-act="takvim">Takvimime ekle</button></div>` : '<button class="lnk" data-act="takvim">Karar günlerini takvimime ekle</button>'}`, true);
 }
 
 /* ---------- haftanın özeti ---------- */
@@ -40,7 +40,7 @@ function tkHafta(p, V, P, B, isVar) {
   // portföy: geçen haftanın son kaydından bugüne, para giriş çıkışı ayrılmış
   const k0 = Object.keys(p.snaps || {}).filter((k) => k < pzt).sort().pop(), s0 = k0 && isGunuFarki(k0, pzt) <= 4 ? p.snaps[k0] : null;
   const f = p.flows.reduce((a, x) => a + x.amount, 0), pf = s0 && s0.v > 0 ? V.toplam - s0.v - (f - s0.f) : null, pp = s0 && s0.v > 0 ? s0.v * ppfDonem(k0, D.dataDate) / 100 : null;
-  const sat = (ad, deger, alt = '', cls = '') => `<div class="row"><span class="small sub">${ad}${alt ? `<em class="tk-e">${alt}</em>` : ''}</span><b class="${cls}">${deger}</b></div>`, yon = (x) => (Math.abs(x) < 0.05 ? '' : x > 0 ? 'up' : 'dn');
+  const sat = (ad, deger, alt = '', cls = '') => `<div class="row"><span class="sub">${ad}${alt ? `<em class="tk-e">${alt}</em>` : ''}</span><b class="${cls}">${deger}</b></div>`, yon = (x) => (Math.abs(x) < 0.05 ? '' : x > 0 ? 'up' : 'dn');
   const onceOk = c.sma && c.sma[n - 2] ? c.xu[n - 2] > c.sma[n - 2] : null, dondu = onceOk !== null && onceOk !== M.ok;
   const uz = M.ok ? `ortalamasının ${yuzde1(M.diffPct)} üstünde` : `güçlenmesi için ${yuzde1((M.sma200 / M.xu100 - 1) * 100)} yükselmesi gerekiyor`;
   const durum = dondu ? `<b>Borsa bu hafta ${M.ok ? 'güçlendi' : 'zayıfladı'}.</b> ${M.ok ? 'Hisse alımı açıldı.' : 'Yeni hisse alımı kapandı.'}` : `Borsa hâlâ ${M.ok ? 'güçlü' : 'zayıf'}; ${uz}.`;
@@ -50,6 +50,6 @@ function tkHafta(p, V, P, B, isVar) {
   const id = bitti ? `hafta_${pzt}` : 'hafta', ad = bitti ? 'Haftanın özeti' : 'Bu hafta';
   return katla(id, ad, `borsa ${pct(xu)}`, `<div class="small muted">${kisaTarih(pzt)} – ${kisaTarih(D.dataDate)}</div>
     <div class="tk-b">Ne değişti?</div>${sat('BIST100', pct(xu), '', yon(xu))}${gr === null ? '' : sat('Gram altın', pct(gr), '', yon(gr))}${sK && sK.length > 1 && sK[sK.length - 2] !== null ? sat('Yükselişteki hisse oranı', `%${nf(0).format(sK[sK.length - 2])} → %${nf(0).format(sK[sK.length - 1])}`) : ''}${pf === null ? '' : sat('Portföyün', kzTl(pf), `hepsi PPF'de olsa ${kzTl(pp)}`, kzSinif(pf))}
-    <div class="tk-b">${dondu ? 'Önemli değişiklik' : 'Ne aynı kaldı?'}</div><div class="small sub" style="line-height:1.55">${durum}${yer}</div>
-    <div class="tk-b">Sen ne yapacaksın?</div><div class="small sub" style="line-height:1.55">${yap}</div>`, bitti || dondu);
+    <div class="tk-b">${dondu ? 'Önemli değişiklik' : 'Ne aynı kaldı?'}</div><div class="small sub">${durum}${yer}</div>
+    <div class="tk-b">Sen ne yapacaksın?</div><div class="small sub">${yap}</div>`, bitti || dondu);
 }

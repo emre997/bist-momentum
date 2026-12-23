@@ -28,14 +28,14 @@ function nbCizgi(seriler, etiket, sol, sag, yuzde) { // sade çizgi grafik; seri
   return `<svg class="nb-svg" viewBox="0 0 ${W} ${H + 15}" width="100%" role="img" aria-label="${etiket}">${yuzde ? [0, 50, 100].map((v) => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/>`).join('') : `<line x1="0" x2="${W}" y1="${H}" y2="${H}" style="stroke:var(--line)"/>`}
     ${seriler.map((s) => `<polyline points="${yol(s.a)}" fill="none" style="stroke:${s.renk}" stroke-width="2" stroke-linejoin="round"${s.kes ? ' stroke-dasharray="4 3"' : ''}/>`).join('')}
     ${seriler.map((s) => `<circle cx="${W - 6}" cy="${Y(s.a[s.a.length - 1])}" r="3" style="fill:${s.renk}"/>`).join('')}
-    <text x="0" y="${H + 13}" font-size="10.5" style="fill:var(--mut)">${sol}</text><text x="${W}" y="${H + 13}" text-anchor="end" font-size="10.5" style="fill:var(--mut)">${sag}</text></svg>`;
+    <text x="0" y="${H + 13}" class="eks">${sol}</text><text x="${W}" y="${H + 13}" text-anchor="end" class="eks">${sag}</text></svg>`;
 }
 function nbCubuk(a, etiket, sol, sag) { // haftalık alım (yukarı) ve satım (aşağı)
   const W = 300, H = 84, mx = Math.max(...a.map(Math.abs), 1), g = W / a.length, o = H / 2;
   return `<svg class="nb-svg" viewBox="0 0 ${W} ${H + 15}" width="100%" role="img" aria-label="${etiket}">${a.map((v, i) => { const h = Math.max(1, Math.abs(v) / mx * (o - 2)); return `<rect x="${(i * g + 1).toFixed(1)}" y="${(v >= 0 ? o - h : o).toFixed(1)}" width="${(g - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" style="fill:var(${v >= 0 ? '--up' : '--dn'})"/>`; }).join('')}
-    <line x1="0" x2="${W}" y1="${o}" y2="${o}" style="stroke:var(--mut)"/><text x="0" y="${H + 13}" font-size="10.5" style="fill:var(--mut)">${sol}</text><text x="${W}" y="${H + 13}" text-anchor="end" font-size="10.5" style="fill:var(--mut)">${sag}</text></svg>`;
+    <line x1="0" x2="${W}" y1="${o}" y2="${o}" style="stroke:var(--mut)"/><text x="0" y="${H + 13}" class="eks">${sol}</text><text x="${W}" y="${H + 13}" text-anchor="end" class="eks">${sag}</text></svg>`;
 }
-const nbSatir = (id, soru, deger, renk, alt, ic) => `<details class="yol nb" data-kat="nb_${id}"${ACIK['nb_' + id] ? ' open' : ''}><summary><span class="yol-m"><span class="nb-s">${soru}</span><span class="nb-a">${alt}</span></span><b class="nb-d ${renk}">${deger}</b></summary><div class="yol-ic">${ic}<div class="yol-k"><b>Geçmişte yol gösterdi mi?</b> ${NB_GECMIS[id]}</div></div></details>`;
+const nbSatir = (id, soru, deger, renk, alt, ic) => `<button class="nb" ${kt('nb_' + id, soru, `${ic}<div class="yol-k"><b>Geçmişte yol gösterdi mi?</b> ${NB_GECMIS[id]}</div>`)}><span class="yol-m"><span class="nb-s">${soru}</span><span class="nb-a">${alt}</span></span><b class="nb-d ${renk}">${deger}</b></button>`;
 
 function nabizKarti() {
   const N = D && D.nabiz, M = D && D.market; if (!M) return '';
@@ -76,6 +76,6 @@ function nabizKarti() {
   const bir = us === null ? `Borsa ${g ? 'güçlü' : 'zayıf'}.` : us <= 25 ? `Borsa ${g ? 'güçlü ve hâlâ ucuz' : 'zayıf ama ucuz'}.` : us >= 75 ? `Borsa ${g ? 'güçlü ama pahalı' : 'zayıf ve pahalı'}.` : `Borsa ${g ? 'güçlü' : 'zayıf'}; ne ucuz ne pahalı.`;
   const iki = !G ? '' : G.kisa < 30 ? (g ? 'Yükseliş az sayıda hisseye dayanıyor.' : 'Düşüş genele yayılmış.') : G.kisa > 60 ? (g ? 'Yükseliş genele yayılmış.' : 'Hisselerin çoğu toparlanıyor.') : 'Hisseler karışık.';
   const bek = g ? `Borsa güçlü olduğu için hisse alımı zaten açık; karar günü ${D.nextMonthEnd ? kisaTarih(D.nextMonthEnd) : 'ay sonu'}.` : `BIST100'ün ${num(M.sma200)} üstünde kapanması (şimdi ${num(M.xu100)}, ${nbY((M.sma200 / M.xu100 - 1) * 100, 1)} yükselmeli).`;
-  return `<div class="card" id="nabiz"><span class="ct">Piyasa nabzı</span><p class="nb-b">${bir} ${iki}</p>${h.join('')}
-    <div class="ky-kutu nb-k"><b>Sistem neyi bekliyor?</b> ${bek} Bu kart yalnız bilgidir, alım satım kararını değiştirmez.</div></div>`;
+  return `<div class="card" id="nabiz">${kb('Piyasa nabzı', { i: bi('nabiznot', 'Piyasa nabzı', '<p>Borsanın bugünkü halini dört soruyla anlatır. Bir satıra dokununca grafiği, açıklaması ve geçmişte işe yarayıp yaramadığı açılır.</p><p>Yalnız bilgidir, alım satım kararını değiştirmez.</p>') })}<p class="nb-b">${bir} ${iki}</p>${h.join('')}
+    <div class="nb-k"><b>Sistem neyi bekliyor?</b> ${bek}</div></div>`;
 }

@@ -1,7 +1,7 @@
 // Uygulama dosyalarını telefonda saklar; data.json her zaman önce internetten istenir.
 // Bildirimler: GitHub'daki bildirim.py Firebase üzerinden veri mesajı yollar, burada gösterilir.
-const SURUM = 'bm-v7.14';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'kiyas.js', 'nabiz.js', 'hane.js', 'takip.js', 'donem.js', 'golge.js', 'gecmis.json', 'kiyas.json', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const SURUM = 'bm-v8.0';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'kiyas_uzun.js', 'kiyas.js', 'nabiz.js', 'hane.js', 'takip.js', 'donem.js', 'golge.js', 'gecmis.json', 'kiyas.json', 'firebase.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

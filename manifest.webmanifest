@@ -1,14 +1,14 @@
 {
   "name": "İvme",
   "short_name": "İvme",
-  "description": "İvme: BIST momentum sistemi: günlük kararlar, ay sonu listesi, altın ve PPF",
+  "description": "İvme: BIST momentum sistemi. Günlük kararlar, ay sonu listesi, altın ve PPF.",
   "lang": "tr",
   "start_url": "./#bugun",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#E7E4DE",
-  "theme_color": "#E7E4DE",
+  "background_color": "#0C0D0F",
+  "theme_color": "#0C0D0F",
   "icons": [
     {
       "src": "icon-192.png",
@@ -41,8 +41,8 @@
       ]
     },
     {
-      "name": "Liste",
-      "short_name": "Liste",
+      "name": "Piyasa ve hisse listesi",
+      "short_name": "Piyasa",
       "url": "./#liste",
       "icons": [
         {

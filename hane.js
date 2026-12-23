@@ -53,13 +53,13 @@ function hnAyEkle(a, n) { const x = Number(a.slice(0, 4)) * 12 + Number(a.slice(
 const HN_YER = [['g', 'PPF\'ye', 'güvenlik parası'], ['b', 'krediye', 'ara ödeme'], ['s', 'sisteme', 'portföyüne eklenir'], ['f', 'PPF\'ye', 'sistem dışında birikim']];
 
 function hnSonuc(H, sistem) {
-  if (!hnTam(H)) return '<div class="small sub" style="line-height:1.5">Gelirini, giderini ve kenardaki paranı gir; bu ay artan paranın nereye gideceğini söyleyeyim.</div><button class="btn sm" style="margin-top:12px" data-act="hnAc">Rakamlarımı gir</button>';
+  if (!hnTam(H)) return '<div class="small sub">Gelirini, giderini ve kenardaki paranı gir; bu ay artan paranın nereye gideceğini söyleyeyim.</div><button class="btn sm" style="margin-top:12px" data-act="hnAc">Rakamlarımı gir</button>';
   const P = hnPlan(H, sistem), ay = hnBuAy(), yap = H.yap && H.yap.ay === ay ? H.yap : null;
   const adim = (no, ad, durum, met, ek) => `<div class="hn-a"><i class="${durum}">${durum === 'tm' ? '✓' : no}</i><div><b>${ad}</b><span>${met}</span>${ek || ''}</div></div>`;
   if (P.art <= 0 && !yap) {
     const ek = -P.art, dayan = ek > 0 ? H.nakit / ek : null;
     return `<div class="hn-u">Bu ay</div><div class="hn-h">Artan para yok</div>
-      <div class="small sub" style="margin-top:8px;line-height:1.55">${ek ? `Gider ve taksit geliri <b>${tl(ek)}</b> aşıyor.${dayan > 0 ? ` Kenardaki paran bu hızla yaklaşık ${dayan < 1 ? '1 aydan az' : nf(0).format(Math.floor(dayan)) + ' ay'} yeter.` : ''}` : 'Gelirin giderle başa baş.'} Bu durumda sisteme para eklemek yerine önce açığı kapatmak gerekir.</div>`;
+      <div class="small sub" style="margin-top:8px">${ek ? `Gider ve taksit geliri <b>${tl(ek)}</b> aşıyor.${dayan > 0 ? ` Kenardaki paran bu hızla yaklaşık ${dayan < 1 ? '1 aydan az' : nf(0).format(Math.floor(dayan)) + ' ay'} yeter.` : ''}` : 'Gelirin giderle başa baş.'} Bu durumda sisteme para eklemek yerine önce açığı kapatmak gerekir.</div>`;
   }
   const kay = yap || P, dag = HN_YER.filter(([k]) => kay[k] >= 1);
   const bas = `<div class="hn-u">${yap ? `${AYLAR[Number(ay.slice(5)) - 1]} için ayrılan` : 'Bu ay artan para'}</div>${dag.map(([k, yer, ne]) => `<div class="hn-h"><b>${tl(kay[k])}</b> ${yer}<em>${ne}${yap && (k === 's' ? yap.sis : !yap.bekle) ? ' ✓' : ''}</em></div>`).join('')}`;
@@ -86,7 +86,7 @@ function hnForm(H) {
   const gir = (k, et, mod = 'numeric', ph = '') => `<label class="f ky-f">${et}<input class="in" inputmode="${mod}" data-hn="${k}" value="${H[k] === null ? '' : mod === 'decimal' ? virgul(H[k], 3) : nf(0).format(H[k])}" placeholder="${ph}" aria-label="${et}"></label>`;
   const seg = (k, ad, L) => `<div class="small" style="margin-top:14px;font-weight:600">${ad}</div><div class="seg hn-seg" style="margin-top:6px;grid-template-columns:repeat(${L.length},minmax(0,1fr))" role="group" aria-label="${ad}">${L.map(([v, t]) => `<button class="${H[k] === v ? 'on' : ''}" aria-pressed="${H[k] === v}" data-act="hnSec" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
   return `<div class="ky-sengir">${gir('gelir', 'Aylık hane geliri (TL)')}${gir('gider', 'Aylık gider, taksit hariç (TL)')}${gir('taksit', 'Kredi taksitleri (TL)', 'numeric', 'yoksa boş')}${gir('nakit', 'Kenardaki para (TL)')}</div>
-    <div class="note" style="margin-top:6px;line-height:1.5">Kenardaki para: vadeli, PPF ve nakit. Sistemdeki parayı yazma, onu ben ekliyorum.</div>
+    <div class="note" style="margin-top:6px">Kenardaki para: vadeli, PPF ve nakit. Sistemdeki parayı yazma, onu ben ekliyorum.</div>
     ${seg('tek', 'Eve kaç maaş giriyor?', [[0, 'İki maaş'], [1, 'Tek maaş']])}
     ${seg('kayip', 'Sistemde en çok kaç aylık giderin kadar kaybı kaldırırsın?', [[3, '3 ay'], [6, '6 ay'], [12, '12 ay']])}
     ${H.taksit > 0 ? `<div class="ky-alt">Kredi bilgisi (isteğe bağlı)</div><div class="ky-kgir ky-krg" style="margin-top:8px">${gir('borc', 'Kalan borç (TL)')}${gir('fz', 'Aylık faiz %', 'decimal', '2,79')}${gir('n', 'Kalan ay')}</div>
@@ -95,14 +95,14 @@ function hnForm(H) {
 }
 function haneKarti(V) {
   const H = hnOku(), acik = !!KY.ac.hane;
-  return `<div class="card" id="hane"><span class="ct">Hane bütçem</span><div id="hnSonuc">${hnSonuc(H, V.toplam)}</div>
-    <details class="ky-det" style="margin-top:14px${!acik && !hnTam(H) ? ';display:none' : ''}" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir / değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details>
-    ${kyNasil('hane', `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır. <b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez. <b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir. <b>3) Sistem:</b> testteki en derin düşüşte (%${nf(0).format(HN_DUSUS * 100)}) kaybın seçtiğin sınırı geçmeyecek kadar. Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`, 'Nasıl hesaplandı?')}</div>`;
+  const nas = `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır.</p><p><b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez.</p><p><b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir.</p><p><b>3) Sistem:</b> testteki en derin düşüşte (%${nf(0).format(HN_DUSUS * 100)}) kaybın seçtiğin sınırı geçmeyecek kadar.</p><p>Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`;
+  return `<div class="card" id="hane">${kb('Hane bütçem', { i: bi('n_hane', 'Nasıl hesaplandı?', `<p>${nas}</p>`) })}<div id="hnSonuc">${hnSonuc(H, V.toplam)}</div>
+    <details class="ky-det" style="margin-top:14px${!acik && !hnTam(H) ? ';display:none' : ''}" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir ya da değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details></div>`;
 }
 function hnHatirlat() { // Bugün ekranı: 3 ayda bir
   const H = hnOku(); if (!H.t || !hnTam(H)) return '';
   const b = bugunIso(); if (b < kyAyEkle(H.t, 3) || (H.ertele && H.ertele > b)) return '';
-  return `<div class="card" id="haneSor"><span class="ct">Gelir gider hâlâ aynı mı?</span><div class="small" style="line-height:1.5">Son girişin ${kyTarih(H.t)}: gelir <b>${tl(H.gelir)}</b>, gider <b>${tl(H.gider)}</b>, kenardaki para <b>${tl(H.nakit)}</b>.</div>
+  return `<div class="card" id="haneSor">${kb('Gelir gider hâlâ aynı mı?')}<div class="small">Son girişin ${kyTarih(H.t)}: gelir <b>${tl(H.gelir)}</b>, gider <b>${tl(H.gider)}</b>, kenardaki para <b>${tl(H.nakit)}</b>.</div>
     <div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="hnAyni">Evet, aynı</button><button class="btn ghost sm" data-act="hnDegis">Değişti</button></div><button class="lnk" style="margin-top:4px" data-act="hnSonra">Bir hafta sonra sor</button></div>`;
 }
 function hnEklendi(tutar) { // «Para ekle» penceresi bu karttan açılıp kaydedildi

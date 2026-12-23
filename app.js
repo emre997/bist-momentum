@@ -65,15 +65,10 @@ const store = {
   set(k, v, sessiz = false) { try { localStorage.setItem('bm.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } if (!sessiz && window.BMCloud && k !== 'lastData') window.BMCloud.degisti(k); }
 };
 const ICON = {
-  cal: '<svg viewBox="0 0 24 24" stroke="#B45309"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-  warn: '<svg viewBox="0 0 24 24" stroke="#B45309"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
-  gold: '<svg viewBox="0 0 24 24" stroke="#D8B35A" style="width:26px;height:26px"><path d="M4 18h16l-3-8H7z"/><path d="M9 10l1.5-4h3L15 10"/></svg>',
-  ok: '<svg viewBox="0 0 24 24" stroke="#16A34A" style="width:22px;height:22px"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
-  tip: '<svg viewBox="0 0 24 24" stroke="#6B6862" style="width:22px;height:22px"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/></svg>',
-  calm: '<svg viewBox="0 0 24 24" stroke="#6B6862" style="width:22px;height:22px"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  tip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
 };
-const LOGO = '<div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 9.5 11l4 4L20 8"/><path d="M15 8h5v5"/></svg></div>';
 /* ---------- terimler sözlüğü: (i) düğmeleri buradan açılır ---------- */
 const SOZLUK = {
   ppf: ['PPF', 'Para piyasası fonu. Parayı kısa vadeli faizde tutar. Hisseye yatmayan para burada bekler; hisseler de bu fonu geçebiliyorsa alınır.'],
@@ -96,7 +91,40 @@ const SOZLUK = {
   kydahil: ['Masraf ve kira', 'Kıyas ekranında her varlık için tek hesap var: o gün satsan eline ne geçerdi? Bunun için her varlıktan kendi alım satım masrafı düşülür (konutta tapu harcı ve komisyon). Konuta kira da eklenir, çünkü PPF\'nin faizi sayılırken evin kirasını saymamak haksız olur; evde kendin otursan da kira ödemezsin. Masraf ve kira oranları tahminidir, Kıyas → Evim bölümünden değiştirebilirsin.'],
   ppffark: ['PPF ile kıyas', 'Hisse aldığın günden bugüne (ya da sattığın güne) kadar aynı para PPF\'de dursaydı ne kazandıracağı. Fark artıysa hisse PPF\'den fazla kazandırmış demektir.']
 };
-const ib = (k) => SOZLUK[k] ? `<button class="ib" data-act="bilgi" data-k="${k}" aria-label="${esc(SOZLUK[k][0])} nedir?"></button>` : '';
+/* ---------- bilgi kutusu: altı noktalı yazıya, (i) düğmesine ya da sayıya dokununca yanında açılır ---------- */
+const KUTU = {}; // id → [başlık, içerik ya da içeriği üreten işlev]; ekran çizilirken dolar
+const kt = (id, baslik, ic) => { KUTU[id] = [baslik, ic]; return `data-act="kutu" data-k="${id}" aria-haspopup="dialog"`; };
+const bi = (id, baslik, ic) => `<button class="ib" ${kt(id, baslik, ic)} aria-label="${esc(baslik)}: bilgi"></button>`;
+const dok = (id, yazi, baslik, ic) => `<button class="dok" ${kt(id, baslik, ic)}>${yazi}</button>`;
+const bks = (ad, deger, cls = '', alt = '') => `<div class="bk-s"><span>${ad}${alt ? `<em>${alt}</em>` : ''}</span><b class="${cls}">${deger}</b></div>`;
+const dokS = (k, yazi) => SOZLUK[k] ? `<button class="dok" data-act="bilgi" data-k="${k}" aria-haspopup="dialog">${yazi}</button>` : yazi; // sözlükteki terim, yazının içinde
+const ib = (k) => SOZLUK[k] ? `<button class="ib" data-act="bilgi" data-k="${k}" aria-haspopup="dialog" aria-label="${esc(SOZLUK[k][0])} nedir?"></button>` : '';
+let KUTU_EL = null;
+function kutuKapat(odak = true, geri = true) {
+  if (!KUTU_EL) return;
+  ['bkO', 'bk'].forEach((x) => { const e = document.getElementById(x); if (e) e.remove(); });
+  const el = KUTU_EL; KUTU_EL = null; el.classList.remove('acik'); if (odak && document.contains(el)) el.focus({ preventScroll: true }); if (geri) katKapat();
+}
+function kutuYer() { // dokunulan yerin altına; sığmazsa üstüne, o da olmazsa ekrana sığdığı yere
+  const b = document.getElementById('bk'); if (!b || !KUTU_EL) return;
+  const r = KUTU_EL.getBoundingClientRect(), H = window.innerHeight, W = document.documentElement.clientWidth, g = b.offsetWidth, h = b.offsetHeight, m = 12, x0 = r.left + r.width / 2;
+  const sol = Math.max(m, Math.min(W - g - m, x0 - g / 2)), altYer = H - r.bottom - m - 10, ustYer = r.top - m - 10, alt = altYer >= h || altYer >= ustYer, sigar = (alt ? altYer : ustYer) >= h;
+  const y = alt ? r.bottom + 10 : r.top - 10 - h;
+  b.classList.toggle('alt', alt); b.classList.toggle('ust', !alt); b.style.setProperty('--bky', alt ? '-6px' : '6px');
+  b.style.left = `${sol}px`; b.style.top = `${sigar ? y : Math.max(m, Math.min(H - h - m, y))}px`;
+  const ok = b.querySelector('.bk-ok'); ok.style.left = `${Math.max(20, Math.min(g - 20, x0 - sol))}px`; ok.hidden = !sigar;
+}
+function kutuAc(el, baslik, ic) {
+  if (KUTU_EL && el.closest('#bk')) el = KUTU_EL; // kutunun içinden açılan kutu, ilkinin yerine geçer
+  if (KUTU_EL) kutuKapat(false, false); else katAc();
+  KUTU_EL = el; el.classList.add('acik'); titret(8);
+  const o = document.createElement('div'), b = document.createElement('div');
+  o.id = 'bkO'; o.className = 'bk-o'; o.dataset.act = 'kutuKapat';
+  b.id = 'bk'; b.className = 'bk'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-labelledby', 'bkB');
+  b.innerHTML = `<i class="bk-ok"></i><div class="bk-b"><h3 id="bkB" tabindex="-1">${baslik}</h3><button class="bk-x" data-act="kutuKapat" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="bk-ic">${typeof ic === 'function' ? ic() : ic}</div>`;
+  document.body.append(o, b); kutuYer(); b.querySelector('#bkB').focus({ preventScroll: true });
+}
+window.addEventListener('resize', kutuYer);
 const puan = (x) => (x === null || x === undefined || isNaN(x)) ? '–' : `${x >= 0 ? '+' : '−'}${nf(1).format(Math.abs(x))} puan`;
 function toast(metin) {
   let t = document.getElementById('toast');
@@ -116,11 +144,13 @@ async function dosyaVer(blob, ad, paylas = false) { // 'paylasildi' | 'indirildi
   return 'indirildi';
 }
 const ACIK = store.get('acikBolum', {}) || {};
-const katla = (id, baslik, ozet, icerik, acik = false) => `<details class="card kat" data-kat="${id}"${(ACIK[id] !== undefined ? ACIK[id] : acik) ? ' open' : ''}><summary><span class="ct">${baslik}</span><small>${ozet || ''}</small></summary><div class="kat-ic">${icerik}</div></details>`;
-const nasil = (id, icerik, baslik = 'Nasıl okunur?') => `<details class="ky-nasil" data-kat="n_${id}"${ACIK['n_' + id] ? ' open' : ''}><summary>${baslik}</summary><div class="note">${icerik}</div></details>`;
+const kb = (baslik, { i = '', sag = '' } = {}) => `<div class="kb"><h2 class="ct">${baslik}</h2>${i}${sag ? `<span class="kb-s">${sag}</span>` : ''}</div>`; // kart başlığı
+const grup = (...x) => { const y = x.filter(Boolean).join(''); return y ? `<div class="card grup">${y}</div>` : ''; }; // katlanan bölümler tek panelde
+const katla = (id, baslik, ozet, icerik, acik = false) => `<details class="kat" data-kat="${id}"${(ACIK[id] !== undefined ? ACIK[id] : acik) ? ' open' : ''}><summary><span class="ct">${baslik}</span><small>${ozet || ''}</small></summary><div class="kat-ic">${icerik}</div></details>`;
+const nasil = (id, icerik, baslik = 'Nasıl okunur?') => `<button class="lnk" ${kt('n_' + id, baslik, `<p>${icerik}</p>`)}>${baslik}</button>`;
 const kzTl = (x) => Math.abs(x) < 0.5 ? '0 TL' : (x >= 0 ? '+' : '−') + tl(Math.abs(x)), kzSinif = (x) => Math.abs(x) < 0.5 ? '' : x >= 0 ? 'up' : 'dn';
-const head = (b, a, sag = '') => `<div class="head"><div style="min-width:0"><div class="subt">${a}</div><h1>${b}</h1></div>${sag}</div>`;
-const kaydetSatiri = (id, deger, ph, etiket, mod = 'decimal') => `<label class="f">${etiket}<div class="inrow"><input class="in" id="${id}" inputmode="${mod}" placeholder="${ph}" value="${deger}"><button class="btn sm" data-act="kaydet" data-id="${id}">Kaydet</button></div><span class="okmsg" id="${id}Msg"></span></label>`;
+const head = (b, a, sag = '') => `<div class="head"><div><h1>${b}</h1><div class="subt">${a}</div></div>${sag}</div>`;
+const kaydetSatiri = (id, deger, ph, etiket, mod = 'decimal') => `<label class="f">${etiket}<div class="inrow"><input class="in" id="${id}" inputmode="${mod}" placeholder="${ph}" value="${deger}"><button class="btn sm${id === 'basIn' ? '' : ' ghost'}" data-act="kaydet" data-id="${id}">Kaydet</button></div><span class="okmsg" id="${id}Msg"></span></label>`;
 
 /* ---------- veri ---------- */
 let D = null;
@@ -149,10 +179,9 @@ function temaUygula() {
   const t = ayar.tema();
   const koyu = t === 'koyu' || (t !== 'acik' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.tema = koyu ? 'koyu' : 'acik';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0B0B0C' : '#E7E4DE';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = koyu ? '#0C0D0F' : '#DAD9D5';
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaUygula); } catch (e) { /* eski tarayıcı */ }
-const TEMA_AD = { oto: 'OTOMATİK', acik: 'AÇIK', koyu: 'KOYU' };
 
 /* ---------- ayarlar ---------- */
 const ayar = {
@@ -258,11 +287,6 @@ function bostaNeden(B) {
 const altinSecimi = () => bostaDurum(pfOku()).secim;
 const altinPayi = () => { const s = altinSecimi(); return s === null ? null : s === 'ALTIN' ? 100 : 0; };
 const payYazi = (s) => s === null ? 'PPF getirisini gir' : s === 'ALTIN' ? 'Altın fonu' : 'PPF';
-function bostaEylem(b) {
-  if (!b || b.secim === null) return '';
-  if (b.secim === b.onceki) return b.secim === 'ALTIN' ? 'ALTINDA KAL' : 'PPF\'DE KAL';
-  return b.secim === 'ALTIN' ? 'ALTINA GEÇ' : 'PPF\'YE GEÇ';
-}
 function bostaKisa(b) {
   if (!b || b.secim === null) return '';
   if (b.secim === b.onceki) return b.secim === 'ALTIN' ? 'Altında kal' : 'PPF\'de kal';
@@ -467,9 +491,8 @@ function plan(p, V) {
 }
 
 /* ---------- v6.2: karar yolu, tetikleyici seviyeler, süreç karnesi, haftalık değişim, filtre-kapalı geçmişi ---------- */
-const sgn = (x, d = 1) => (x === null || x === undefined || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + nf(d).format(Math.abs(x)));
 const buyukHarf = (m) => m ? m.charAt(0).toLocaleUpperCase('tr-TR') + m.slice(1) : '';
-function ozetPano(P, V, B, kalan, eski, ust, bitti) { // ekranın tepesi: ne yapılacak (başlık) + borsa, boştaki para, sıradaki karar
+function ozetPano(P, V, B, kalan, eski, ust, bitti) { // ekranın tepesi: ne yapılacak (cümle), borsa kadranı, boştaki para, sıradaki karar
   const ne = buyukHarf(neZaman().toLocaleLowerCase('tr-TR')), kod = (a, f) => `${a.length <= 2 ? a.map((x) => x.code).join(' ve ') : `${a.length} hisse`} ${f}`;
   const is = [];
   if (P.satis.length) is.push(kod(P.satis, 'satılacak'));
@@ -477,53 +500,66 @@ function ozetPano(P, V, B, kalan, eski, ust, bitti) { // ekranın tepesi: ne yap
   if (P.alis.length) is.push(kod(P.alis, 'alınacak'));
   if (P.transfer) is.push(`boştaki para ${P.transfer.yon === 'altina' ? 'altın fonuna' : 'PPF\'ye'} geçecek`);
   const bas = kalan.length ? `${ne} ${is.join(', ')}` : bitti ? 'İşler tamam' : P.tut.length ? `İşlem yok, ${P.tut.length} hisseyi tutuyoruz` : 'İşlem yok, bekliyoruz';
-  const M = D.market, gun = D.nextMonthEnd ? Math.max(isGunuFarki(bugunIso(), D.nextMonthEnd), 0) : null;
-  const hucre = (act, ek, ad, deger, alt, renk) => `<button data-act="${act}"${ek}><span>${ad}</span><b>${renk ? `<i style="background:${renk}"></i>` : ''}${deger}</b><small>${alt}</small></button>`;
-  const not = eski ? `${kisaTarih(D.dataDate)} verisine göre` : ust;
+  const M = D.market, kg = D.nextMonthEnd, gun = kg ? Math.max(isGunuFarki(bugunIso(), kg), 0) : null, not = eski ? `${kisaTarih(D.dataDate)} verisine göre` : ust;
+  const uzak = yuzde1(M.ok ? (1 - M.sma200 / M.xu100) * 100 : (M.sma200 / M.xu100 - 1) * 100), yon = M.ok ? 'üstünde' : 'altında';
+  const borsa = `<p>BIST100, son 200 iş gününün ortalamasının <b>${yuzde1(M.diffPct)} ${yon}</b>. ${M.ok ? 'Bu yüzden hisse alımı açık.' : 'Bu yüzden yeni hisse alınmaz.'}</p>${bks('BIST100', num(M.xu100))}${bks('200 günlük ortalama', num(M.sma200))}${bks(M.ok ? 'Zayıflaması için' : 'Güçlenmesi için', `${uzak} ${M.ok ? 'düşmeli' : 'yükselmeli'}`)}<p>İbre endeksin ortalamaya uzaklığını gösterir. ${M.ok ? '0’ın soluna geçerse ay sonunda hisseler satılır.' : '0’ın sağına geçince ay sonu beklenmez, ertesi gün alım başlar.'}</p><a class="lnk" href="#liste/nabiz">Piyasa ekranını aç</a>`;
+  const nd = bostaNeden(B), para = B.secim === null ? '<p>PPF’nin 12 aylık getirisi eksik. Girince para nerede dursun hesaplanır.</p><a class="lnk" href="#altin">Altın ve PPF ekranını aç</a>'
+    : `<p>${P.transfer ? 'Geçiş bekliyor. ' : ''}${buyukHarf(nd)}${nd ? '.' : ''}</p>${B.ppf === null ? '' : bks('PPF, 12 ay net', pct(B.ppf))}${B.net === null ? '' : bks('Altın fonu, 12 ay net', pct(B.net))}${bks('Boştaki paran', tl(V.bos))}<p>Hisseye yatmayan para bu ikisinden birinde durur. Yer, ay sonunda ve fark ${virgul(B.pay, 0)} puanı aşarsa değişir.</p><a class="lnk" href="#altin">Altın ve PPF ekranını aç</a>`;
+  const karar = kg ? `<p><b>${trTarih(kg, true).replace(' · ', ' ')}</b> akşamı, borsa kapandıktan sonra üç soruya bakılır:</p><ul class="bk-l"><li>Borsa güçlü mü?</li><li>Hangi hisseler listede?</li><li>Boştaki para nerede dursun?</li></ul><p>İşlemler ertesi iş günü yapılır.</p><button class="btn ghost sm" data-act="takvim">Takvimime ekle</button>` : '';
   return `<section class="ozet" id="ozet" aria-label="Bugünün özeti">${not ? `<div class="oz-u">${not}</div>` : ''}<h2 class="oz-b">${bas}</h2>
-    <div class="oz-h">${hucre('yolGit', ' data-k="yol1"', 'Borsa', M.ok ? 'Güçlü' : 'Zayıf', M.ok ? 'alım açık' : 'yeni alım yok', M.ok ? 'var(--up)' : 'var(--amber)')}${B.secim === null ? hucre('yolGit', ' data-k="yol3"', 'Boştaki para', 'Eksik', 'getiriyi gir', 'var(--amber)')
-    : hucre('yolGit', ' data-k="yol3"', 'Boştaki para', B.secim === 'ALTIN' ? 'Altın fonu' : 'PPF', P.transfer ? 'geçiş bekliyor' : tl(V.bos), B.secim === 'ALTIN' ? 'var(--gold)' : 'var(--txt)')}${gun === null ? '' : hucre('takvim', '', 'Sıradaki karar', kisaTarih(D.nextMonthEnd), gun === 0 ? 'bu akşam' : `${gun} iş günü sonra`)}</div></section>`;
+    <div class="kok"><button class="kd" ${kt('borsa', M.ok ? 'Borsa güçlü' : 'Borsa zayıf', borsa)}>${kadran(M)}<span class="kd-m"><span>Borsa</span><b><i style="background:${M.ok ? 'var(--up)' : 'var(--amber)'}"></i>${M.ok ? 'Güçlü' : 'Zayıf'}</b><span>${M.ok ? 'Hisse alımı açık.' : 'Yeni alım yok.'}</span><em>${M.ok ? `Ortalamanın <strong>${yuzde1(M.diffPct)}</strong> üstünde.` : `Açılması için <strong>${uzak}</strong> yükselmeli.`}</em></span></button>
+      <div class="kok-h"><button ${kt('para', 'Boştaki para', para)}><span>Boştaki para</span><b${B.secim === 'ALTIN' ? ' class="al"' : B.secim === null ? ' class="am"' : ''}>${B.secim === null ? 'Eksik' : B.secim === 'ALTIN' ? 'Altın fonu' : 'PPF'}</b><small>${B.secim === null ? 'getiriyi gir' : P.transfer ? 'geçiş bekliyor' : tl(V.bos)}</small></button>${gun === null ? '' : `<button ${kt('karar', 'Sıradaki karar', karar)}><span>Sıradaki karar</span><b>${kisaTarih(kg)}</b><small>${gun === 0 ? 'bu akşam' : `${gun} iş günü sonra`}</small></button>`}</div></div></section>`;
 }
-const yolAdim = (id, no, soru, cevap, renk, ek, ic) => `<details class="yol" data-kat="${id}"${ACIK[id] ? ' open' : ''}><summary><i>${no}</i><span class="yol-m"><span class="yol-s">${soru}</span><span class="yol-c"><b class="${renk}">${cevap}</b> ${ek}</span></span></summary><div class="yol-ic">${ic}</div></details>`;
+function kadran(M) { // imza parça: BIST100'ün 200 günlük ortalamaya uzaklığı; ibre 0'ı geçince alım açılır
+  const U = 30, S = 224, X = 100, Y = 97, aci = (y) => (Math.max(-U, Math.min(U, y)) + U) / (2 * U) * S - S / 2;
+  const n = (y, r) => { const a = aci(y) * Math.PI / 180; return `${(X + Math.sin(a) * r).toFixed(1)} ${(Y - Math.cos(a) * r).toFixed(1)}`; };
+  const yay = (a, b, r) => `M${n(a, r)}A${r} ${r} 0 ${aci(b) - aci(a) > 180 ? 1 : 0} 1 ${n(b, r)}`, v = Math.max(-U, Math.min(U, M.diffPct)); let c = '';
+  for (let y = -U; y <= U; y += 2.5) { const ana = y % 10 === 0; c += `<path class="kd-c${ana ? ' a' : ''}${y > 0 ? ' s' : ''}" d="M${n(y, 80)}L${n(y, ana ? 68 : 74)}"/>`; }
+  const et = [-20, 0, 20].filter((y) => Math.abs(y - v) > 5).map((y) => { const [x, z] = n(y, 57).split(' '); return `<text class="kd-e" x="${x}" y="${(Number(z) + 4).toFixed(1)}" text-anchor="middle">${y < 0 ? '−' : y > 0 ? '+' : ''}${Math.abs(y)}</text>`; }).join('');
+  return `<svg class="kd-s" viewBox="0 0 200 134" aria-hidden="true"><path class="kd-y" d="${yay(-U, U, 87)}"/>${Math.abs(v) < 0.4 ? '' : `<path class="kd-k" style="stroke:var(${M.ok ? '--up' : '--amber'})" d="${v < 0 ? yay(v, 0, 87) : yay(0, v, 87)}"/>`}${c}${et}
+    <path d="M100 9.5l-4.6-7.5h9.2z" style="fill:var(--txt)"/><g class="kd-i" style="transform:rotate(${aci(v).toFixed(1)}deg)"><path d="M100 24 102.7 97 101.6 113H98.4L97.3 97z"/></g><circle class="kd-g" cx="100" cy="97" r="8.5"/><circle class="kd-n" cx="100" cy="97" r="2.6"/>
+    <text class="kd-d" x="100" y="130" text-anchor="middle">${M.diffPct >= 0 ? '+' : '−'}%${nf(1).format(Math.abs(M.diffPct))}</text></svg>`;
+}
+const yolAdim = (id, no, soru, cevap, renk, ek, ic) => `<button class="yol" data-kat="${id}" ${kt(id, soru, ic)}><i>${no}</i><span class="yol-m"><span class="yol-s">${soru}</span><span class="yol-c"><b class="${renk}">${cevap}</b> ${ek}</span></span></button>`;
 const kuralNeden = (kural, neden) => `<div class="yol-k"><b>Kural</b> ${kural}</div><div class="yol-k"><b>Neden var?</b> ${neden}</div>`;
 function kararYolu(P, V, B) { // sistemin sırayla sorduğu sorular, bugünkü cevapları ve cevabı değiştirecek seviyeler
   const M = D.market, G = D.gold || {}, T = G.trigger, R = B.reel, A = [], S = GECMIS && GECMIS.rejim && GECMIS.rejim.sum;
-  const altin = B.secim === 'ALTIN', kararG = D.nextMonthEnd ? kisaTarih(D.nextMonthEnd) : 'Ay sonu';
+  const altin = B.secim === 'ALTIN', kararG = D.nextMonthEnd ? kisaTarih(D.nextMonthEnd) : 'Ay sonu', uc = (L) => `<div class="kutular">${L.map(([a, b, c = '']) => `<div><div class="k1">${a}</div><div class="k2 ${c}">${b}</div></div>`).join('')}</div>`;
   // 1) borsa
   const bekleyen = P.alis.length && !M.ok && P.ap ? ` Bekleyen alımlar ${kisaTarih(P.ap.date)} kararından.` : '';
   A.push(yolAdim('yol1', A.length + 1, 'Borsa güçlü mü?', M.ok ? 'Evet.' : 'Hayır.', M.ok ? 'up' : 'am', (M.ok ? 'Hisse alımı açık.' : 'Yeni hisse alınmaz.') + bekleyen,
-    piyasaOlcer() + kuralNeden('BIST100 son 200 iş gününün ortalamasının üstündeyse borsa güçlü sayılır ve hisse alınır. Altındaysa yeni hisse alınmaz, ay sonunda eldekiler de satılır. Ay içinde güçlenirse ay sonu beklenmez, ertesi gün alım yapılır.',
+    uc([['BIST100', num(M.xu100)], ['Ortalama', num(M.sma200)], ['Fark', `${M.diffPct >= 0 ? '+' : '−'}%${nf(1).format(Math.abs(M.diffPct))}`, M.ok ? 'up' : 'am']]) + kuralNeden('BIST100 son 200 iş gününün ortalamasının üstündeyse borsa güçlü sayılır ve hisse alınır. Altındaysa yeni hisse alınmaz, ay sonunda eldekiler de satılır. Ay içinde güçlenirse ay sonu beklenmez, ertesi gün alım yapılır.',
       `Geniş düşüşlerde güçlü hisseler de düşer; kural parayı o dönemlerde dışarıda tutar. Bedeli, dönüşün ilk kısmını kaçırmaktır.${S ? ` 2010'dan beri ${S.n} zayıf dönem oldu, ortanca ${virgul(S.ayMed, 1)} ay sürdü.` : ''}`) + '<a class="lnk" href="#liste/nabiz">Piyasa nabzını gör</a>'));
   // 2) hangi hisseler: yalnız alım açıkken ya da alım beklerken sorulur
   if (M.ok || P.alis.length) A.push(yolAdim('yol2', A.length + 1, 'Hangi hisseler?', P.alis.length ? `${P.alis.length} hisse alınacak.` : `En güçlü ${HISSE_SAYISI}.`, 'up', P.alis.length ? P.alis.map((x) => x.code).join(', ') : 'Karar gününün listesinden alınır.',
-    kuralNeden(`Son 12 ayda (son ay hariç) en çok kazandıran ve PPF'yi geçen ${HISSE_SAYISI} hisse alınır, her birine portföyün %10'u ayrılır.${ib('mom')}`, 'Güçlü giden hisseler bir süre daha güçlü gitme eğiliminde. Sistemin kazancı bu eğilimden gelir; tek tek hisselerde yanılabilir, bu yüzden para bölünür.') + '<a class="lnk" href="#liste">Listeyi gör</a>'));
+    kuralNeden(`Son 12 ayda (son ay hariç) en çok kazandıran ve PPF'yi geçen ${HISSE_SAYISI} hisse alınır, her birine portföyün %10'u ayrılır.`, 'Güçlü giden hisseler bir süre daha güçlü gitme eğiliminde. Sistemin kazancı bu eğilimden gelir; tek tek hisselerde yanılabilir, bu yüzden para bölünür.') + '<a class="lnk" href="#liste">Listeyi gör</a>'));
   // 3) boştaki para
-  A.push(B.secim === null ? yolAdim('yol3', A.length + 1, 'Boştaki para nerede dursun?', 'PPF getirisi eksik.', 'am', 'Altın sekmesinden gir.', `<a class="lnk" href="#altin">Altın sekmesine git</a>`)
+  A.push(B.secim === null ? yolAdim('yol3', A.length + 1, 'Boştaki para nerede dursun?', 'PPF getirisi eksik.', 'am', 'Altın sekmesinden gir.', `<p>PPF’nin 12 aylık getirisi otomatik alınamadı. Fon sayfasındaki getiriyi Altın sekmesine girince paranın yeri hesaplanır.</p><a class="lnk" href="#altin">Altın sekmesine git</a>`)
     : yolAdim('yol3', A.length + 1, 'Boştaki para nerede dursun?', altin ? 'Altın fonunda.' : 'PPF\'de.', altin ? 'al' : '', `${P.transfer ? 'Geçiş bekliyor. ' : ''}${buyukHarf(bostaNeden(B))}${bostaNeden(B) ? '.' : ''}`,
-      bostaOlcer(B) + kuralNeden(`Ay sonunda altın fonunun ve PPF'nin 12 aylık net getirisi karşılaştırılır. Fark ${virgul(B.pay, 0)} puanı aşarsa öndekine geçilir. Faiz enflasyonun altındaysa karşılaştırmaya bakılmaz, para altında durur.${ib('bosta')}`,
+      bostaOlcer(B) + kuralNeden(`Ay sonunda altın fonunun ve PPF'nin 12 aylık net getirisi karşılaştırılır. Fark ${virgul(B.pay, 0)} puanı aşarsa öndekine geçilir. Faiz enflasyonun altındaysa karşılaştırmaya bakılmaz, para altında durur.`,
         `Hisse almadığın dönemde de para erimesin diye. ${virgul(B.pay, 0)} puan şartı, her küçük dalgada gidip gelmeyi önler.`) + '<a class="lnk" href="#altin">Altın ve PPF ekranını gör</a>'));
   // 4) eldeki hisseler
   if (V.hisseler.length) {
     const zayif = P.satis.filter((x) => x.neden.startsWith('Kısa vadeli')), diger = P.satis.filter((x) => !zayif.includes(x)), veriYok = P.tut.filter((x) => !x.s), tut = P.tut.filter((x) => x.s);
     const ek = [zayif.length ? `<b>${zayif.map((x) => x.code).join(', ')}</b> satılacak.` : '', diger.length ? `Ay sonu kararıyla <b>${diger.map((x) => x.code).join(', ')}</b> satılacak.` : '', tut.length ? `${zayif.length || diger.length ? 'Tutulan: ' : 'Hepsini tut: '}${tut.map((x) => x.code).join(', ')}.` : '', veriYok.length ? `Verisi yok: ${veriYok.map((x) => x.code).join(', ')}.` : ''].filter(Boolean).join(' ');
     A.push(yolAdim('yol4', A.length + 1, 'Elindeki hisselerden zayıflayan var mı?', zayif.length ? 'Evet.' : 'Hayır.', zayif.length ? 'dn' : 'up', ek,
-      kuralNeden(`Her akşam her hissenin kısa vadeli trendine bakılır. Aşağı dönen hisse, kârda da olsa zararda da olsa ertesi gün satılır.${ib('ema')}`, 'Kaybı küçükken kesmek, kazananı taşımak için. Testte işlemlerin yaklaşık %45\'i kârla kapandı, ama ortalama kazanç ortalama kaybın 3 katıydı.') + '<a class="lnk" href="#portfoy">Hisselerimi gör</a>'));
+      kuralNeden(`Her akşam her hissenin kısa vadeli trendine bakılır. Aşağı dönen hisse, kârda da olsa zararda da olsa ertesi gün satılır.`, 'Kaybı küçükken kesmek, kazananı taşımak için. Testte işlemlerin yaklaşık %45\'i kârla kapandı, ama ortalama kazanç ortalama kaybın 3 katıydı.') + '<a class="lnk" href="#portfoy">Hisselerimi gör</a>'));
   }
   // ne olursa ne değişir
   const Q = [], uzak = (x) => `%${nf(1).format(Math.abs(x))}`;
   if (!M.ok) {
     Q.push([`BIST100 ${num(M.sma200)} üstünde kapanırsa`, `şimdi ${num(M.xu100)}, ${uzak((M.sma200 / M.xu100 - 1) * 100)} yükselmeli`, 'Hisse alımı açılır']);
     if (P.tut.length) Q.push([`${kararG} günü borsa hâlâ zayıfsa`, 'ay sonu kapanışına bakılır', `Kalan ${P.tut.length} hisse de satılır`]);
-  } else Q.push([`${kararG} günü BIST100 ≈ ${num(M.sma200)} altındaysa`, `şimdi ${num(M.xu100)}, ${uzak(M.diffPct)} üstünde`, P.tut.length || P.alis.length ? 'Bütün hisseler satılır' : 'Yeni hisse alınmaz']);
+  } else Q.push([`${kararG} günü BIST100 ≈ ${num(M.sma200)} altındaysa`, `şimdi ${num(M.xu100)}, ${uzak(M.diffPct)} üstünde`, P.tut.length || P.alis.length ? 'Bütün hisseler satılır' : 'Yeni hisse alınmaz']);
   if (B.secim !== null && T && !(R && R.on)) Q.push(T.side === 'giris'
-    ? [`${kisaTarih(T.date)} günü gram altın ≈ ${num(T.need)} TL üstündeyse`, `şimdi ${num(G.today.gram)}, %${nf(0).format(Math.abs(T.pct))} yükselmeli`, 'Para altına geçer']
-    : [`${kisaTarih(T.date)} günü gram altın ≈ ${num(T.need)} TL altındaysa`, `şimdi ${num(G.today.gram)}`, 'Para PPF\'ye döner']);
+    ? [`${kisaTarih(T.date)} günü gram altın ≈ ${num(T.need)} TL üstündeyse`, `şimdi ${num(G.today.gram)}, %${nf(0).format(Math.abs(T.pct))} yükselmeli`, 'Para altına geçer']
+    : [`${kisaTarih(T.date)} günü gram altın ≈ ${num(T.need)} TL altındaysa`, `şimdi ${num(G.today.gram)}`, 'Para PPF\'ye döner']);
   if (R && R.rate !== undefined && R.infl12 !== undefined) {
     const alt = `faiz %${virgul(R.rate, 1)}, enflasyon %${virgul(R.infl12, 1)}`;
     if (R.on) Q.push(['Ay sonunda faiz enflasyonun üstüne çıkarsa', alt, '12 aylık karşılaştırmaya dönülür']);
     else if (!altin) Q.push(['Ay sonunda faiz enflasyonun altına inerse', alt, 'Para altına geçer']);
   }
-  return `<div class="card" id="yol"><span class="ct">Karar nasıl verildi?</span>${A.join('')}
+  return `<div class="card" id="yol">${kb('Karar nasıl verildi?', { i: bi('yolnot', 'Karar nasıl verilir?', '<p>Sistem her akşam aynı soruları aynı sırayla sorar. Cevaplar yalnız fiyat, faiz ve enflasyon verisinden çıkar; yorum ya da tahmin yoktur.</p><p>Bir satıra dokununca kuralı, nedenini ve bugünkü rakamları görürsün.</p>') })}${A.join('')}
     <details class="yol-d" data-kat="degisir"${ACIK.degisir ? ' open' : ''}><summary>Ne olursa ne değişir?</summary>${Q.map((q) => `<div class="yol-q"><span>${q[0]}<em>${q[1]}</em></span><b>${q[2]}</b></div>`).join('')}<div class="note" style="margin-top:6px">${T && B.secim !== null && !(R && R.on) ? 'Altın seviyesi, PPF getirisi böyle giderse geçerli. ' : ''}Bunlar kuralların hesabıdır; tahmin ya da yatırım tavsiyesi değildir.</div></details></div>`;
 }
 /* Karnem: üç soru tek yerde. 1) kazandırıyor mu 2) kurala uyuyor muyum 3) yıl özeti ve 10 yıllık yol */
@@ -540,16 +576,16 @@ function karneSurec(p, V) {
       <div class="note" style="margin-top:6px">${D.shadow.approx ? 'PPF verisi alınamadığı için sistem getirisi yaklaşık. ' : ''}Sistem: kuralları birebir uygulayan sanal portföy. Fark 2 puanı aşarsa sebebi genelde geciken işlem, atlanan hisse ya da fiyat kaymasıdır.</div>`
     : `<div class="note" style="margin-top:6px">${D.shadow && D.shadow.started ? 'Sistemle aylık farkın, ilk ay tamamlanınca burada görünecek.' : `Kuralları birebir uygulayan sanal portföy ${D.shadow ? kisaTarih(D.shadow.start) : '31 Aralık'} kapanışında başlar; seninle farkı ay ay burada görünür.`}</div>`;
   return { u, html: `${yorum ? `<div class="dk-c kr-c">${yorum}</div>` : ''}
-    ${u.n ? sat(`Kurala uyum (son 12 ay)${ib('uyum')}`, `${yuzde(u.oran)} · ${u.ok}/${u.n}`) : ''}
-    ${u.n && (u.gec || u.kacti) ? sat('Geç yapılan · yapılmayan', `${u.gec} · ${u.kacti}${u.sonKotu ? ` <span class="small muted">(son ${kisaTarih(u.sonKotu)})</span>` : ''}`, 'dn') : ''}
+    ${u.n ? sat(dokS('uyum', 'Kurala uyum (son 12 ay)'), `${yuzde(u.oran)} · ${u.ok}/${u.n}`) : ''}
+    ${u.n && (u.gec || u.kacti) ? sat('Geç yapılan ve yapılmayan', `${u.gec} ve ${u.kacti}${u.sonKotu ? ` <span class="small muted">(son ${kisaTarih(u.sonKotu)})</span>` : ''}`, 'dn') : ''}
     ${dd ? sat('Portföy zirveden', aralikYazi(dd.dd)) : ''}
-    ${s ? sat(`Sapma bedeli${ib('sapma')}`, az ? '0 TL' : (s.tl >= 0 ? '+' : '−') + tl(Math.abs(s.tl)), az ? '' : s.tl >= 0 ? 'up' : 'dn') : ''}${sistem}` };
+    ${s ? sat(dokS('sapma', 'Sapma bedeli'), az ? '0 TL' : (s.tl >= 0 ? '+' : '−') + tl(Math.abs(s.tl)), az ? '' : s.tl >= 0 ? 'up' : 'dn') : ''}${sistem}` };
 }
 function karneSatiri(p, V) { // Bugün ekranı: tek satır, dokununca Karnem açılır
   if (!Object.keys(p.snaps).length) return '';
   const r = reelKazanc(p), u = uyumOzet(p), ayni = r && Math.abs(r.fark) < Math.max(1, r.dursa * 0.003);
   const oz = [r ? (ayni ? 'PPF ile aynı' : `PPF'ye göre <span class="${kzSinif(r.fark)}">${kzTl(r.fark)}</span>`) : 'ay sonunda başlar', u.n ? `uyum ${yuzde(u.oran)}` : ''].filter(Boolean).join(' · ');
-  return `<button class="card kr-git" data-act="karne"><span class="ct">Karnem</span><small>${oz}</small></button>`;
+  return `<button class="kr-git" data-act="karne"><span class="ct">Karnem</span><small>${oz}</small></button>`;
 }
 
 /* ---------- likidite uyarısı, dolum kalitesi, çıkış kriteri (v6.0) ---------- */
@@ -679,14 +715,13 @@ function hero30(p) {
     if (a.v) idx *= (b.v - (b.f - a.f)) / a.v;
     A.push(idx); B.push(100 + ppfDonem(g[0], g[i]));
   }
-  const t0 = parseIso(g[0]).getTime(), t1 = parseIso(g[g.length - 1]).getTime() || t0 + 1;
-  const tum = A.concat(B), mn = Math.min(...tum), mx = Math.max(...tum), pay = Math.max((mx - mn) * 0.15, 0.05);
-  const X = (d) => ((parseIso(d).getTime() - t0) / Math.max(t1 - t0, 1) * 300).toFixed(1);
-  const Y = (v) => (52 - (v - (mn - pay)) / ((mx + pay) - (mn - pay)) * 48).toFixed(1);
-  const hat = (S) => S.map((v, i) => X(g[i]) + ',' + Y(v)).join(' ');
-  const gun = Math.round((t1 - t0) / 86400000);
-  return `<div class="spark"><svg viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Son ${gun} gün: portföy ve PPF"><polyline points="${hat(B)}" fill="none" stroke="#8C8880" stroke-width="1.6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="${hat(A)}" fill="none" stroke="#F6F5F2" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-    <div class="sl"><span>Son ${gun} gün</span><span>Sen <b>${pct(A[A.length - 1] - 100)}</b> · PPF <b>${pct(B[B.length - 1] - 100)}</b></span></div></div>`;
+  const t0 = parseIso(g[0]).getTime(), t1 = parseIso(g[g.length - 1]).getTime() || t0 + 1, W = 320, H = 62;
+  const tum = A.concat(B), mn = Math.min(...tum), mx = Math.max(...tum), pay = Math.max((mx - mn) * 0.12, 0.05);
+  const X = (d) => ((parseIso(d).getTime() - t0) / Math.max(t1 - t0, 1) * (W - 5)).toFixed(1), Y = (v) => (H - 5 - (v - (mn - pay)) / ((mx + pay) - (mn - pay)) * (H - 10)).toFixed(1);
+  const hat = (S) => S.map((v, i) => X(g[i]) + ',' + Y(v)).join(' '), gun = Math.round((t1 - t0) / 86400000), son = A[A.length - 1], sP = B[B.length - 1], fark = son - sP;
+  const ac = `<p>Paran son ${gun} günde <b class="${kzSinif((son - 100) * 100)}">${pct(son - 100)}</b> değişti. Aynı para PPF'de dursaydı <b>${pct(sP - 100)}</b> kazanırdı.</p><p>${Math.abs(fark) < 0.05 ? 'Aralarında fark yok.' : `Aradaki fark ${nf(1).format(Math.abs(fark))} puan, ${fark > 0 ? 'senin lehine' : 'PPF önde'}.`} Para ekleyip çekmen hesaptan ayrılır. Kesikli çizgi PPF'dir.</p><button class="btn ghost sm" data-act="karne">Karnemi aç</button>`;
+  return `<div class="spark"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Son ${gun} gün: portföy ve PPF"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5F3EE" stop-opacity=".2"/><stop offset="1" stop-color="#F5F3EE" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${hat(A)} ${W - 5},${H}" fill="url(#hg)"/><polyline points="${hat(B)}" fill="none" style="stroke:var(--mut)" stroke-width="1.6" stroke-dasharray="4 4"/><polyline points="${hat(A)}" fill="none" style="stroke:var(--txt)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${W - 5}" cy="${Y(son)}" r="3.6" style="fill:var(--txt)"/></svg>
+    <div class="sl"><span>Son ${gun} gün</span>${dok('sen_ppf', `Sen <b>${pct(son - 100)}</b>, PPF <b>${pct(sP - 100)}</b>`, 'Sen ve PPF', ac)}</div></div>`;
 }
 
 /* ---------- düşüş modu ---------- */
@@ -704,13 +739,12 @@ const DUSUS_OZET = () => { const o = GECMIS && GECMIS.dusus_ozet, k = GECMIS && 
 function dususKarti(dd, p, V) {
   const derin = DUSUSLER.filter((x) => x.d <= dd).length, n = DUSUSLER.length;
   const u = uyumOzet(p);
-  return `<div class="card calm"><div style="display:flex;gap:10px;align-items:flex-start">${ICON.calm}<div style="flex:1">
-    <span class="ct">Düşüş modu: sakin ol</span>
-    <div style="font-weight:800;font-size:17px;margin-top:4px">Portföy zirvesinden ${yuzde1(dd)} aşağıda</div>
-    <div class="small sub" style="line-height:1.55;margin-top:6px">${DUSUS_OZET()}
+  return `<div class="card calm">${kb('Düşüş modu: sakin ol')}
+    <div class="buyuk">Portföy zirvesinden ${yuzde1(dd)} aşağıda</div>
+    <div class="small sub" style="margin-top:6px">${DUSUS_OZET()}
     ${derin ? `Testteki ${n} büyük düşüşün ${derin} tanesi bundan derindi.` : 'Bu düşüş testtekilerin hepsinden derin; yine de 10 yıllık simülasyonlar %45\'e kadar düşüşü olası gösteriyor.'}
     Dipten toparlanma genelde 3 ay, zirveye dönüş ortalama 5 ay sürdü. <b style="color:var(--txt)">−%33'e kadar düşüş testte de yaşandı; tek başına sistemin bozulduğunu göstermez.</b> Yapılacak tek şey listeyi uygulamak.</div>
-    ${u.n ? `<div class="small muted" style="margin-top:6px">Disiplin: uyum ${yuzde(u.oran)}${u.ay >= 1 && !u.gec && !u.kacti ? ` · ${u.ay} aydır kesintisiz` : ''}</div>` : ''}</div></div></div>`;
+    ${u.n ? `<div class="small muted" style="margin-top:6px">Disiplin: uyum ${yuzde(u.oran)}${u.ay >= 1 && !u.gec && !u.kacti ? ` · ${u.ay} aydır kesintisiz` : ''}</div>` : ''}</div>`;
 }
 
 /* ---------- getiri hesapları (telefondaki günlük kayıtlardan) ---------- */
@@ -784,18 +818,11 @@ function tazelik() {
   return D.dataDate < beklenenVeriTarihi() ? `<button class="fresh old" data-act="saglik"><i></i>Veri eski · ${kisaTarih(D.dataDate)}</button>`
     : `<button class="fresh ok" data-act="saglik"><i></i>${D.updated.slice(11, 16)} · güncel</button>`;
 }
-function dagilimKarti(h, baslik) {
-  const t = h.toplam || 1;
-  const seg = [['Hisseler', h.hisse, 'var(--red)'], ['Altın fonu', h.altin, 'var(--gold)'], ['PPF', h.ppf, 'var(--plat)']];
-  return `<div class="card"><div class="h2row"><span class="lbl">${baslik}</span><span class="small muted">${tl(h.toplam)}</span></div>
-    <div class="stack">${seg.filter((x) => x[1] > 0.5).map((x) => `<i style="width:${x[1] / t * 100}%;background:${x[2]}"></i>`).join('')}</div>
-    ${seg.map((x) => `<div class="row"><span><span style="color:${x[2]}">■</span> ${x[0]}${x[0] === 'Hisseler' && h.n !== undefined ? ` <span class="small muted">(${h.n} hisse)</span>` : ''}</span><span><b>${yuzde(x[1] / t * 100)}</b> <span class="sub small">· ${tl(x[1])}</span></span></div>`).join('')}</div>`;
-}
 function kurulumKarti() {
-  return `<div class="card"><div class="lbl">BAŞLANGIÇ</div><div class="small sub" style="margin:6px 0 10px;line-height:1.5">Sisteme ayırdığın toplam parayı gir. Elinde hisse varsa sonra Portföy'den ekleyebilirsin.</div>
+  return `<div class="card">${kb('Başlangıç')}<div class="small sub" style="margin:-4px 0 12px">Sisteme ayırdığın toplam parayı gir. Elinde hisse varsa sonra Portföy'den ekleyebilirsin.</div>
     ${kaydetSatiri('basIn', '', 'ör. 400.000', 'Toplam para (TL)', 'numeric')}
-    <div class="small sub" style="margin-top:6px">Telefon değiştirdiysen yedeğini yükle${window.BMCloud && window.BMCloud.hazir() ? ' ya da Google hesabınla gir' : ''}:</div>
-    <div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-act="yedekYukle">YEDEĞİ YÜKLE</button>${window.BMCloud && window.BMCloud.hazir() ? '<button class="btn ghost sm" data-act="girisYap">GOOGLE İLE GİR</button>' : ''}</div>
+    <div class="small sub" style="margin-top:14px">Telefon değiştirdiysen yedeğini yükle${window.BMCloud && window.BMCloud.hazir() ? ' ya da Google hesabınla gir' : ''}:</div>
+    <div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-act="yedekYukle">Yedeği yükle</button>${window.BMCloud && window.BMCloud.hazir() ? '<button class="btn ghost sm" data-act="girisYap">Google ile gir</button>' : ''}</div>
     <input type="file" id="yedekDosya" accept="application/json,.json" style="display:none"><span class="okmsg" id="yedekMsg"></span></div>`;
 }
 function bolunmeKartlari(p) {
@@ -805,10 +832,10 @@ function bolunmeKartlari(p) {
   return ev.map((e) => {
     const h = p.holdings.find((x) => x.code === e.code);
     const tahmin = Math.round(h.lot * e.ratio);
-    return `<div class="card" style="border-color:rgba(245,184,74,.45)"><div class="lbl" style="color:#F5B84A">BEDELSİZ / BÖLÜNME</div>
-      <div class="small" style="margin:6px 0 10px;line-height:1.5"><b>${e.code}</b> ${kisaTarih(e.date)} günü fiyatı fiyat limitinin üstünde değişti (oran ${virgul(e.ratio, 3)}). Bu genelde bedelsiz ya da bölünme demektir. Aracı kurumdaki <b>yeni lot sayını</b> gir; maliyetin buna göre düzeltilir.</div>
-      <div class="inrow"><input class="in" id="blm_${e.code}" inputmode="numeric" value="${tahmin}"><button class="btn sm" data-act="bolunmeUygula" data-kod="${e.code}" data-tarih="${e.date}">UYGULA</button></div>
-      <button class="btn xs ghost" style="margin-top:8px" data-act="bolunmeYoksay" data-kod="${e.code}" data-tarih="${e.date}">LOT SAYIM DEĞİŞMEDİ</button></div>`;
+    return `<div class="card isler">${kb('Bedelsiz ya da bölünme')}
+      <div class="small" style="margin:-2px 0 12px"><b>${e.code}</b> ${kisaTarih(e.date)} günü fiyatı fiyat limitinin üstünde değişti (oran ${virgul(e.ratio, 3)}). Bu genelde bedelsiz ya da bölünme demektir. Aracı kurumdaki <b>yeni lot sayını</b> gir; maliyetin buna göre düzeltilir.</div>
+      <div class="inrow"><input class="in" id="blm_${e.code}" inputmode="numeric" value="${tahmin}" aria-label="${e.code} yeni lot sayısı"><button class="btn sm" data-act="bolunmeUygula" data-kod="${e.code}" data-tarih="${e.date}">Uygula</button></div>
+      <button class="lnk" style="margin-top:6px" data-act="bolunmeYoksay" data-kod="${e.code}" data-tarih="${e.date}">Lot sayım değişmedi</button></div>`;
   }).join('');
 }
 function tedbirliEldekiler(V) {
@@ -817,7 +844,7 @@ function tedbirliEldekiler(V) {
     const t = tedbirBul(h.code); if (!t || t.lv < ayar.tedbirEsik()) continue;
     satirlar.push(`<b>${h.code}</b>: ${esc(t.ad)}${t.son ? ` (${kisaTarih(t.son)}'a kadar)` : ''}`);
   }
-  return satirlar.length ? `<div class="banner warn">${ICON.warn}<span>${satirlar.join(' · ')}. Elindeki hisse bu yüzden satılmaz; çıkış kuralı aynen geçerli.${V.hisseler.some((h) => tekFiyat(h.code)) ? ' Tek fiyatta satış gerekirse kapanış seansında satılır.' : ''}</span></div>` : '';
+  return satirlar.length ? `<div class="banner warn">${ICON.warn}<span>${satirlar.join(', ')}. Elindeki hisse bu yüzden satılmaz; çıkış kuralı aynen geçerli.${V.hisseler.some((h) => tekFiyat(h.code)) ? ' Tek fiyatta satış gerekirse kapanış seansında satılır.' : ''}</span></div>` : '';
 }
 
 /* ---------- sistem geçmişi: Motor dışında hazırlanan simülasyon (gecmis.json) ---------- */
@@ -835,12 +862,12 @@ function gecmisGrafik(seriler, ay) {
   const tum = seriler.flatMap((s) => s.v), lo = Math.log(Math.min(1, ...tum) * 0.9), hi = Math.log(Math.max(...tum) * 1.1);
   const X = (i) => (i / (n - 1) * gw).toFixed(1), Y = (v) => (Hh - (Math.log(v) - lo) / (hi - lo) * Hh).toFixed(1);
   const izg = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter((v) => Math.log(v) > lo && Math.log(v) < hi)
-    .map((v) => `<line class="gg" x1="0" y1="${Y(v)}" x2="${gw}" y2="${Y(v)}"/><text class="gt" x="2" y="${Number(Y(v)) - 3}" font-size="10">×${String(v).replace('.', ',')}</text>`).join('');
-  const yil = [2010, 2014, 2018, 2022, 2026].map((y) => { const i = ay.indexOf(y + '-01'); const j = y === 2010 ? 0 : i; return j < 0 ? '' : `<text class="gt" x="${X(j)}" y="${Hh + 14}" font-size="10" text-anchor="${y === 2010 ? 'start' : y === 2026 ? 'end' : 'middle'}">${y}</text>`; }).join('');
-  const cizgi = seriler.map((s) => `<polyline points="${s.v.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" class="${s.cls || ''}" ${s.cls ? '' : `stroke="${s.renk}"`} stroke-width="${s.kalin || 1.6}" ${s.kesik ? 'stroke-dasharray="4 3"' : ''}/>`).join('');
+    .map((v) => `<line class="gg" x1="0" y1="${Y(v)}" x2="${gw}" y2="${Y(v)}"/><text class="eks" x="2" y="${Number(Y(v)) - 3}">×${String(v).replace('.', ',')}</text>`).join('');
+  const yil = [2010, 2014, 2018, 2022, 2026].map((y) => { const i = ay.indexOf(y + '-01'); const j = y === 2010 ? 0 : i; return j < 0 ? '' : `<text class="eks" x="${X(j)}" y="${Hh + 15}" text-anchor="${y === 2010 ? 'start' : y === 2026 ? 'end' : 'middle'}">${y}</text>`; }).join('');
+  const cizgi = seriler.map((s) => `<polyline points="${s.v.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" class="${s.cls || ''}" style="${s.cls ? '' : `stroke:${s.renk}`}" stroke-width="${s.kalin || 1.6}" ${s.kesik ? 'stroke-dasharray="4 3"' : ''}/>`).join('');
   const et = seriler.map((s) => ({ y: Number(Y(s.v[n - 1])), s })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 11) et[i].y = et[i - 1].y + 11;
-  const son = et.map((e) => `<text x="${gw + 4}" y="${(e.y + 3).toFixed(1)}" font-size="11" font-weight="700" ${e.s.cls ? 'class="gts"' : `fill="${e.s.renk}"`}>×${e.s.v[n - 1] >= 100 ? Math.round(e.s.v[n - 1]) : virgul(e.s.v[n - 1], 1)}</text>`).join('');
+  for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 12) et[i].y = et[i - 1].y + 12;
+  const son = et.map((e) => `<text x="${gw + 4}" y="${(e.y + 3).toFixed(1)}" font-size="11.5" font-weight="700" ${e.s.cls ? 'class="gts"' : `style="fill:${e.s.yazi || e.s.renk}"`}>×${e.s.v[n - 1] >= 100 ? Math.round(e.s.v[n - 1]) : virgul(e.s.v[n - 1], 1)}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${Hh + 18}" width="100%" role="img" aria-label="Sistem, BIST100 ve PPF birikimli getirisi">${izg}${cizgi}${yil}${son}</svg>`;
 }
 function gecmisBeklenti(eg, tu) { // kaydırmalı pencerelerde reel getiri dağılımı (aylık eğriden)
@@ -856,12 +883,12 @@ function gecmisBeklenti(eg, tu) { // kaydırmalı pencerelerde reel getiri dağ�
 function beklentiKarti(eg, tu) {
   const b = gecmisBeklenti(eg, tu), s1 = (x) => (x >= 0 ? '+' : '−') + nf(0).format(Math.abs(x));
   const satir = (ad, k) => `<div class="gtr"><span>${ad}</span><b class="${k.p5 >= 0 ? 'up' : 'dn'}">${s1(k.p5)}</b><span>${s1(k.p25)}</span><b>${s1(k.p50)}</b><span>${s1(k.p75)}</span><span>${s1(k.p95)}</span></div>`;
-  return `<h3 style="margin-top:14px">BEKLENTİ ARALIĞI · REEL</h3>
-    <div class="card tight gtab" style="margin:0"><div class="gth"><span>süre</span><span>kötü %5</span><span>%25</span><span>orta</span><span>%75</span><span>iyi %5</span></div>${satir('1 yıl', b[12])}${satir('3 yıl*', b[36])}</div>
-    <div class="note">Simülasyonda her başlangıç ayından 1 ya da 3 yıl ilerisine bakıldı (${b[12].n} ve ${b[36].n} kaydırmalı pencere). 1 yıllık pencerelerin %${nf(0).format(b[12].neg)}'i reel olarak eksi bitti, en kötüsü ${s1(b[12].min)}. * 3 yıl: yıllık ortalama. Pencereler üst üste biner; bağımsız 3 yıllık dönem sayısı 6 civarıdır, bu yüzden "3 yılda hiç kaybetmedi" bir garanti değildir. Borsadan çıkan hisseler eksik olduğu için gerçek beklentiyi yılda yaklaşık 0,3–1,5 puan daha düşük tut. Yatırım tavsiyesi değildir.</div>`;
+  return `<div class="kr-b"><h4>Beklenti aralığı, reel</h4>
+    <div class="card tight gtab"><div class="gth"><span>Süre</span><span>Kötü %5</span><span>%25</span><span>Orta</span><span>%75</span><span>İyi %5</span></div>${satir('1 yıl', b[12])}${satir('3 yıl*', b[36])}</div>
+    <div class="note" style="margin-top:10px">Bir yıllık dönemlerin %${nf(0).format(b[12].neg)}'i reel olarak eksi bitti, en kötüsü ${s1(b[12].min)}. ${dok('beklenti', 'Nasıl okunur?', 'Beklenti aralığı', `<p>Simülasyonda her başlangıç ayından 1 ya da 3 yıl ilerisine bakıldı (${b[12].n} ve ${b[36].n} kaydırmalı pencere).</p><p>* 3 yıl: yıllık ortalama. Pencereler üst üste biner; bağımsız 3 yıllık dönem sayısı 6 civarıdır, bu yüzden «3 yılda hiç kaybetmedi» bir garanti değildir.</p><p>Borsadan çıkan hisseler eksik olduğu için gerçek beklentiyi yılda yaklaşık 0,3–1,5 puan daha düşük tut. Yatırım tavsiyesi değildir.</p>`)}</div></div>`;
 }
 function gecmisHtml() {
-  if (!GECMIS) return '<h3>SİSTEM GEÇMİŞİ</h3><div class="small sub">Yükleniyor… İnternet bağlantın yoksa bu sayfa ilk açılışta görünmez.</div>';
+  if (!GECMIS) return '<h3>Sistem geçmişi</h3><div class="small sub">Yükleniyor… İnternet bağlantın yoksa bu sayfa ilk açılışta görünmez.</div>';
   const g = GECMIS, kom = ayar.kom(), { eg, mdd, reelC, nomC, kisit } = gecmisEgri(kom), reel = store.get('gecmisReel', true);
   const ay = g.ay, tu = g.tufe_endeks, n = ay.length;
   const yilSon = (s, y) => s[ay.indexOf(y + '-12')];
@@ -872,29 +899,27 @@ function gecmisHtml() {
   const cgE = (s) => (Math.pow(s[n - 1] / tu[n - 1], 1 / yr) - 1) * 100;
   const xu = g.yillik_xu100, pp = g.yillik_ppf;
   const bol = (s) => s.map((v, i) => reel ? v / tu[i] : v);
-  const seri = [{ v: bol(g.xu100), renk: '#8C8880', kalin: 1.4 }, { v: bol(g.ppf), renk: '#D8B35A', kalin: 1.4 }, { v: bol(eg), cls: 'gs', kalin: 2.2 }];
-  if (!reel) seri.push({ v: tu, renk: '#B45309', kesik: true, kalin: 1.2 });
+  const seri = [{ v: bol(g.xu100), renk: 'var(--mut)', kalin: 1.5 }, { v: bol(g.ppf), renk: 'var(--gold)', yazi: 'var(--goldt)', kalin: 1.5 }, { v: bol(eg), cls: 'gs', kalin: 2.4 }];
+  if (!reel) seri.push({ v: tu, renk: 'var(--dn)', kesik: true, kalin: 1.3 });
   const kr = g.karar_gunu_reel, d1 = (x) => (x >= 0 ? '+' : '−') + nf(0).format(Math.abs(x));
   const satir = (y, i) => `<div class="gtr"><span>${y}${y === 2026 ? '*' : ''}</span><b class="${nom[i] >= 0 ? 'up' : 'dn'}">${d1(nom[i])}</b><b class="${rl[i] >= 0 ? 'up' : 'dn'}">${d1(rl[i])}</b><span>${d1(xu[i])}</span><span>${d1(pp[i])}</span><span>${d1(enf[i])}</span></div>`;
-  const mal = '%' + nf(2).format(kom * 100);
-  return `<h3>SİSTEM GEÇMİŞİ · SİMÜLASYON</h3>
-    <div class="small sub" style="line-height:1.5;margin-top:-4px">Kuralların 2010'dan ${trTarih(g.veri_sonu)}'a kadar geriye dönük uygulanması. Gerçek sonuç değildir.</div>
+  const mal = '%' + nf(2).format(kom * 100), sat = (a, b, cls = '') => `<div class="row"><span class="sub">${a}</span><b class="${cls}">${b}</b></div>`;
+  return `<h3>Sistem geçmişi</h3>
+    <div class="small sub">Kuralların 2010'dan ${trTarih(g.veri_sonu)}'a kadar geriye dönük uygulanması. Simülasyondur, gerçek sonuç değildir.</div>
+    <div class="seg"><button class="${reel ? 'on' : ''}" aria-pressed="${reel}" data-act="gecmisMod" data-v="reel">Reel</button><button class="${!reel ? 'on' : ''}" aria-pressed="${!reel}" data-act="gecmisMod" data-v="nom">Nominal</button></div>
+    <div class="card">${gecmisGrafik(seri, ay)}
+      <div class="leje" style="margin:10px 0 0"><span><i></i>Sistem</span><span><i style="border-color:var(--mut)"></i>BIST100</span><span><i style="border-color:var(--gold)"></i>PPF</span>${reel ? '<span>1 = enflasyon</span>' : '<span><i class="kes" style="border-color:var(--dn)"></i>Enflasyon</span>'}</div></div>
+    <div class="card tight">
+      ${sat('Sistem, yıllık reel', '%' + nf(1).format(reelC))}${sat('Sistem, yıllık nominal', '%' + nf(1).format(nomC))}
+      ${sat('BIST100 ve PPF, yıllık reel', `${pct(cgE(g.xu100), 1)} ve ${pct(cgE(g.ppf), 1)}`)}
+      ${sat('1 TL bugün ne oldu?', `${num(eg[n - 1], 0)} TL <span class="small muted">(reel ${num(eg[n - 1] / tu[n - 1], 0)})</span>`)}
+      ${sat('En büyük düşüş', `−%${nf(1).format(Math.abs(mdd))}`, 'dn')}${sat('En kötü yıl (reel)', pct(Math.min(...rl), 0), 'dn')}</div>
     <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu.</div>
-    <div class="seg"><button class="${reel ? 'on' : ''}" data-act="gecmisMod" data-v="reel">REEL</button><button class="${!reel ? 'on' : ''}" data-act="gecmisMod" data-v="nom">NOMİNAL</button></div>
-    <div class="card" style="margin:0">${gecmisGrafik(seri, ay)}
-      <div style="display:flex;gap:12px;font-size:11px;color:var(--sub);margin-top:6px;flex-wrap:wrap"><span><b style="color:var(--txt)">━</b> sistem</span><span><span style="color:#8C8880">━</span> BIST100</span><span><span style="color:#D8B35A">━</span> PPF</span>${reel ? '<span>1 = enflasyon</span>' : '<span><span style="color:#B45309">┅</span> enflasyon</span>'}</div></div>
-    <div class="card tight" style="margin:0">
-      <div class="row"><span class="small sub">Sistem, yıllık reel</span><b>%${nf(1).format(reelC)}</b></div>
-      <div class="row"><span class="small sub">Sistem, yıllık nominal</span><b>%${nf(1).format(nomC)}</b></div>
-      <div class="row"><span class="small sub">BIST100 · PPF, yıllık reel</span><b>${pct(cgE(g.xu100), 1)} · ${pct(cgE(g.ppf), 1)}</b></div>
-      <div class="row"><span class="small sub">1 TL → bugün (nominal · reel)</span><b>${num(eg[n - 1], 0)} · ${num(eg[n - 1] / tu[n - 1], 0)} TL</b></div>
-      <div class="row"><span class="small sub">En büyük düşüş</span><b class="dn">−%${nf(1).format(Math.abs(mdd))}</b></div>
-      <div class="row"><span class="small sub">En kötü yıl (reel)</span><b class="dn">${pct(Math.min(...rl), 0)}</b></div></div>
-    <div class="card tight gtab" style="margin:0"><div class="gth"><span>yıl</span><span>sistem</span><span>reel</span><span>BIST100</span><span>PPF</span><span>TÜFE</span></div>${YILLAR.map((y, i) => satir(y, i)).join('')}</div>
+    <div class="kr-b"><h4>Yıl yıl, yüzde</h4><div class="card tight gtab"><div class="gth"><span>Yıl</span><span>Sistem</span><span>Reel</span><span>BIST100</span><span>PPF</span><span>TÜFE</span></div>${YILLAR.map((y, i) => satir(y, i)).join('')}</div>
+    <div class="note" style="margin-top:10px">* 2026: ${kisaTarih(g.veri_sonu)}'e kadar. Ayarlar'daki işlem maliyetin (${mal}, her alış ve satışta) kullanıldı${kisit ? '; değer simülasyonun sınırına (0 ile %0,6) çekildi' : ''}. Maliyeti değiştirirsen sayfa yeniden hesaplanır.</div></div>
     ${beklentiKarti(eg, tu)}
-    <div class="note">Yüzde olarak, yıllık. * 2026: ${kisaTarih(g.veri_sonu)}'e kadar. Maliyet: Ayarlar'daki işlem maliyetin (${mal}, her alış ve satışta) kullanıldı${kisit ? '; değer simülasyonun sınırına (0 ile %0,6) çekildi' : ''}. Maliyeti değiştirirsen bu sayfa kendiliğinden yeniden hesaplanır.</div>
     <div class="note">Karar gününü ayın son gününden farklı seçseydin reel getiri yılda %${nf(0).format(kr.min)} ile %${nf(0).format(kr.max)} arasında değişirdi (22 farklı günün ortalaması %${nf(0).format(kr.ort)}; maliyet %0,20 için). Burada gösterilen, kuralın uyguladığı ay sonu günüdür. Bu fark şans payıdır, tekrarlanmasını beklemek yanlış olur.</div>
-    <details class="detay" style="margin:0"><summary><span>Varsayımlar</span><small>nasıl hesaplandı</small></summary><div class="detay-ic"><ul class="gvar">${g.varsayim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="note">Hazırlanma: ${trTarih(g.uretim)}. Kurallar değişince bu simülasyon yeniden hazırlanır; tarih eskiyse güncel kurallarla uyuşmayabilir.</div></div></details>
+    <details class="ky-det"><summary><span class="ky-sum-t">Varsayımlar</span><i class="ky-chev"></i></summary><div class="ky-det-b"><ul class="gvar">${g.varsayim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="note">Hazırlanma: ${trTarih(g.uretim)}. Kurallar değişince bu simülasyon yeniden hazırlanır; tarih eskiyse güncel kurallarla uyuşmayabilir.</div></div></details>
     <div class="note">Geçmiş getiri geleceği garanti etmez. Simülasyonda gerçek hayattaki gecikmeler, aracı kurum farkları ve geçmiş tedbir kararları tam yansımaz. Yatırım tavsiyesi değildir.</div>`;
 }
 const NORMAL_DUSUS = 33; // testte (gerçekçi emirlerle) ay sonu kuralının en derin düşüşü
@@ -929,19 +954,19 @@ function reelKazanc(p) { // ay ay ve toplam: sen, PPF, gram altın, enflasyon; a
 }
 function karneDeger(p) {
   const r = reelKazanc(p);
-  if (!r) return '<div class="small sub" style="line-height:1.5">Bir ay sonu geçince burada her ay tek satır oluşur: senin paran, PPF, altın ve enflasyon aynı sürede ne yaptı.</div>';
+  if (!r) return '<div class="small sub">Bir ay sonu geçince burada her ay tek satır oluşur: senin paran, PPF, altın ve enflasyon aynı sürede ne yaptı.</div>';
   const fE = r.sen - r.enf, fP = r.sen - r.ppf, f = (x) => nf(1).format(Math.abs(x)), ayni = Math.abs(r.fark) < Math.max(1, r.dursa * 0.003);
   const cevap = ayni ? `Şimdilik PPF ile aynı.${p.holdings.length || p.cash.gold.units ? '' : ' Paran PPF\'de beklediği için bu normal; fark, sistem hisseye ya da altına geçince oluşur.'}`
-    : `Sistem PPF'ye göre <span class="${kzSinif(r.fark)}">${tl(Math.abs(r.fark))}</span> ${r.fark > 0 ? 'kazandırdı' : 'geride bıraktı'}.`;
+    : `Sistem PPF'ye göre <span class="${kzSinif(r.fark)}">${tl(Math.abs(r.fark))}</span> ${r.fark > 0 ? 'kazandırdı' : 'geride kaldı'}.`;
   const yz = (x) => Math.abs(x) < 0.05 ? '%0,0' : pct(x), h = (x, ek = '') => `<span class="${x === null ? '' : kzSinif(Math.abs(x) < 0.05 ? 0 : x * 100)}">${x === null ? '–' : ek + yz(x)}</span>`, duz = (x, ek = '') => `<span>${x === null ? '–' : ek + yz(x)}</span>`;
   const sat = (ad, x, cls = '') => `<div class="dk ${cls}"><span>${ad}</span>${h(x.sen)}${duz(x.ppf)}${duz(x.altin)}${duz(x.enf, x.tahmin ? '≈' : '')}</div>`;
   const son = r.satir.slice(-12).reverse();
   const bas = `${fE >= 0 ? 'Enflasyonu' : 'Enflasyonun'} ${f(fE)} puan ${fE >= 0 ? 'geçtin' : 'gerisindesin'}${ayni ? '' : `, PPF'${fP >= 0 ? 'yi' : 'nin'} ${f(fP)} puan ${fP >= 0 ? 'geçtin' : 'altında kaldın'}`}.`;
   return `<div class="dk-c kr-c">${cevap}</div>
-    <div class="small sub" style="margin-top:6px;line-height:1.5">Bugün <b>${tl(r.simdi)}</b>, hep PPF'de dursaydı <b>${tl(r.dursa)}</b>. ${bas}</div>
+    <div class="small sub" style="margin-top:6px">Bugün <b>${tl(r.simdi)}</b>, hep PPF'de dursaydı <b>${tl(r.dursa)}</b>. ${bas}</div>
     <div class="dk h" style="margin-top:12px"><span></span><span>Sen</span><span>PPF</span><span>Altın</span><span>Enflasyon</span></div>${son.map((x) => sat(`${AY3[+x.ay.slice(5) - 1]} ’${x.ay.slice(2, 4)}${x.suruyor ? '<em>sürüyor</em>' : ''}`, x)).join('')}${sat(`Toplam<em>${r.n} ay</em>`, r, 'top')}
-    ${r.n < 12 ? `<div class="ky-kutu"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bırakma kararı için Portföy'deki çıkış kriteri geçerli.</div>` : ''}
-    ${nasil('deger', `Para giriş-çıkışın hesaptan arındırılır; «PPF'de dursaydı» tutarına aynı günlerde aynı para eklenir. PPF net, altın masrafsız gram altındır. «≈»: o ayın enflasyonu açıklanmadı, son açıklanan ay kullanıldı. Bu sürümden önceki günlerin altın fiyatı haftalık grafikten yaklaşık alınır. Kayıt telefonda tutulur, uygulamayı ay sonlarında açman gerekir.`)}`;
+    ${r.n < 12 ? `<div class="ky-kutu" style="margin-top:12px"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bırakma kararı için Portföy'deki çıkış kriteri geçerli.</div>` : ''}
+    ${nasil('deger', `Para giriş-çıkışın hesaptan arındırılır; «PPF'de dursaydı» tutarına aynı günlerde aynı para eklenir. PPF net, altın masrafsız gram altındır. «≈»: o ayın enflasyonu açıklanmadı, son açıklanan ay kullanıldı.</p><p>Bu sürümden önceki günlerin altın fiyatı haftalık grafikten yaklaşık alınır. Kayıt telefonda tutulur, uygulamayı ay sonlarında açman gerekir.`)}`;
 }
 const SOK_ESIK = -5; /* BIST100 günlük değişimi bu seviyeye eşit ya da altındaysa sakin not çıkar */
 function sokGunu() {
@@ -953,10 +978,10 @@ function sokGunu() {
 function sokKarti(V) {
   const d = sokGunu(); if (d === null) return '';
   const pf = V && V.hisseler.length ? ` Portföyün bugün ${pct(gunlukFark(V))}.` : '';
-  return `<div class="card sok"><span class="ct">Sert düşüş günü</span>
-    <div style="font-weight:800;font-size:17px;margin-top:4px">BIST100 ${kisaTarih(D.dataDate)} günü %${virgul(Math.abs(d), 1)} düştü.${pf}</div>
-    <div class="small sub" style="margin-top:6px;line-height:1.55">Bu büyüklükte günler 2010'dan beri 35 kez yaşandı, yani yılda yaklaşık 2. Geçmişte bu günlerde sistem endeksin kabaca yarısı kadar düştü.</div>
-    <div class="small sub" style="margin-top:6px;line-height:1.55">Bugün kuralları değiştirmene gerek yok. Karar günü ve çıkış sinyalleri her zamanki gibi geçerli; listende iş varsa onu yap, yoksa bekle. Testlerde panik satışı ya da acil korunma sonucu iyileştirmedi.</div></div>`;
+  return `<div class="card sok">${kb('Sert düşüş günü')}
+    <div class="buyuk">BIST100 ${kisaTarih(D.dataDate)} günü %${virgul(Math.abs(d), 1)} düştü.${pf}</div>
+    <div class="small sub" style="margin-top:6px">Bu büyüklükte günler 2010'dan beri 35 kez yaşandı, yani yılda yaklaşık 2. Geçmişte bu günlerde sistem endeksin kabaca yarısı kadar düştü.</div>
+    <div class="small sub" style="margin-top:6px">Bugün kuralları değiştirmene gerek yok. Karar günü ve çıkış sinyalleri her zamanki gibi geçerli; listende iş varsa onu yap, yoksa bekle. Testlerde panik satışı ya da acil korunma sonucu iyileştirmedi.</div></div>`;
 }
 let SON_KALAN = null, SAKIN_PK = null;
 function sakinOnay(ek) {
@@ -970,7 +995,7 @@ function sakinOnay(ek) {
 
 function ekranBugun() {
   const saat = trSimdi().getHours(), selam = saat < 11 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
-  let h = `<div class="head" style="justify-content:flex-start"><div style="flex:1;min-width:0"><div class="wm">İvme<i>.</i></div><div class="subt" style="margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button></div></div>`;
+  let h = `<div class="head"><div><div class="wm">İvme<i>.</i></div><div class="subt">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button></div></div>`;
   if (!D.decision) return h + `<div class="banner red">${ICON.warn}<span>Motor eski sürümde. GitHub'daki motor.py dosyasını güncelle.</span></div>`;
   const p = pfOku(), V = degerleme(p);
   anlikKaydet(p, V);
@@ -1012,78 +1037,76 @@ function ekranBugun() {
   const eksik = p.holdings.filter((x) => x.eksik);
   if (eksik.length) h += `<div class="banner red">${ICON.warn}<span>${eksik.map((x) => x.code).join(', ')} için lot ve maliyet eksik. Portföy sekmesinden tamamla.</span></div>`;
 
-  const ne = neZaman();
-  const baslik = `${ne}: ${kalan.length} İŞLEM`;
-  const etiket = ayAcik ? (erken ? 'ERKEN GİRİŞ KARARI' : 'AY SONU KARARI') + (D.decision.isToday ? '' : ' · ' + kisaTarih(P.ap.date).toLocaleUpperCase('tr-TR')) : 'BUGÜNÜN KARARI';
-  const H = aylikHarita(p), buAy = H[D.dataDate.slice(0, 7)];
-  const degisim = ayar.gunluk() ? (V.hisseler.length ? ` · bugün <span class="${gunlukFark(V) >= 0 ? 'up' : 'dn'}">${pct(gunlukFark(V))}</span>` : '')
-    : (buAy !== undefined ? ` · bu ay <span class="${buAy >= 0 ? 'up' : 'dn'}">${pct(buAy)}</span>` : '');
-  const dag = [['hisse', V.hisse], ['ppf', V.ppf], ['altın', V.altin]].filter((x) => x[1] > V.toplam * 0.005);
-  const dagYazi = dag.length === 1 ? (dag[0][0] === 'ppf' ? 'Tamamı PPF\'de' : dag[0][0] === 'altın' ? 'Tamamı altın fonunda' : 'Tamamı hissede') : `%${Math.round(V.hisse / (V.toplam || 1) * 100)} hisse`;
-  const gunluk = ppfGunlukNet() * V.ppf;
   h += ozetPano(P, V, B, kalan, eski, ayAcik ? `${erken ? 'Erken giriş kararı' : 'Ay sonu kararı'} · ${kisaTarih(P.ap.date)}` : '', toplamIs > 0);
-  h += `<div class="hero"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <span style="font-size:18px;color:#8C8880;font-weight:600">TL</span></div>
-    <div class="chips">${V.hisseler.length ? '' : `<span class="chipx g">↗ +${tl(gunluk)} / gün</span>`}<span class="chipx">${dagYazi}</span>${degisim ? `<span class="chipx">${degisim.replace(/^ · /, '')}</span>` : ''}</div>
-    ${hero30(p)}<div class="qa"><a href="#liste"><svg viewBox="0 0 24 24"><path d="M5 18V11M10 18V6M15 18v-4M20 18V9"/></svg>Piyasa</a><button data-act="karne"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3-5 3V4Z"/></svg>Karnem</button><button data-act="saglik"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Sistem</button></div></div>`;
-  if (kalan.length) h += `<div class="strip act" data-k="etiket"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div><div style="flex:1;min-width:0"><div style="font-size:11px;letter-spacing:.06em;opacity:.85">${etiket}</div><b>${baslik.charAt(0) + baslik.slice(1).toLocaleLowerCase('tr-TR')}</b><div class="s">Aşağıdaki işleri sırayla yap. Satışlar limitli emirle, alımlar kapanışa yakın.</div>
-    <div class="prog" style="background:rgba(255,255,255,.3)"><i style="width:${biten / toplamIs * 100}%;background:#fff"></i></div><div class="s">${biten}/${toplamIs} tamamlandı</div></div></div>`;
-  if (ppfDurum().kaynak === null) h += `<div class="banner red">${ICON.warn}<span>PPF'nin 1 yıllık getirisi otomatik alınamadı. <a href="#altin" style="color:inherit;font-weight:800">Altın sekmesinden</a> ${ppfEt()} fonunun 1 yıllık getirisini gir.${P.ppfBekle ? ' Hisse alımları bu değer girilince listelenecek, çünkü hangi hisselerin PPF\'yi geçtiği buna bağlı.' : ''}</span></div>`;
+  if (ppfDurum().kaynak === null) h += `<div class="banner red">${ICON.warn}<span>PPF'nin 1 yıllık getirisi otomatik alınamadı. <a href="#altin" style="font-weight:700">Altın sekmesinden</a> ${ppfEt()} fonunun 1 yıllık getirisini gir.${P.ppfBekle ? ' Hisse alımları bu değer girilince listelenecek, çünkü hangi hisselerin PPF\'yi geçtiği buna bağlı.' : ''}</span></div>`;
   h += tedbirliEldekiler(V);
 
-  // 1) yapılacaklar (her işin altında aracı kuruma yazılacak emir satırı ve gerekçesi)
-  if (kalan.length) {
-    const kom = ayar.kom(), esikP = ppfDurum().thr;
-    h += `<div class="h2row" id="isler"><h2>${(ne === 'BUGÜN' || ne === 'YARIN' ? ne : ne + ' GÜNÜ').charAt(0) + (ne === 'BUGÜN' || ne === 'YARIN' ? ne : ne + ' GÜNÜ').slice(1).toLocaleLowerCase('tr-TR')} yapılacaklar</h2></div><div class="card tight">`;
-    for (const s of P.satis) { const sn = satisNedeni(s); h += isSatiri({ cls: 'sat', chip: 'SAT', baslik: s.code, detay: `≈ ${tl(s.tutar)}${sn ? '' : ' · ' + s.neden}`, uyari: [s.tf ? satisNotu(s) : '', lkNot(s.code, s.tutar)].filter(Boolean).join(' '), alt: s.tf ? '' : satisNotu(s), key: s.key, emir: emirSatiri(s, 'SAT'), neden: sn }); }
-    for (const a of P.azalt) h += isSatiri({ cls: 'azalt', chip: 'AZALT', baslik: a.code, detay: `≈ ${tl(a.tutar)} · ${a.neden}`, uyari: a.tf ? satisNotu(a) : '', alt: a.tf ? '' : satisNotu(a), key: a.key, emir: emirSatiri(a, 'SAT'), neden: `payı portföyün ${yuzde(a.pay)}'i; ay sonunda %15'i aşan hisse %10'a indirilir${ib('tavan')}` });
-    for (const a of P.alis) h += isSatiri({ cls: 'al', chip: 'AL', baslik: a.code, detay: `≈ ${tl(a.tutar)}${a.yedek ? ' · yedekten' : ''}`, uyari: [a.risk ? '⚠ Son 10 günde %40\'tan fazla yükseldi: tedbir riski yüksek, mutlaka kontrol et.' : '', lkNot(a.code, a.tutar)].filter(Boolean).join(' '), key: a.key, atla: true, emir: emirSatiri(a, 'AL'), neden: alisNedeni(a, esikP) });
-    if (P.transfer) h += isSatiri({ cls: 'gold', chip: 'GEÇİŞ', baslik: P.transfer.yon === 'altina' ? 'PPF → ALTIN' : 'ALTIN → PPF', detay: P.pay === 100 ? 'boştaki paranın tamamı altın fonuna' : 'boştaki paranın tamamı PPF\'ye', key: P.transfer.key, emir: emirSatiri(P.transfer, 'TR'), neden: bostaNeden(B) + ' ' + ib('bosta') });
-    h += `</div><div class="grid2"><button class="btn sm" data-act="topluOnay">✓ Hepsini yaptım</button><button class="btn ghost sm" data-act="emirKopyala">Emirleri kopyala</button></div><span class="okmsg" id="emirMsg"></span>`;
-    if (P.transfer && P.transfer.yon === 'altina') h += aracIpucu(p);
-    if (P.alis.length) h += paraKontrolu(P, V, B, kom);
-    if (P.satis.length || P.azalt.length) h += `<div class="note">Satış: sabah limitli emri gir (gün sonuna kadar geçerli). Dolmazsa 17:50'de iptal edip piyasa emriyle sat. Satılan hissenin parası hesaba 2 iş günü sonra geçer; PPF'ye o zaman aktarılır.</div>`;
-    if (P.alis.length) h += `<div class="banner warn">${ICON.warn}<span>Tedbir ve pazar bilgisi otomatik kontrol edildi${D.tedbirInfo && D.tedbirInfo.at ? ` (${D.tedbirInfo.at.slice(11, 16)})` : ''}. Yine de aracı kurum ekranında brüt takas, tek fiyat ya da Yakın İzleme Pazarı görürsen <b>Atla</b>'ya bas, yerine sıradaki yedek gelir.</span></div>`;
-    if (P.alis.length && P.ap.tutar < P.ap.hedefTutar * 0.98) h += `<div class="note">Boştaki para her alıma %10 (${tl(P.ap.hedefTutar)}) vermeye yetmiyor: kalan para alımlara eşit bölündü, her biri ≈ ${tl(P.ap.tutar)}. Eldeki hisseler satılıp dengelenmez.</div>`;
-    if (P.bosSlot > 0 && P.ap && P.ap.ok) h += `<div class="note">Şartları geçen hisse sayısı ${HISSE_SAYISI}'dan az: ${P.bosSlot} hissenin payı boşta (${payYazi(B.secim)}) kalır.</div>`;
-  }
+  // 1) iş varsa her şeyden önce: sırayla girilecek emirler
+  if (kalan.length) h += islerKarti(P, V, B, p, biten, toplamIs);
 
-  // 2) sistem bu karara nasıl vardı; para yer değiştirecekse nereye
+  // 2) para: toplam, seyir, dağılım
+  const H = aylikHarita(p), buAy = H[D.dataDate.slice(0, 7)];
+  const degisim = ayar.gunluk() ? (V.hisseler.length ? `<span>bugün <span class="${gunlukFark(V) >= 0 ? 'up' : 'dn'}">${pct(gunlukFark(V))}</span></span>` : '')
+    : (buAy !== undefined ? `<span>bu ay <span class="${buAy >= 0 ? 'up' : 'dn'}">${pct(buAy)}</span></span>` : '');
+  const dag = [['hisse', V.hisse], ['ppf', V.ppf], ['altın', V.altin]].filter((x) => x[1] > V.toplam * 0.005);
+  const dagYazi = dag.length === 1 ? (dag[0][0] === 'ppf' ? 'Tamamı PPF\'de' : dag[0][0] === 'altın' ? 'Tamamı altın fonunda' : 'Tamamı hissede') : `%${Math.round(V.hisse / (V.toplam || 1) * 100)} hisse`;
+  const pay = (x) => `%${nf(0).format(x / (V.toplam || 1) * 100)}`, gunluk = ppfGunlukNet() * V.ppf;
+  const dagIc = `${bks('Hisseler', tl(V.hisse), '', pay(V.hisse))}${bks(ppfEt(), tl(V.ppf), '', pay(V.ppf))}${bks(AltinEt(), tl(V.altin), '', pay(V.altin))}${V.ppf > 0.5 ? `<p>PPF'deki paran bugünkü faizle günde yaklaşık <b>${tl(gunluk)}</b> kazanıyor (vergi düşülmüş).</p>` : ''}`;
+  h += `<div class="hero"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <small>TL</small></div>
+    <div class="he-s">${dok('dagilim', dagYazi, 'Paran nerede?', dagIc)}${V.hisseler.length ? '' : `<span><span class="up">+${tl(gunluk)}</span> / gün</span>`}${degisim}</div>${hero30(p)}</div>`;
+
+  // 3) sistem bu karara nasıl vardı; para yer değiştirecekse nereye
   h += kararYolu(P, V, B);
   if (kalan.length) h += yerKarti(V, P);
   const dd = dususDurumu(p), dususVar = dd && dd.dd <= -10;
   if (dususVar) h += dususKarti(dd.dd, p, V);
 
-  // 3) senden istenen tek şey: birden çok kart varsa sırayla, her gün en çok biri
-  const ipucu = (metin, act, id = '') => `<div class="card" style="display:flex;gap:10px;align-items:flex-start">${ICON.tip}<div style="flex:1"><div class="small" style="line-height:1.55">${metin}</div><button class="btn xs ghost" style="margin-top:8px" data-act="${act}"${id ? ` data-id="${id}"` : ''}>Tamam</button></div></div>`;
+  // 4) senden istenen tek şey: birden çok kart varsa sırayla, her gün en çok biri
+  const ipucu = (metin, act, id = '') => `<div class="card ipu">${ICON.tip}<div>${metin}<button class="btn xs ghost" data-act="${act}"${id ? ` data-id="${id}"` : ''}>Tamam</button></div></div>`;
   const tip = tavsiyeBul(p, V, P), tipKart = () => ipucu(tip.metin, 'tavsiyeTamam', tip.id), acil = tip && ['sat-gecikti', 'kotu-ay'].includes(tip.id);
   const sor = [
     () => (acil ? tipKart() : ''),
+    () => (store.get('kutuTanit', false) ? '' : ipucu('<b>Altı noktalı yazılara, rakamlara ve (i) işaretine dokun.</b> Açıklaması ya da dökümü küçük bir kutuda açılır. Geri tuşu da kutuyu kapatır.', 'kutuTanit')),
     () => { const zn = zararNotuMetni(p); return zn ? ipucu(zn, 'zararTamam') : ''; },
     () => yedekHatirlatma(p),
-    () => { const mt = mutabakatGerekli(p); return mt ? `<div class="card" style="border-color:rgba(158,167,179,.35)"><div class="lbl">AY SONU MUTABAKATI · ${AYLAR[parseIso(mt + '-01').getMonth()].toLocaleUpperCase('tr-TR')}</div><div class="small sub" style="margin:6px 0 10px;line-height:1.5">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>` : ''; },
+    () => { const mt = mutabakatGerekli(p); return mt ? `<div class="card">${kb('Ay sonu mutabakatı', { sag: AYLAR[parseIso(mt + '-01').getMonth()] })}<div class="small sub" style="margin:-2px 0 12px">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>` : ''; },
     () => (typeof kyKiraHatirlat === 'function' ? kyKiraHatirlat() : ''),
     () => (typeof hnHatirlat === 'function' ? hnHatirlat() : ''),
     () => (tip ? tipKart() : '')
   ];
   for (const f of sor) { const x = f(); if (x) { h += x; break; } }
 
-  // 4) takip: başlıktan özeti okunur, istenirse açılır
-  h += '<div class="bolum"><h2>Takip</h2></div>';
-  if (typeof tkHafta === 'function') h += tkHafta(p, V, P, B, kalan.length > 0) + tkGunler(V, B);
-  h += karneSatiri(p, V);
+  // 5) takip: başlıktan özeti okunur, istenirse açılır
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V));
   return h;
+}
+function islerKarti(P, V, B, p, biten, toplamIs) { // yapılacaklar: emir satırı önde, gerekçe ve kurallar kutuda
+  const ne = neZaman(), gunAd = (ne === 'BUGÜN' || ne === 'YARIN' ? ne : ne + ' GÜNÜ'), kom = ayar.kom(), esikP = ppfDurum().thr;
+  const nasilGir = `<ul class="bk-l"><li><b>Satış:</b> sabah limitli emri gir, gün sonuna kadar geçerli olsun. Dolmazsa 17:50'de iptal edip piyasa emriyle sat.</li><li><b>Alış:</b> kapanışa yakın al.</li><li><b>Para:</b> satılan hissenin parası hesaba 2 iş günü sonra geçer; PPF'ye o zaman aktarılır.</li></ul>`;
+  let h = `<div class="card isler" id="isler">${kb(`${gunAd.charAt(0) + gunAd.slice(1).toLocaleLowerCase('tr-TR')} yapılacaklar`, { i: bi('emirnot', 'Emirleri nasıl gireceğim?', nasilGir), sag: `${biten}/${toplamIs}` })}<div class="prog" role="img" aria-label="${toplamIs} işin ${biten} tanesi tamam"><i style="width:${biten / toplamIs * 100}%"></i></div>`;
+  for (const s of P.satis) { const sn = satisNedeni(s); h += isSatiri({ cls: 'sat', chip: 'SAT', baslik: s.code, detay: `≈ ${tl(s.tutar)}${sn ? '' : ' · ' + s.neden}`, uyari: [s.tf ? satisNotu(s) : '', lkNot(s.code, s.tutar)].filter(Boolean).join(' '), alt: s.tf ? '' : satisNotu(s), key: s.key, emir: emirSatiri(s, 'SAT'), neden: sn }); }
+  for (const a of P.azalt) h += isSatiri({ cls: 'azalt', chip: 'AZALT', baslik: a.code, detay: `≈ ${tl(a.tutar)} · ${a.neden}`, uyari: a.tf ? satisNotu(a) : '', alt: a.tf ? '' : satisNotu(a), key: a.key, emir: emirSatiri(a, 'SAT'), neden: `payı portföyün ${yuzde(a.pay)}'i; ay sonunda %15'i aşan hisse %10'a indirilir.` });
+  for (const a of P.alis) h += isSatiri({ cls: 'al', chip: 'AL', baslik: a.code, detay: `≈ ${tl(a.tutar)}${a.yedek ? ' · yedekten' : ''}`, uyari: [a.risk ? '⚠ Son 10 günde %40\'tan fazla yükseldi: tedbir riski yüksek, mutlaka kontrol et.' : '', lkNot(a.code, a.tutar)].filter(Boolean).join(' '), key: a.key, atla: true, emir: emirSatiri(a, 'AL'), neden: alisNedeni(a, esikP) });
+  if (P.transfer) h += isSatiri({ cls: 'gold', chip: 'GEÇİŞ', baslik: P.transfer.yon === 'altina' ? 'PPF → ALTIN' : 'ALTIN → PPF', detay: P.pay === 100 ? 'boştaki paranın tamamı altın fonuna' : 'boştaki paranın tamamı PPF\'ye', key: P.transfer.key, emir: emirSatiri(P.transfer, 'TR'), neden: bostaNeden(B) + '.' });
+  h += `<div class="note" style="margin:2px 0 0">Koda dokun: neden, emri kopyala${P.alis.length ? ', atla' : ''}.</div><div class="is-d"><div class="grid2"><button class="btn sm" data-act="topluOnay">✓ Hepsini yaptım</button><button class="btn ghost sm" data-act="emirKopyala">Emirleri kopyala</button></div><span class="okmsg" id="emirMsg"></span>`;
+  if (P.alis.length) h += paraKontrolu(P, V, B, kom);
+  if (P.alis.length) h += `<div class="kontrol"><b>Almadan önce:</b> aracı kurumda brüt takas, tek fiyat ya da Yakın İzleme Pazarı görürsen ${dok('atla', 'o alımı atla', 'Neden atlayayım?', `<p>Tedbir ve pazar bilgisi her akşam otomatik kontrol edilir${D.tedbirInfo && D.tedbirInfo.at ? ` (son: ${D.tedbirInfo.at.slice(11, 16)})` : ''}, ama gün içinde yeni tedbir gelebilir.</p><p>Brüt takastaki ya da tek fiyattaki hisse zor alınıp satılır. Hissenin koduna dokunup <b>Bu alımı atla</b> dersen yerine sıradaki yedek gelir.</p>`)}.</div>`;
+  if (P.alis.length && P.ap.tutar < P.ap.hedefTutar * 0.98) h += `<div class="note" style="margin-top:10px">Boştaki para her alıma %10 (${tl(P.ap.hedefTutar)}) vermeye yetmiyor: kalan para alımlara eşit bölündü, her biri ≈ ${tl(P.ap.tutar)}. Eldeki hisseler satılıp dengelenmez.</div>`;
+  if (P.bosSlot > 0 && P.ap && P.ap.ok) h += `<div class="note" style="margin-top:10px">Şartları geçen hisse sayısı ${HISSE_SAYISI}'dan az: ${P.bosSlot} hissenin payı boşta (${payYazi(B.secim)}) kalır.</div>`;
+  if (P.transfer && P.transfer.yon === 'altina') h += aracIpucu(p);
+  return h + '</div></div>';
 }
 function satisNedeni(s) {
   const st = D.stocks[s.code];
-  if (s.neden && s.neden.startsWith('Kısa vadeli') && st && st.e9 && st.e21) return `kısa vadeli trend aşağı döndü: 9 günlük ortalama (${num(st.e9, 2)}) 21 günlüğün (${num(st.e21, 2)}) altında${ib('ema')}`;
-  if (s.neden === 'Ay sonu listesinde yok') return `yeni ay listesinde ilk ${HISSE_SAYISI}'da değil; yerine daha güçlü hisse alınır${ib('mom')}`;
-  if (s.neden === 'Borsa zayıf') return `borsa zayıf (BIST100 200 günlük ortalamanın altında): ay sonunda bütün hisseler satılır${ib('sma200')}`;
+  if (s.neden && s.neden.startsWith('Kısa vadeli') && st && st.e9 && st.e21) return `kısa vadeli trend aşağı döndü: 9 günlük ortalama (${num(st.e9, 2)}) 21 günlüğün (${num(st.e21, 2)}) altında. Kârda da olsa zararda da olsa ertesi gün satılır.`;
+  if (s.neden === 'Ay sonu listesinde yok') return `yeni ay listesinde ilk ${HISSE_SAYISI}'da değil; yerine daha güçlü hisse alınır.`;
+  if (s.neden === 'Borsa zayıf') return 'borsa zayıf (BIST100 200 günlük ortalamanın altında): ay sonunda bütün hisseler satılır.';
   return '';
 }
 function alisNedeni(a, esik) {
   const r = (D.decision.ranked || []).find((x) => x.code === a.code);
   if (!r) return '';
-  return `listede ${a.rank}. sırada${a.yedek ? ' (yedek)' : ''}; 12 aylık getirisi ${pct(r.mom)}${esik !== null && esik !== undefined ? `, PPF eşiği ${pct(esik * 100)}` : ''}${ib('mom')}`;
+  return `listede ${a.rank}. sırada${a.yedek ? ' (yedek)' : ''}; 12 aylık getirisi (son ay hariç) ${pct(r.mom)}${esik !== null && esik !== undefined ? `, PPF eşiği ${pct(esik * 100)}` : ''}.`;
 }
 function emirSatiri(x, tur) {
   if (tur === 'SAT') return x.tf ? `SAT ${x.code} · ${num(x.lot)} lot · kapanış seansında (tek fiyat)` : `SAT ${x.code} · ${num(x.lot)} lot · LİMİT ${num(x.limit, 2)} TL · günlük`;
@@ -1100,7 +1123,7 @@ function paraKontrolu(P, V, B, kom) {
   if (V.altin > 0.5) parca.push(`altın ${tl(V.altin)}`);
   if (satis > 0.5) parca.push(`bugünkü satışlar ${tl(satis)}`);
   return `<div class="kontrol${eksik > Math.max(500, gerekli * 0.01) ? ' eksik' : ''}"><b>Para yeterli mi?</b> Alımlar için ≈ ${tl(gerekli)} gerekiyor; kullanılabilir ≈ ${tl(var_)} (${parca.join(' + ')}). ${eksik > Math.max(500, gerekli * 0.01) ? `<b>⚠ ≈ ${tl(eksik)} eksik.</b> Son alımı atla ya da lotu azalt.` : '<b>✓ Yeterli.</b>'}
-    ${fondan > 0.5 ? `<div style="margin-top:6px">Alımdan önce ${fon} fonundan ≈ ${tl(fondan)} sat; paranın hesaba geçme süresine dikkat${ib('valor')}. Satış gelirleri çoğu aracı kurumda aynı gün alımda kullanılabilir.</div>` : ''}</div>`;
+    ${fondan > 0.5 ? `<div style="margin-top:6px">Alımdan önce ${fon} fonundan ≈ ${tl(fondan)} sat; ${dokS('valor', 'paranın hesaba geçme süresine')} dikkat. Satış gelirleri çoğu aracı kurumda aynı gün alımda kullanılabilir.</div>` : ''}</div>`;
 }
 function yedekHatirlatma(p) {
   if (window.BMCloud && window.BMCloud.kullanici && window.BMCloud.kullanici()) return '';
@@ -1109,63 +1132,47 @@ function yedekHatirlatma(p) {
   if (ertele && ertele > bugun) return '';
   const gun = son ? Math.round((parseIso(bugun) - parseIso(son)) / 86400000) : null;
   if (gun !== null && gun < 30) return '';
-  return `<div class="card yedek"><span class="ct">Yedek al</span><div class="small" style="margin:6px 0 10px;line-height:1.5">${gun === null ? 'Portföy kayıtların sadece bu telefonda duruyor.' : `Son yedek ${gun} gün önce alındı.`} Telefon değişirse ya da site verisi silinirse hepsi gider. Yedeği Google Drive'a kaydet; gerekirse Ayarlar'dan geri yüklersin.</div>
+  return `<div class="card yedek">${kb('Yedek al')}<div class="small" style="margin:-2px 0 12px">${gun === null ? 'Portföy kayıtların sadece bu telefonda duruyor.' : `Son yedek ${gun} gün önce alındı.`} Telefon değişirse ya da site verisi silinirse hepsi gider. Yedeği Google Drive'a kaydet; gerekirse Ayarlar'dan geri yüklersin.</div>
     <div class="grid2"><button class="btn sm" data-act="yedekAl">Drive'a yedekle</button><button class="btn ghost sm" data-act="yedekErtele">Sonra</button></div></div>`;
 }
 const cubuk = (dilim) => `<div class="dag">${dilim.filter((d) => d[0] > 0.004).map((d) => `<i style="flex:${d[0].toFixed(4)};background:${d[1]}"></i>`).join('')}</div>`;
 function yerKarti(V, P) { // yalnız yapılacak iş varken: para nereden nereye gidiyor?
   const t = V.toplam || 1, H = P.hedef;
-  const yer = [[ppfEt(), V.ppf, H.ppf, '#111111'], [AltinEt(), V.altin, H.altin, '#C98A1A'], ['Hisseler', V.hisse, H.hisse, '#2E9E57']];
+  const yer = [[ppfEt(), V.ppf, H.ppf, 'var(--plat)'], [AltinEt(), V.altin, H.altin, 'var(--gold)'], ['Hisseler', V.hisse, H.hisse, 'var(--up)']];
   const esik = Math.max(1000, t * 0.01);
   const fark = yer.filter((y) => Math.abs(y[2] - y[1]) >= esik).length;
   const satir = (y) => {
-    const f = y[2] - y[1];
-    const d = Math.abs(f) < esik ? '<span class="up">✓ yerinde</span>' : f > 0 ? `<span class="up">+${tl(f)} girecek</span>` : `<span class="dn">−${tl(-f)} çıkacak</span>`;
-    const pasif = y[1] < 0.5 && y[2] < 0.5;
-    return `<div class="leg" style="${pasif ? 'color:#8C8880' : ''}"><span><i style="background:${y[3]}"></i><span style="display:block"><span style="display:block">${y[0]}</span>${pasif ? '' : `<span class="small" style="display:block;font-weight:500">${d}</span>`}</span></span><b style="font-weight:${pasif ? 500 : 700}">${num(y[2])}</b></div>`;
+    const f = y[2] - y[1], d = Math.abs(f) < esik ? '<small class="up">✓ yerinde</small>' : f > 0 ? `<small class="up">+${tl(f)} girecek</small>` : `<small class="dn">−${tl(-f)} çıkacak</small>`;
+    return `<div class="leg"><span><i style="background:${y[3]}"></i><span>${y[0]}${d}</span></span><b>${num(y[2])}</b></div>`;
   };
-  return `<div class="card"><div class="h2row"><span class="ct">Paran nerede olmalı</span><span class="small" style="font-weight:600;color:${fark ? 'var(--amber)' : 'var(--upt)'}">${fark ? `${fark} yerde değişiklik` : '✓ Her şey yerinde'}</span></div>
-    <div style="margin-top:12px"><div class="dagrow"><span>Şimdi</span>${cubuk(yer.map((y) => [y[1] / t, y[3]]))}</div><div class="dagrow"><span>Sonra</span>${cubuk(yer.map((y) => [y[2] / t, y[3]]))}</div></div>
-    <div style="margin-top:6px">${yer.filter((y) => y[1] >= 0.5 || y[2] >= 0.5).map(satir).join('')}</div></div>`;
-}
-function piyasaOlcer() {
-  const m = D.market, f = Math.max(0, Math.min(1, (m.diffPct + 30) / 60)), n = 30;
-  let cizgi = '';
-  for (let i = 0; i < n; i++) {
-    const g = i / (n - 1), a = Math.PI * (1 - g), c = Math.cos(a), sn = Math.sin(a);
-    const renk = g <= f ? (m.ok ? '#2E9E57' : '#C98A1A') : Math.abs(g - 0.5) < 0.02 ? '#8C8880' : '#E1DDD5';
-    cizgi += `<line x1="${(120 + c * 76).toFixed(1)}" y1="${(118 - sn * 76).toFixed(1)}" x2="${(120 + c * 98).toFixed(1)}" y2="${(118 - sn * 98).toFixed(1)}" stroke="${renk}" stroke-width="5" stroke-linecap="round"/>`;
-  }
-  const isaret = m.diffPct >= 0 ? '+' : '−';
-  return `<div style="display:flex;justify-content:center"><svg width="240" height="140" viewBox="0 0 240 140" role="img" aria-label="BIST 100 ortalamaya göre ${yuzde1(m.diffPct)} ${m.diffPct >= 0 ? 'üstünde' : 'altında'}">${cizgi}
-    <text x="120" y="112" text-anchor="middle" font-size="30" font-weight="700" fill="#111111" font-family="Barlow Condensed">${isaret}%${nf(1).format(Math.abs(m.diffPct))}</text>
-    <text x="120" y="132" text-anchor="middle" font-size="11" fill="#6B6862" font-family="Barlow Condensed">200 günlük ortalamaya göre</text></svg></div>
-    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:10px"><span>zayıf</span><span>BIST100 ${num(m.xu100)} · ortalama ${num(m.sma200)}</span><span>güçlü</span></div>`;
+  return `<div class="card">${kb('Paran nerede olmalı', { sag: `<span class="${fark ? 'am' : 'up'}">${fark ? `${fark} yerde değişiklik` : '✓ Her şey yerinde'}</span>` })}
+    <div class="dagrow"><span>Şimdi</span>${cubuk(yer.map((y) => [y[1] / t, y[3]]))}</div><div class="dagrow"><span>Sonra</span>${cubuk(yer.map((y) => [y[2] / t, y[3]]))}</div>
+    <div style="margin-top:8px">${yer.filter((y) => y[1] >= 0.5 || y[2] >= 0.5).map(satir).join('')}</div></div>`;
 }
 function bostaOlcer(B) {
   if (B.ppf === null || B.net === null) return '';
   const mx = Math.max(Math.abs(B.ppf), Math.abs(B.net), 1), w = (v) => Math.max(4, Math.abs(v) / mx * 100);
   return `<div class="small muted">Son 12 ay, net getiri</div>
-    <div class="mini"><span>PPF</span><i style="width:${w(B.ppf)}%;background-color:#111111"></i><b>${pct(B.ppf)}</b></div>
-    <div class="mini" style="margin-bottom:10px"><span>Altın</span><i style="width:${w(B.net)}%;background-color:#C98A1A"></i><b>${pct(B.net)}</b></div>`;
+    <div class="mini"><span>PPF</span><i style="width:${w(B.ppf)}%;background:var(--plat)"></i><b>${pct(B.ppf)}</b></div>
+    <div class="mini" style="margin-bottom:10px"><span>Altın</span><i style="width:${w(B.net)}%;background:var(--gold)"></i><b>${pct(B.net)}</b></div>`;
 }
 function satisNotu(s) {
   const yer = `Para → ${s.hedef}`;
-  return s.tf ? `Tek fiyat tedbiri var: limit kullanma, kapanış seansında sat. ${yer}` : `Limit <b style="color:var(--txt)">${num(s.limit, 2)} TL</b> (son kapanış +%${virgul(ayar.limitPay(), 1)}) · dolmazsa 17:50'de piyasa emri · ${yer}${ib('limit')}`;
+  return s.tf ? `Tek fiyat tedbiri var: limit kullanma, kapanış seansında sat. ${yer}` : `Limit <b>${num(s.limit, 2)} TL</b> (son kapanış +%${virgul(ayar.limitPay(), 1)}) · dolmazsa 17:50'de piyasa emri · ${yer}`;
 }
 function gunlukFark(V) {
   let once = 0, simdi = 0;
   for (const h of V.hisseler) if (h.s && h.s.d !== null) { simdi += h.deger; once += h.deger / (1 + h.s.d / 100); }
   return once ? ((simdi - once) / (V.toplam - simdi + once)) * 100 : 0;
 }
-function isSatiri(o) { // girilecek emir ana satır; gerekçe "Neden?" ile açılır, uyarılar hep açıkta
+function isSatiri(o) { // satırda yalnız girilecek emir ve «Yaptım» durur; neden, kopyala ve atla kodun kutusunda, uyarılar hep açıkta
   const emir = o.emir ? o.emir.replace(/^(AL|SAT) \S+ · /, o.cls === 'azalt' ? '$1 ' : '') : ''; // AZALT'ta kısmi satış olduğu açık yazılır
-  return `<div class="row isrow">
-    <div class="is-ana"><div class="is-ust"><span class="chip ${o.cls}">${o.chip}</span><span class="code">${o.baslik}</span><span class="small sub">${o.detay}</span></div><div class="is-emir">${esc(emir)}</div></div>
+  const ic = `${o.neden ? `<p><b>Neden:</b> ${o.neden}</p>` : ''}${o.alt ? `<p>${o.alt}</p>` : ''}<div class="emir" style="margin-top:12px"><code>${esc(o.emir || '')}</code><button data-act="kopyalaTek" data-txt="${esc(o.emir || '')}" aria-label="${esc(o.baslik)} emrini kopyala">Kopyala</button></div>${o.atla ? `<button class="btn ghost sm" data-act="atla" data-key="${o.key}" aria-label="${esc(o.baslik)} alımını atla">Bu alımı atla</button>` : ''}`;
+  return `<div class="isrow">
+    <button class="is-ana" ${kt('is_' + o.key, `${o.chip} ${o.baslik}`, ic)}><span class="is-ust"><span class="chip ${o.cls}">${o.chip}</span><span class="code">${o.baslik}</span><span class="small sub">${o.detay}</span></span></button>
     <button class="btn xs" data-act="yaptim" data-key="${o.key}">✓ Yaptım</button>
-    ${o.uyari ? `<div class="is-uy">${o.uyari}</div>` : ''}
-    <div class="is-alt">${o.emir ? `<button class="lnk" data-act="kopyalaTek" data-txt="${esc(o.emir)}" aria-label="${esc(o.baslik)} emrini kopyala">Emri kopyala</button>` : ''}${o.atla ? `<button class="lnk" data-act="atla" data-key="${o.key}" aria-label="${esc(o.baslik)} alımını atla">Atla</button>` : ''}${o.neden || o.alt ? '<button class="lnk" data-act="nedenAc" aria-expanded="false">Neden?</button>' : ''}</div>
-    ${o.neden || o.alt ? `<div class="neden" hidden>${o.neden ? `<b>Neden:</b> ${o.neden}` : ''}${o.alt ? `<div style="margin-top:${o.neden ? 4 : 0}px">${o.alt}</div>` : ''}</div>` : ''}</div>`;
+    <div class="is-emir">${esc(emir)}</div>
+    ${o.uyari ? `<div class="is-uy">${o.uyari}</div>` : ''}</div>`;
 }
 function mutabakatGerekli(p) {
   const me = D.decision.monthEnd; const ay = me.slice(0, 7);
@@ -1185,42 +1192,39 @@ function emirMetni(P) {
 
 function ekranPortfoy() {
   const p = pfOku(), V = degerleme(p);
-  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `<div class="hbtns"><button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button><button class="btn sm" data-act="yeniIslem" style="border-radius:6px">+ İşlem</button></div>`);
+  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `<div class="hbtns"><button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button><button class="btn xs" style="min-height:40px" data-act="yeniIslem">+ İşlem</button></div>`);
   if (V.toplam <= 0 && !p.holdings.length) return h + kurulumKarti();
   const kzAcik = V.hisseler.reduce((a, x) => a + (x.eksik ? 0 : x.kz), 0);
   const yil = D.dataDate.slice(0, 4);
   const satislar = p.trades.filter((t) => t.side === 'SAT' && t.date.startsWith(yil));
   const kzGer = satislar.reduce((a, t) => a + (t.pl || 0), 0);
-  h += `<div class="hero"><div class="lbl">Portföy değeri</div><div class="big">${num(V.toplam)} <span style="font-size:18px;color:#8C8880;font-weight:600">TL</span></div>
-    <div class="grid2" style="margin-top:12px"><div><div class="lbl">Açık kâr/zarar</div><div class="${kzSinif(kzAcik)}" style="font-weight:800;font-size:18px">${kzTl(kzAcik)}</div></div>
-    <div><div class="lbl">Gerçekleşen ${yil}</div><div class="${kzSinif(kzGer)}" style="font-weight:800;font-size:18px">${kzTl(kzGer)}</div>${satislar.length ? `<div class="small" style="color:#9A968F">${satislar.length} satış, ${satislar.filter((t) => t.pl > 0).length} kârlı</div>` : ''}</div></div></div>`;
+  h += `<div class="hero"><div class="lbl">Portföy değeri</div><div class="big">${num(V.toplam)} <small>TL</small></div>
+    <div class="he-a"><div><div class="lbl">${dok('acikkz', 'Açık kâr/zarar', 'Açık kâr/zarar', '<p>Elindeki hisselerin bugünkü değeri ile maliyeti arasındaki fark. Satmadığın için kesinleşmedi, her gün değişir. Alış masrafı maliyete dahildir.</p>')}</div><b class="${kzSinif(kzAcik)}">${kzTl(kzAcik)}</b></div>
+    <div><div class="lbl">${dok('gerkz', `Gerçekleşen ${yil}`, `Gerçekleşen ${yil}`, `<p>Bu yıl sattığın hisselerin toplam kâr ya da zararı, masraf düşülmüş. Fon kazancı burada yok.</p>`)}</div><b class="${kzSinif(kzGer)}">${kzTl(kzGer)}</b>${satislar.length ? `<small>${satislar.length} satış, ${satislar.filter((t) => t.pl > 0).length} kârlı</small>` : ''}</div></div></div>`;
 
-  h += `<h2>Hisseler</h2>`;
-  h += V.hisseler.length ? `<div class="card tight">${V.hisseler.map((x) => {
-    const s = x.s;
-    const durum = !s ? '<span class="chip tut">VERİ YOK</span>' : s.x ? '<span class="chip sat">SAT</span>' : '<span class="chip al">TUT</span>';
-    const pay = V.toplam ? x.deger / V.toplam * 100 : 0;
-    const kv = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-    let ic = '';
-    if (s) ic += kv('Son fiyat', num(s.p, 2) + ' TL' + (ayar.gunluk() ? ` · bugün <span class="${s.d >= 0 ? 'up' : 'dn'}">${pct(s.d)}</span>` : ''));
-    if (!x.eksik) ic += kv('Maliyet', num(x.cost, 2) + ' TL');
+  h += `<div class="card">${kb('Hisseler', { sag: V.hisseler.length ? `${V.hisseler.length} hisse` : '' })}${V.hisseler.length ? V.hisseler.map((x) => {
+    const s = x.s, pay = V.toplam ? x.deger / V.toplam * 100 : 0, tdb = tedbirEtiketi(x.code, true), t = tedbirBul(x.code);
+    const durum = !s ? '<span class="chip tut">Veri yok</span>' : s.x ? '<span class="chip sat">SAT</span>' : '<span class="chip al">TUT</span>';
+    let ic = x.eksik ? '' : `<div class="bk-v ${kzSinif(x.kz)}">${kzTl(x.kz)} <small>${pct(x.kzPct)}</small></div>`;
+    if (s) ic += bks('Son fiyat', num(s.p, 2) + ' TL', '', ayar.gunluk() ? `bugün ${pct(s.d)}` : '');
+    if (!x.eksik) ic += bks('Maliyet', num(x.cost, 2) + ' TL');
     if (!x.eksik && x.date) {
       const gun = Math.max(0, Math.round((parseIso(D.dataDate) - parseIso(x.date)) / 86400000)), pp = ppfDonem(x.date, D.dataDate), f = x.kzPct - pp;
-      ic += kv('Alış', `${kisaTarih(x.date)} · ${gun} gün`) + kv(`PPF aynı sürede${ib('ppffark')}`, `${pct(pp)} · <span class="${f >= 0 ? 'up' : 'dn'}">fark ${puan(f)}</span>`);
+      ic += bks('Alış', kisaTarih(x.date), '', `${gun} gün önce`) + bks('PPF aynı sürede', pct(pp), '', 'aynı para PPF\'de dursaydı') + bks('PPF\'ye göre fark', puan(f), f >= 0 ? 'up' : 'dn');
     }
-    if (s) ic += kv(`Kısa vadeli trend${ib('ema')}`, s.x ? '<span class="dn">aşağı döndü, sat</span>' : '<span class="up">yukarı, tut</span>');
-    const tdb = tedbirEtiketi(x.code, true);
-    return `<details class="hs"${x.eksik ? ' open' : ''}><summary><div style="min-width:0"><div class="code">${x.code}</div><div class="small sub">${x.eksik ? 'lot/maliyet eksik' : `${num(x.lot)} lot · payı <span class="${pay > ayar.tavan() * 100 ? 'dn' : ''}">${yuzde(pay)}</span>`}</div>${tdb ? `<div style="margin-top:4px">${tdb}</div>` : ''}</div>
-      <div class="hs-d"><b>${x.eksik ? '–' : tl(x.deger)}</b>${x.eksik ? '' : `<span class="small ${kzSinif(x.kz)}">${kzTl(x.kz)} · ${pct(x.kzPct)}</span>`}</div>${durum}</summary>
-      <div class="hs-ic">${ic}<button class="btn xs ghost" data-act="duzenle" data-kod="${x.code}">Düzenle</button></div></details>`;
-  }).join('')}</div>` : `<div class="card note">Elinde hisse yok.</div>`;
+    ic += bks('Portföydeki payı', yuzde1(pay), pay > ayar.tavan() * 100 ? 'dn' : '', pay > ayar.tavan() * 100 ? 'ay sonunda %10\'a indirilir' : '');
+    if (s) ic += bks('Kısa vadeli trend', s.x ? 'aşağı döndü, sat' : 'yukarı, tut', s.x ? 'dn' : 'up', '9 ve 21 günlük ortalama');
+    if (t) ic += bks('Tedbir', esc(t.ad), 'am', t.son ? `${kisaTarih(t.son)}'a kadar` : '');
+    ic += `<button class="btn ghost sm" data-act="duzenle" data-kod="${x.code}">Lot ya da maliyeti düzelt</button>`;
+    return `<button class="hs" data-kod="${x.code}" ${x.eksik ? 'data-act="duzenle"' : kt('hs_' + x.code, x.code, ic)}><span style="min-width:0"><span class="code">${x.code}</span><span class="small sub hs-a">${x.eksik ? 'lot ve maliyet eksik, tamamla' : `${num(x.lot)} lot, payı <span class="${pay > ayar.tavan() * 100 ? 'dn' : ''}">${yuzde(pay)}</span>`}</span>${tdb ? `<span class="hs-t">${tdb}</span>` : ''}</span>
+      <span class="hs-d"><b>${x.eksik ? '–' : tl(x.deger)}</b>${x.eksik ? '' : `<span class="small ${kzSinif(x.kz)}">${pct(x.kzPct)}</span>`}</span>${durum}</button>`;
+  }).join('') : '<div class="note">Elinde hisse yok.</div>'}</div>`;
 
   const f = altinFiyat();
-  h += `<h2>Boştaki para</h2><div class="card tight">
-    <div class="row"><span><span style="color:var(--plat)">■</span> ${ppfEt()} <span class="small muted">(günlük faizle tahmini)</span></span><b>${tl(V.ppf)}</b></div>
-    <div class="row"><span><span style="color:var(--gold)">■</span> ${AltinEt()}${p.cash.gold.units ? ` <span class="small muted">${num(p.cash.gold.units, 0)} adet${f ? ' × ' + num(f, 2) : ''}</span>` : ''}</span><b>${tl(V.altin)}</b></div>
-    <div class="row"><span class="small sub">Kurala göre şu an</span><span class="small" style="font-weight:700">${payYazi(altinSecimi())}</span></div></div>
-    <div class="grid2"><button class="btn ghost sm" data-act="mutabakat" data-ay="">Bakiyeyi düzelt</button><button class="btn ghost sm" data-act="akis">Para ekle / çek</button></div>`;
+  h += `<div class="card">${kb('Boştaki para', { i: bi('bostanot', 'Boştaki para', `<p>Hisseye yatmayan para. Kurala göre şu an <b>${payYazi(altinSecimi())}</b> tarafında durmalı.</p><p>PPF tutarı günlük faizle tahmin edilir. Aracı kurumdaki rakamla fark oluşursa «Bakiyeyi düzelt» ile eşitle.</p>`), sag: `kural: ${payYazi(altinSecimi())}` })}
+    <div class="row"><span><i class="nk" style="background:var(--plat);margin-right:10px"></i>${ppfEt()}</span><b>${tl(V.ppf)}</b></div>
+    <div class="row"><span><i class="nk" style="background:var(--gold);margin-right:10px"></i>${AltinEt()}${p.cash.gold.units ? ` <span class="small muted">${num(p.cash.gold.units, 0)} adet${f ? ' × ' + num(f, 2) : ''}</span>` : ''}</span><b>${tl(V.altin)}</b></div>
+    <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-act="mutabakat" data-ay="">Bakiyeyi düzelt</button><button class="btn ghost sm" data-act="akis">Para ekle / çek</button></div></div>`;
 
   if (typeof haneKarti === 'function') h += haneKarti(V);
   h += '<div class="bolum"><h2>Geçmiş</h2></div>';
@@ -1228,24 +1232,21 @@ function ekranPortfoy() {
   const H = aylikHarita(p);
   const ag = AY3.map((_, i) => { const k = `${yil}-${String(i + 1).padStart(2, '0')}`; return H[k] !== undefined ? H[k] : null; });
   const sonAy = ag.reduce((x, v, i) => (v === null ? x : `${AYLAR[i]} ${pct(v)}`), '');
-  h += katla('aylik', `Aylık getiri · ${yil}`, sonAy, (() => {
-  const dolu = ag.filter((x) => x !== null).length;
-  if (dolu && dolu < 3) return `<div>${ag.map((v, i) => v === null ? '' : `<div class="row"><span>${AYLAR[i]}</span><b class="${kzSinif(v * 100)}">${pct(v)}</b></div>`).join('')}</div>`;
-  else if (dolu) {
-    const mx = Math.max(5, ...ag.filter((x) => x !== null).map(Math.abs)), K = 86 / mx;
-    return `<div><div class="mchart">${ag.map((v, i) => {
-      if (v === null) return `<div><div class="mtop"></div><div class="mbase"></div><div class="mbot"><span class="small muted">–</span></div><div class="mlab">${AY3[i]}</div></div>`;
-      const s = nf(1).format(Math.abs(v));
-      return v >= 0 ? `<div><div class="mtop"><span class="mv up">${s}</span><i style="height:${Math.max(2, v * K)}px;background:var(--up)"></i></div><div class="mbase"></div><div class="mbot"></div><div class="mlab">${AY3[i]}</div></div>`
-        : `<div><div class="mtop"></div><div class="mbase"></div><div class="mbot"><i style="height:${Math.max(2, -v * K * 0.45)}px;background:var(--dn)"></i><span class="mv dn">−${s}</span></div><div class="mlab">${AY3[i]}</div></div>`;
-    }).join('')}</div><div class="note" style="margin-top:8px">Para ekleme ve çekmeler getiriden ayrılır.</div></div>`;
-  } return '<div class="note">Grafik, uygulamayı kullandıkça dolacak: her gün açtığında o günün portföy değeri kaydedilir.</div>';
+  const aylik = katla('aylik', `Aylık getiri, ${yil}`, sonAy, (() => {
+    const dolu = ag.filter((x) => x !== null).length;
+    if (dolu && dolu < 3) return `<div>${ag.map((v, i) => v === null ? '' : `<div class="row"><span>${AYLAR[i]}</span><b class="${kzSinif(v * 100)}">${pct(v)}</b></div>`).join('')}</div>`;
+    else if (dolu) {
+      const mx = Math.max(5, ...ag.filter((x) => x !== null).map(Math.abs)), K = 86 / mx;
+      return `<div><div class="mchart">${ag.map((v, i) => {
+        if (v === null) return `<div><div class="mtop"></div><div class="mbase"></div><div class="mbot"><span class="small muted">–</span></div><div class="mlab">${AY3[i]}</div></div>`;
+        const s = nf(1).format(Math.abs(v));
+        return v >= 0 ? `<div><div class="mtop"><span class="mv up">${s}</span><i style="height:${Math.max(2, v * K)}px;background:var(--up)"></i></div><div class="mbase"></div><div class="mbot"></div><div class="mlab">${AY3[i]}</div></div>`
+          : `<div><div class="mtop"></div><div class="mbase"></div><div class="mbot"><i style="height:${Math.max(2, -v * K * 0.45)}px;background:var(--dn)"></i><span class="mv dn">−${s}</span></div><div class="mlab">${AY3[i]}</div></div>`;
+      }).join('')}</div><div class="note" style="margin-top:8px">Para ekleme ve çekmeler getiriden ayrılır.</div></div>`;
+    } return '<div class="note">Grafik, uygulamayı kullandıkça dolacak: her gün açtığında o günün portföy değeri kaydedilir.</div>';
   })());
-
-  h += kapananlarHtml(p);
-  if (p.trades.length) h += katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t) => `<div class="row"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</div>`).join('')}</div>`);
-  h += dolumKarti(p);
-  h += cikisKriteri();
+  const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t) => `<div class="row"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</div>`).join('')}</div>`);
+  h += grup(aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri());
   h += `<div class="grid2"><button class="btn ghost sm" data-act="karne">Karnem</button><button class="btn ghost sm" data-act="csv">İşlemleri indir</button></div>`;
   return h;
 }
@@ -1264,66 +1265,63 @@ function kapananlar(p) {
 function kapananlarHtml(p) {
   const K = kapananlar(p);
   if (!K.length) return '';
-  let h = '';
   const goster = KAPANAN_TUM ? K : K.slice(0, 8);
   const gecen = K.filter((x) => x.fark !== null && x.fark > 0).length, kar = K.filter((x) => (x.pl || 0) > 0).length;
   const ortGun = K.filter((x) => x.gun !== null).reduce((a, x, i, A) => a + x.gun / A.length, 0);
-  h += `<div>${goster.map((x) => `<div class="row" style="align-items:flex-start"><div style="min-width:0"><div class="code">${esc(x.code)}${x.azalt ? ' <span class="tag">azaltma</span>' : ''}</div>
+  const h = `<div>${goster.map((x) => `<div class="row" style="align-items:flex-start"><div style="min-width:0"><div class="code">${esc(x.code)}${x.azalt ? ' <span class="tag">azaltma</span>' : ''}</div>
       <div class="small sub">${x.alis ? kisaTarih(x.alis) + ' → ' : ''}${kisaTarih(x.date)}${x.gun !== null ? ` · ${x.gun} gün` : ''}</div>
       <div class="small muted">PPF aynı sürede ${x.pp !== null ? pct(x.pp) : '–'} · <span class="${(x.fark || 0) >= 0 ? 'up' : 'dn'}">fark ${puan(x.fark)}</span></div></div>
-      <div style="text-align:right;white-space:nowrap"><div class="${(x.pl || 0) >= 0 ? 'up' : 'dn'}" style="font-weight:800">${x.yuz !== null ? pct(x.yuz) : '–'}</div><div class="small ${(x.pl || 0) >= 0 ? 'up' : 'dn'}">${(x.pl || 0) >= 0 ? '+' : '−'}${tl(Math.abs(x.pl || 0))}</div></div></div>`).join('')}
+      <div style="text-align:right;white-space:nowrap"><b class="${(x.pl || 0) >= 0 ? 'up' : 'dn'}">${x.yuz !== null ? pct(x.yuz) : '–'}</b><div class="small ${(x.pl || 0) >= 0 ? 'up' : 'dn'}">${(x.pl || 0) >= 0 ? '+' : '−'}${tl(Math.abs(x.pl || 0))}</div></div></div>`).join('')}
     ${K.length > 8 ? `<div class="row" style="justify-content:center"><button class="btn xs ghost" data-act="kapananTum">${KAPANAN_TUM ? 'Daha az göster' : `Tümünü göster (${K.length})`}</button></div>` : ''}</div>
-    <div class="note">${K.length} satışın ${kar}'i kârlı; ${gecen}'i aynı sürede PPF'den fazla kazandırdı. Ortalama elde tutma ${Math.round(ortGun)} gün. Sistemin kazancı az sayıdaki büyük kazançtan gelir; tek tek işlemlere değil toplama bak.</div>`;
+    <div class="note" style="margin-top:8px">${K.length} satıştan ${kar} tanesi kârlı; ${gecen} tanesi aynı sürede PPF'den fazla kazandırdı. Ortalama elde tutma ${Math.round(ortGun)} gün. Sistemin kazancı az sayıdaki büyük kazançtan gelir; tek tek işlemlere değil toplama bak.</div>`;
   return katla('kapanan', 'Kapanan pozisyonlar', `${kar}/${K.length} kârlı`, h);
 }
 function ayarlarHtml() {
   const bulut = window.BMCloud && window.BMCloud.hazir();
   const kul = bulut ? window.BMCloud.kullanici() : null;
-  const el = tedbirElle();
-  return `<h3>AYARLAR</h3><div style="display:flex;flex-direction:column;gap:12px">
-    ${kaydetSatiri('komIn', virgul(store.get('kom', 0.2), 2), 'ör. 0,2', 'İşlem maliyeti (%, komisyon + fark)')}
-    ${kaydetSatiri('ppfAdIn', esc(ayar.ppfAd()), 'ör. ZP8', 'PPF fonu kodu', 'text')}
-    ${kaydetSatiri('altinAdIn', esc(ayar.altinAd()), 'ör. ZGOLD', 'Altın fonu kodu', 'text')}
-    ${kaydetSatiri('altinStopajIn', virgul(ayar.altinStopaj(), 1), 'ör. 17,5', 'Altın fonu stopaj oranı (%)')}
-    <div class="note">Altın fonunun günlük fiyatı motorun listesindeki fonlar için gelir (${esc((cfg('goldCodes', []) || []).join(', '))}). Başka bir fon seçersen GitHub'daki config.json dosyasına da ekle.</div>
-    <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Görünüm (gece modu)<button class="btn xs ghost" data-act="temaDegis">${TEMA_AD[ayar.tema()] || 'OTOMATİK'}</button></label>
-    <div class="note" style="margin-top:-6px">Otomatik: telefonun karanlık modunu izler. Dokundukça Otomatik, Açık, Koyu arasında döner.</div>
-    <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Günlük değişimi göster<button class="btn xs ${ayar.gunluk() ? '' : 'ghost'}" data-act="gunlukAc">${ayar.gunluk() ? 'AÇIK' : 'KAPALI'}</button></label>
-    <div class="note" style="margin-top:-6px">Kapalıyken ana ekranda günlük kâr/zarar yerine aylık sonuç görünür. Sık bakmak kayıp korkusunu büyütür.</div>
-    <label class="f" style="flex-direction:row;align-items:center;justify-content:space-between">Durumsal tavsiyeler<button class="btn xs ${ayar.tavsiye() ? '' : 'ghost'}" data-act="tavsiyeAc">${ayar.tavsiye() ? 'AÇIK' : 'KAPALI'}</button></label>
-    <details id="tdDetay"><summary class="lbl" style="cursor:pointer">TEDBİRLİ HİSSE EKLE (YEDEK)${el.length ? ` · ${el.length}` : ''}</summary>
-      <div class="note" style="margin:8px 0">Tedbirler her akşam KAP ve Borsa İstanbul'dan otomatik alınır. Otomatik bilgi gelmezse ya da aracı kurumda farklı bir tedbir görürsen buraya ekle; bitiş tarihinde kendiliğinden düşer.</div>
-      <div class="grid3"><input class="in" id="tdKod" placeholder="KOD" maxlength="6" style="text-transform:uppercase"><select class="in" id="tdLv">${[2, 3, 4, 5, 1].map((l) => `<option value="${l}">${TEDBIR_KISA[l]}</option>`).join('')}</select><input class="in" id="tdSon" type="date"></div>
-      <button class="btn ghost sm" style="margin-top:8px;width:100%" data-act="tedbirEkle">EKLE</button><span class="okmsg" id="tdMsg"></span>
-      ${el.map((x, i) => `<div class="row"><span><b>${esc(x.code)}</b> <span class="small sub">${TEDBIR_KISA[x.lv]}${x.son ? ' · ' + kisaTarih(x.son) + '\'a kadar' : ''}</span></span><button class="btn xs ghost" data-act="tedbirSil" data-i="${i}">SİL</button></div>`).join('')}
-    </details>
-    ${bulut ? `<div class="row" style="border:0;padding:0"><span class="small sub">${kul ? 'Bulut yedeği: ' + esc(kul.email || 'açık') : 'Bulut yedeği kapalı'}</span>${kul ? '<button class="btn xs ghost" data-act="cikisYap">ÇIKIŞ</button>' : '<button class="btn xs" data-act="girisYap">GOOGLE İLE GİR</button>'}</div>
-      ${kul ? `<div class="row" style="border:0;padding:0"><span class="small sub">Telefon bildirimleri: ${window.BMCloud.bildirimDurumu()}</span><button class="btn xs" data-act="bildirimAc">AÇ</button></div>` : ''}` : '<div class="note">Bulut yedeği ve bildirimler için Firebase kurulumu gerekiyor (KURULUM.md).</div>'}
-    <div class="lbl" style="margin-top:4px">YEDEK</div>
-    <div class="note" style="margin-top:-6px">"Yedek al" telefonun paylaşım menüsünü açar: Drive'ı seçip kaydet. ${store.get('sonYedek', null) ? `Son yedek: ${kisaTarih(store.get('sonYedek'))}.` : 'Henüz yedek alınmadı.'}</div>
-    <div class="grid2"><button class="btn ghost sm" data-act="yedekAl">YEDEK AL</button><button class="btn ghost sm" data-act="yedekYukle">YEDEĞİ YÜKLE</button></div>
-    <input type="file" id="yedekDosya" accept="application/json,.json" style="display:none">
-    <span class="okmsg" id="yedekMsg"></span>
-    <div class="grid2"><button class="btn ghost sm" data-act="sozluk">TERİMLER SÖZLÜĞÜ</button><button class="btn ghost sm" data-act="takvim">TAKVİME EKLE</button></div>
-    <button class="btn ghost sm" data-act="gecmis">SİSTEM GEÇMİŞİ (SİMÜLASYON)</button>
-    <button class="btn ghost sm" data-act="saglik">SİSTEM DURUMU</button></div>`;
+  const el = tedbirElle(), an = (act, ac, ad) => `<button class="anah" role="switch" aria-checked="${ac}" data-act="${act}" aria-label="${ad}"></button>`, git = (act, ad, alt = '') => `<button class="ay ay-l" data-act="${act}"><span>${ad}${alt ? `<small>${alt}</small>` : ''}</span></button>`;
+  return `<h3>Ayarlar</h3>
+    <div class="sh-g">Görünüm</div>
+    <div class="card tight"><div class="ay"><span>Tema</span><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr));width:min(230px,62%)" role="group" aria-label="Tema">${[['oto', 'Otomatik'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([v, ad]) => `<button class="${ayar.tema() === v ? 'on' : ''}" aria-pressed="${ayar.tema() === v}" data-act="temaDegis" data-v="${v}">${ad}</button>`).join('')}</div></div>
+      <div class="ay"><span>Günlük değişimi göster<small>Kapalıyken aylık sonuç görünür. Sık bakmak kayıp korkusunu büyütür.</small></span>${an('gunlukAc', ayar.gunluk(), 'Günlük değişimi göster')}</div>
+      <div class="ay"><span>Durumsal tavsiyeler<small>Kötü ay, geciken satış gibi durumlarda kısa not.</small></span>${an('tavsiyeAc', ayar.tavsiye(), 'Durumsal tavsiyeler')}</div></div>
+    <div class="sh-g">İşlem ve fonlar</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px">
+      ${kaydetSatiri('komIn', virgul(store.get('kom', 0.2), 2), 'ör. 0,2', 'İşlem maliyeti (%, komisyon + fark)')}
+      ${kaydetSatiri('ppfAdIn', esc(ayar.ppfAd()), 'ör. ZP8', 'PPF fonu kodu', 'text')}
+      ${kaydetSatiri('altinAdIn', esc(ayar.altinAd()), 'ör. ZGOLD', 'Altın fonu kodu', 'text')}
+      ${kaydetSatiri('altinStopajIn', virgul(ayar.altinStopaj(), 1), 'ör. 17,5', 'Altın fonu stopaj oranı (%)')}
+      <div class="note">Altın fonunun günlük fiyatı şu fonlar için gelir: ${esc((cfg('goldCodes', []) || []).join(', '))}. Başka bir fon seçersen GitHub'daki config.json dosyasına da ekle.</div>
+      <details id="tdDetay" class="ky-det" style="margin-bottom:-18px"><summary><span class="ky-sum-t">Tedbirli hisse ekle${el.length ? ` · ${el.length}` : ''}</span><i class="ky-chev"></i></summary><div class="ky-det-b">
+        <div class="note" style="margin-bottom:10px">Tedbirler her akşam otomatik alınır. Aracı kurumda farklı bir tedbir görürsen buraya ekle; bitiş tarihinde kendiliğinden düşer.</div>
+        <div class="grid3"><input class="in" id="tdKod" placeholder="Kod" maxlength="6" style="text-transform:uppercase" aria-label="Hisse kodu"><select class="in" id="tdLv" aria-label="Tedbir">${[2, 3, 4, 5, 1].map((l) => `<option value="${l}">${TEDBIR_KISA[l]}</option>`).join('')}</select><input class="in" id="tdSon" type="date" aria-label="Bitiş tarihi"></div>
+        <button class="btn ghost sm" style="margin-top:10px;width:100%" data-act="tedbirEkle">Ekle</button><span class="okmsg" id="tdMsg"></span>
+        ${el.map((x, i) => `<div class="row"><span><b>${esc(x.code)}</b> <span class="small sub">${TEDBIR_KISA[x.lv]}${x.son ? ' · ' + kisaTarih(x.son) + '\'a kadar' : ''}</span></span><button class="btn xs ghost" data-act="tedbirSil" data-i="${i}">Sil</button></div>`).join('')}</div></details></div>
+    <div class="sh-g">Yedek</div>
+    <div class="card"><div class="note" style="margin-bottom:12px">«Yedek al» telefonun paylaşım menüsünü açar: Drive'ı seçip kaydet. ${store.get('sonYedek', null) ? `Son yedek: ${kisaTarih(store.get('sonYedek'))}.` : 'Henüz yedek alınmadı.'}</div>
+      <div class="grid2"><button class="btn ghost sm" data-act="yedekAl">Yedek al</button><button class="btn ghost sm" data-act="yedekYukle">Yedeği yükle</button></div>
+      <input type="file" id="yedekDosya" accept="application/json,.json" style="display:none"><span class="okmsg" id="yedekMsg"></span>
+      ${bulut ? `<div class="row" style="margin-top:10px"><span class="small sub">${kul ? 'Bulut yedeği: ' + esc(kul.email || 'açık') : 'Bulut yedeği kapalı'}</span>${kul ? '<button class="btn xs ghost" data-act="cikisYap">Çıkış</button>' : '<button class="btn xs" data-act="girisYap">Google ile gir</button>'}</div>
+      ${kul ? `<div class="row"><span class="small sub">Telefon bildirimleri: ${window.BMCloud.bildirimDurumu()}</span><button class="btn xs" data-act="bildirimAc">Aç</button></div>` : ''}` : '<div class="note" style="margin-top:12px">Bulut yedeği ve bildirimler için Firebase kurulumu gerekiyor (KURULUM.md).</div>'}</div>
+    <div class="sh-g">Diğer</div>
+    <div class="card tight">${git('gecmis', 'Sistem geçmişi', '2010’dan bugüne simülasyon')}${git('saglik', 'Sistem durumu', 'Veri kaynakları ve son çalışmalar')}${git('takvim', 'Karar günlerini takvime ekle')}${git('sozluk', 'Terimler sözlüğü')}</div>`;
 }
 
 let LISTE_MOD = null;
 function listeSatirlari(liste, elde, esik) {
   const mx = Math.sqrt(Math.max(...liste.map((x) => x.mom), 1));
   let cizgiKondu = esik === null, h = '';
-  liste.forEach((x, i) => {
-    const gecmez = esik !== null && x.mom <= esik;
-    const kapali = alimaKapali(x.code) && !elde.includes(x.code);
-    if (gecmez && !cizgiKondu) { h += `<div class="esik"><i></i>PPF eşiği ${pct(esik)}${ib('ppfesik')}<i></i></div>`; cizgiKondu = true; }
-    const soluk = gecmez || kapali;
-    const etiket = gecmez ? '<span class="tag" style="background:#ECE9E3;color:#6B6862">PPF altı</span>' : `<span class="tag ${elde.includes(x.code) ? 'elde' : 'yeni'}">${elde.includes(x.code) ? 'Elde' : 'Yeni'}</span>`;
-    h += `<div class="lrow${soluk ? ' soluk' : ''}"><span class="rk">${soluk || !x.fRank ? '–' : x.fRank}</span>
-<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0"><span class="code">${x.code}</span>${etiket}${tedbirEtiketi(x.code, elde.includes(x.code))}${D.stocks[x.code] && D.stocks[x.code].tr ? '<span class="tag">⚠ hızlı yükseliş</span>' : ''}</span><span style="font-size:14px;font-weight:700;color:${soluk ? 'var(--mut)' : x.mom > 0 ? 'var(--upt)' : 'var(--txt)'};white-space:nowrap">${pct(x.mom)}</span></div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div class="mbar"><i style="width:${Math.max(6, Math.round(Math.sqrt(Math.max(x.mom, 0)) / mx * 100))}%;${soluk ? 'background:#CFCBC4' : ''}"></i></div><span class="small muted" style="width:60px;text-align:right">${num(x.price, 2)}</span></div></div></div>`;
+  liste.forEach((x) => {
+    const gecmez = esik !== null && x.mom <= esik, st = D.stocks[x.code] || {}, el = elde.includes(x.code), kapali = alimaKapali(x.code) && !el;
+    if (gecmez && !cizgiKondu) { h += `<div class="esik"><i></i><span>${dokS('ppfesik', `PPF eşiği ${pct(esik)}`)}</span><i></i></div>`; cizgiKondu = true; }
+    const soluk = gecmez || kapali, tdb = tedbirBul(x.code);
+    const hukum = kapali ? `Alınmaz: ${esc((tdb && tdb.ad) || 'tedbir')} var.` : gecmez ? `Alınmaz: PPF eşiğini (${pct(esik)}) geçemiyor.` : el ? 'Elinde var ve listede kalıyor.' : `Borsa güçlüyken alınabilir${x.fRank ? `; ${x.fRank}. sırada` : ''}.`;
+    const ic = `<div class="bk-v ${x.mom > 0 ? 'up' : 'dn'}">${pct(x.mom)}</div><p style="margin:2px 0 8px">12 ayda, son ay hariç. ${hukum}</p>${bks('Son fiyat', `${num(x.price, 2)} TL`)}${x.volMn ? bks('Günlük işlem', `${num(x.volMn)} mn TL`, '', x.volRank ? `hacimde ${x.volRank}. sırada` : '') : ''}${x.mcapRank ? bks('Şirket büyüklüğü', `${x.mcapRank}. sırada`) : ''}${st.e9 && st.e21 ? bks('Kısa vadeli trend', st.x ? 'aşağı' : 'yukarı', st.x ? 'dn' : 'up') : ''}${x.limitDays !== undefined && x.limitDays !== null ? bks('Tavan ya da taban günü', x.limitDays ? `${x.limitDays} gün` : 'yok', '', 'son 60 günde') : ''}${tdb ? bks('Tedbir', esc(tdb.ad), 'dn', tdb.son ? `${kisaTarih(tdb.son)}'a kadar` : '') : ''}${st.tr ? '<p class="am">Son 10 günde %40’tan fazla yükseldi; tedbir riski yüksek.</p>' : ''}`;
+    h += `<button class="lrow${soluk ? ' soluk' : ''}" ${kt('h_' + x.code, x.code, ic)}><span class="rk">${soluk || !x.fRank ? '–' : x.fRank}</span>
+      <span style="min-width:0"><span class="l-a"><span class="code">${x.code}</span>${el ? '<span class="tag elde">Elde</span>' : ''}${tedbirEtiketi(x.code, el)}${st.tr ? '<span class="tag">⚠ hızlı yükseliş</span>' : ''}</span><span class="mbar"><i style="width:${Math.max(4, Math.round(Math.sqrt(Math.max(x.mom, 0)) / mx * 100))}%"></i></span></span>
+      <span class="l-d"><b class="${soluk ? '' : x.mom > 0 ? 'up' : ''}">${pct(x.mom)}</b><small>${num(x.price, 2)}</small></span></button>`;
   });
-  if (!cizgiKondu && esik !== null) h += `<div class="esik"><i></i>PPF eşiği ${pct(esik)}<i></i></div>`;
+  if (!cizgiKondu && esik !== null) h += `<div class="esik"><i></i><span>${dokS('ppfesik', `PPF eşiği ${pct(esik)}`)}</span><i></i></div>`;
   return h;
 }
 function ekranListe() {
@@ -1334,51 +1332,51 @@ function ekranListe() {
   const bugunVar = !K.isToday && D.list;
   const mod = bugunVar ? (LISTE_MOD || (K.marketOk ? 'karar' : 'bugun')) : 'karar';
   const baslik = K.kind === 'erken' ? 'Erken giriş listesi' : 'Hisse listesi';
-  const alt = mod === 'karar' ? `${K.kind === 'erken' ? 'Erken giriş' : 'Ay sonu kararı'} · ${trTarih(K.date)} · ${A.length} uygun hisse` : `Bugünkü sıralama · ${trTarih(D.list.date)}`;
-  let h = `<div class="bolum" id="hisseler"><h2>${baslik}</h2><button class="btn xs ghost" data-act="sartlar">Şartlar</button><span>${alt}</span></div>`;
-  if (bugunVar) h += `<div class="seg"><button class="${mod === 'bugun' ? 'on' : ''}" data-act="listeMod" data-v="bugun">Bugün</button><button class="${mod === 'karar' ? 'on' : ''}" data-act="listeMod" data-v="karar">${K.kind === 'erken' ? 'Erken giriş' : 'Ay sonu kararı'}</button></div>`;
-  h += `<div class="pills" id="sartlar" style="display:none">${[`Hacimde ilk ${U.turnover || 200}`, `Piyasa değerinde ilk ${U.mcap || 300}`, 'Yıldız/Ana Pazar', 'Brüt takas ve üstü tedbir yok', 'Uzun vadeli trend yukarı (200 gün)', 'Kısa vadeli trend yukarı (9/21 gün)', 'Son 60 günde en çok 1 tavan ya da taban', esik !== null ? `12 aylık getiri PPF'nin üstünde (${pct(esik)})` : '12 aylık getiri PPF\'nin üstünde (değer yok)', K.marketOk ? 'Borsa güçlü ✓' : 'Borsa güçlü olmalı ✕'].map((t) => `<span class="pill">${t}</span>`).join('')}</div>`;
-  if (!K.marketOk) h += `<div class="banner red">${ICON.warn}<span><b>Borsa zayıf.</b> Güçlenene kadar bu listeden hisse alınmaz${mod === 'bugun' ? '; sıralama bilgi içindir' : ''}.</span></div>`;
-  if (D.tedbirInfo && !D.tedbirInfo.ok) h += `<div class="banner red">${ICON.warn}<span>Tedbir verisi bu akşam alınamadı. Almadan önce hissenin tedbir durumunu aracı kurumda kontrol et.</span></div>`;
-  if (U.segment && !U.segment.ok) h += `<div class="banner red">${ICON.warn}<span>Pazar bilgisi alınamadı: Alt Pazar ve Yakın İzleme Pazarı süzgeci çalışmıyor. Almadan önce hissenin pazarını kontrol et.</span></div>`;
-  const ex = K.excl || {};
-  const cikan = [];
+  const alt = mod === 'karar' ? `${K.kind === 'erken' ? 'Erken giriş' : 'Ay sonu kararı'}, ${trTarih(K.date)}. ${A.length} uygun hisse.` : `Bugünkü sıralama, ${trTarih(D.list.date)}.`;
+  const ex = K.excl || {}, cikan = [];
   if (ex.mcap && ex.mcap.length) cikan.push(`${ex.mcap.length} hisse piyasa değeri yüzünden`);
   if (ex.segment && ex.segment.length) cikan.push(`${ex.segment.length} hisse pazarı yüzünden (${ex.segment.slice(0, 6).join(', ')}${ex.segment.length > 6 ? '…' : ''})`);
-  const listeNotu = `${mod === 'karar' && K.scanned ? `${K.scanned} hisse tarandı. ` : ''}${cikan.length ? `Hacimde ilk ${U.turnover || 200}'den ${cikan.join(', ')} evrene alınmadı. ` : ''}Soluk satırlar alınmaz: ya son 12 ayda (son ay hariç) PPF'yi geçemiyor ya da brüt takas veya daha ağır bir tedbir altında. Tedbir ve pazar bilgisi her akşam KAP ve Borsa İstanbul'dan alınır${D.tedbirInfo && D.tedbirInfo.forDate ? `; ${kisaTarih(D.tedbirInfo.forDate)} işlem günü için` : ''}. "Hızlı yükseliş" son 10 günde %40'tan fazla artışı gösterir.`;
+  const sart = `<ul class="bk-l">${[`Hacimde ilk ${U.turnover || 200}, piyasa değerinde ilk ${U.mcap || 300}`, 'Yıldız ya da Ana Pazar', 'Brüt takas ve üstü tedbir yok', 'Uzun vadeli trend yukarı (200 gün)', 'Kısa vadeli trend yukarı (9/21 gün)', 'Son 60 günde en çok 1 tavan ya da taban', esik !== null ? `12 aylık getiri PPF'nin üstünde (${pct(esik)})` : '12 aylık getiri PPF\'nin üstünde (değer yok)', K.marketOk ? 'Borsa güçlü ✓' : 'Borsa güçlü olmalı ✕'].map((t) => `<li>${t}</li>`).join('')}</ul>
+    <p>${mod === 'karar' && K.scanned ? `${K.scanned} hisse tarandı. ` : ''}${cikan.length ? `Hacimde ilk ${U.turnover || 200}'den ${cikan.join(', ')} evrene alınmadı. ` : ''}Soluk satırlar alınmaz: ya PPF'yi geçemiyor ya da ağır bir tedbir altında. Tedbir ve pazar bilgisi her akşam KAP ve Borsa İstanbul'dan alınır${D.tedbirInfo && D.tedbirInfo.forDate ? `; ${kisaTarih(D.tedbirInfo.forDate)} işlem günü için` : ''}.</p>`;
   const kaynak = mod === 'karar' ? K.ranked.slice(0, 15).map((x) => ({ ...x, fRank: fr.get(x.code) || null })) : D.list.ranked.slice(0, 15).map((x) => ({ ...x, fRank: x.fRank || null }));
-  h += kaynak.length ? `<div class="card tight">${listeSatirlari(kaynak, elde, esik)}<div class="note" style="padding:4px 0 0">Yüzde, son 12 ayın getirisi (son ay hariç)${ib('mom')}. Borsa güçlenince eşiğin üstündeki en güçlü ${HISSE_SAYISI} hisse alınır.</div><div style="padding-bottom:10px">${nasil('liste', listeNotu, 'Listeye kim girer, kim girmez?')}</div></div>`
-    : `<div class="card note">Trend şartlarını geçen hisse yok.</div>`;
-  const piyasa = (typeof nabizKarti === 'function' ? nabizKarti() : '') + piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? borsaDonemKart() : '');
-  const bas = head('Piyasa', `Borsa ne durumda, hangi hisseler önde · ${trTarih(D.dataDate)}`);
-  const deneme = typeof golgeKart === 'function' ? golgeKart() : '';
+  let h = '';
+  if (D.tedbirInfo && !D.tedbirInfo.ok) h += `<div class="banner red">${ICON.warn}<span>Tedbir verisi bu akşam alınamadı. Almadan önce hissenin tedbir durumunu aracı kurumda kontrol et.</span></div>`;
+  if (U.segment && !U.segment.ok) h += `<div class="banner red">${ICON.warn}<span>Pazar bilgisi alınamadı: Alt Pazar ve Yakın İzleme Pazarı süzgeci çalışmıyor. Almadan önce hissenin pazarını kontrol et.</span></div>`;
+  h += `<div class="card" id="hisseler">${kb(baslik, { i: bi('sartlar', 'Listeye kim girer?', sart), sag: K.marketOk ? '' : '<span class="am">Borsa zayıf, alım yok</span>' })}
+    ${bugunVar ? `<div class="seg"><button class="${mod === 'bugun' ? 'on' : ''}" aria-pressed="${mod === 'bugun'}" data-act="listeMod" data-v="bugun">Bugün</button><button class="${mod === 'karar' ? 'on' : ''}" aria-pressed="${mod === 'karar'}" data-act="listeMod" data-v="karar">${K.kind === 'erken' ? 'Erken giriş' : 'Ay sonu kararı'}</button></div>` : ''}
+    <div class="small sub" style="margin:10px 0 4px">${alt}${K.marketOk ? '' : ` Borsa güçlenene kadar bu listeden hisse alınmaz${mod === 'bugun' ? '; sıralama bilgi içindir' : ''}.`}</div>
+    ${kaynak.length ? `${listeSatirlari(kaynak, elde, esik)}<div class="note" style="margin-top:8px">Yüzde, ${dokS('mom', 'son 12 ayın getirisi (son ay hariç)')}. Satıra dokun, hissenin dökümünü gör.</div>` : '<div class="note" style="margin-top:8px">Trend şartlarını geçen hisse yok.</div>'}</div>`;
+  const piyasa = (typeof nabizKarti === 'function' ? nabizKarti() : '') + piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? grup(borsaDonemKart()) : '');
+  const bas = head('Piyasa', trTarih(D.dataDate));
+  const deneme = typeof golgeKart === 'function' ? grup(golgeKart()) : '';
   return (D.market.ok || K.isToday || K.kind === 'erken' ? bas + h + piyasa : bas + piyasa + h) + deneme;
 }
 
 function cizgiGrafik(seri, sma, from, to, renk, id, etiket) {
   const W = 326, Hh = 140, all = seri.concat(sma).filter((x) => x !== null && x !== undefined);
   const lo = Math.min(...all) * 0.97, hi = Math.max(...all) * 1.02;
-  const pts = (a) => a.map((v, i) => v === null || v === undefined ? null : `${(i * W / (a.length - 1)).toFixed(1)},${(Hh - (v - lo) / (hi - lo) * Hh).toFixed(1)}`).filter(Boolean).join(' ');
-  const son = seri[seri.length - 1];
+  const pts = (a) => a.map((v, i) => v === null || v === undefined ? null : `${(i * (W - 6) / (a.length - 1)).toFixed(1)},${(Hh - (v - lo) / (hi - lo) * Hh).toFixed(1)}`).filter(Boolean).join(' ');
+  const son = seri[seri.length - 1], son1 = to > D.dataDate ? D.dataDate : to; // haftalık seride son nokta hafta sonunun tarihini taşır
   return `<svg viewBox="0 0 ${W} ${Hh + 18}" width="100%" role="img" aria-label="${etiket}">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${renk}" stop-opacity=".28"/><stop offset="1" stop-color="${renk}" stop-opacity="0"/></linearGradient></defs>
-    <line x1="0" y1="${Hh}" x2="${W}" y2="${Hh}" stroke="#E1DDD5"/>
-    <polygon points="${pts(seri)} ${W},${Hh} 0,${Hh}" fill="url(#${id})"/>
-    <polyline points="${pts(sma)}" fill="none" stroke="#8C8880" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <polyline points="${pts(seri)}" fill="none" stroke="${renk}" stroke-width="2.4" stroke-linejoin="round"/>
-    <circle cx="${W - 4}" cy="${(Hh - (son - lo) / (hi - lo) * Hh).toFixed(1)}" r="5" fill="${renk}" stroke="#fff" stroke-width="2"/>
-    <text x="0" y="${Hh + 15}" fill="#8C8880" font-size="11">${kisaTarih(from)} ${from.slice(0, 4)}</text>
-    <text x="${W}" y="${Hh + 15}" fill="#8C8880" font-size="11" text-anchor="end">${kisaTarih(to)} ${to.slice(0, 4)}</text></svg>`;
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${renk}" stop-opacity=".22"/><stop offset="1" style="stop-color:${renk}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" y1="${Hh}" x2="${W}" y2="${Hh}" style="stroke:var(--line)"/>
+    <polygon points="${pts(seri)} ${W - 6},${Hh} 0,${Hh}" fill="url(#${id})"/>
+    <polyline points="${pts(sma)}" fill="none" style="stroke:var(--mut)" stroke-width="1.6" stroke-dasharray="4 4"/>
+    <polyline points="${pts(seri)}" fill="none" style="stroke:${renk}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${W - 6}" cy="${(Hh - (son - lo) / (hi - lo) * Hh).toFixed(1)}" r="4" style="fill:${renk};stroke:var(--surf)" stroke-width="2"/>
+    <text class="eks" x="0" y="${Hh + 15}">${kisaTarih(from)} ${from.slice(0, 4)}</text>
+    <text class="eks" x="${W}" y="${Hh + 15}" text-anchor="end">${kisaTarih(son1)} ${son1.slice(0, 4)}</text></svg>`;
 }
-const grafik = (c) => cizgiGrafik(c.gram, c.sma, c.from, c.to, '#C98A1A', 'ga', 'Gram altın ve 200 günlük ortalaması');
+const grafik = (c) => cizgiGrafik(c.gram, c.sma, c.from, c.to, 'var(--gold)', 'ga', 'Gram altın ve 200 günlük ortalaması');
+const leje = (renk, a, b) => `<div class="leje"><span><i style="border-color:${renk}"></i>${a}</span><span><i class="kes"></i>${b}</span></div>`;
 function piyasaGrafigi() {
   const m = D.market, c = m.chart; if (!c || !c.xu || c.xu.length < 2) return '';
   const gereken = m.ok ? `+%${nf(1).format(m.diffPct)}` : `+%${nf(1).format((m.sma200 / m.xu100 - 1) * 100)}`;
-  return `<div class="card"><div class="h2row" style="align-items:center"><span class="ct">BIST 100${ib('sma200')}</span><span class="badge2 ${m.ok ? 'green' : 'amber'}">${m.ok ? 'Borsa güçlü' : 'Borsa zayıf'}</span></div>
-    <div style="display:flex;gap:14px;font-size:12px;color:var(--mut);margin:8px 0"><span><span style="color:#111111">━</span> BIST 100</span><span><span style="color:#8C8880">┅</span> 200 günlük ortalama</span></div>
-    ${cizgiGrafik(c.xu, c.sma, c.from, c.to, '#111111', 'gx', 'BIST 100 ve 200 günlük ortalaması')}
-    <div class="grid3" style="margin-top:12px"><div class="kutu"><div class="k1">BIST 100</div><div class="k2">${num(m.xu100)}</div></div><div class="kutu"><div class="k1">Ortalama</div><div class="k2">${num(m.sma200)}</div></div><div class="kutu" style="background:${m.ok ? '#E9F8EF' : '#FFF4E5'}"><div class="k1">${m.ok ? 'Üstünde' : 'Gereken'}</div><div class="k2" style="color:${m.ok ? '#15803D' : '#B45309'}">${gereken}</div></div></div>
-    <div class="note" style="margin-top:10px">Kalın çizgi kesikli çizginin <b style="color:var(--txt)">üstündeyken</b> hisse alınır.${m.ok ? '' : ' Ay içinde ortalamanın üstünde kapanırsa ertesi gün erken giriş listesi çıkar.'}</div></div>`;
+  const not = `<p>Son 200 iş gününün ortalaması, borsanın genel yönünü gösterir. Kalın çizgi kesikli çizginin <b>üstündeyken</b> hisse alınır, altındayken alınmaz.</p><p>${m.ok ? 'Ay sonunda altına inmişse eldeki hisseler de satılır.' : 'Ay içinde ortalamanın üstünde kapanırsa ertesi gün erken giriş listesi çıkar.'}</p>`;
+  return `<div class="card">${kb('BIST100', { i: bi('bistnot', 'Borsa güçlü mü?', not), sag: `<span class="${m.ok ? 'up' : 'am'}">${m.ok ? 'Borsa güçlü' : 'Borsa zayıf'}</span>` })}
+    ${leje('var(--txt)', 'BIST100', '200 günlük ortalama')}
+    ${cizgiGrafik(c.xu, c.sma, c.from, c.to, 'var(--txt)', 'gx', 'BIST100 ve 200 günlük ortalaması')}
+    <div class="kutular"><div><div class="k1">BIST100</div><div class="k2">${num(m.xu100)}</div></div><div><div class="k1">Ortalama</div><div class="k2">${num(m.sma200)}</div></div><div><div class="k1">${m.ok ? 'Üstünde' : 'Gereken'}</div><div class="k2 ${m.ok ? 'up' : 'am'}">${gereken}</div></div></div></div>`;
 }
 /* ---------- altını neyle alayım: borsada hisse gibi alınan altın araçları (D.gold.arac; altın mı PPF mi kararına girmez) ---------- */
 const AR_AD = { ZGOLD: 'Ziraat altın fonu', GLDTR: 'QNB altın fonu', ISGLK: 'İş altın fonu', 'ALTIN.S1': 'Darphane sertifikası' };
@@ -1398,57 +1396,55 @@ function aracKart(p) {
   const isg = (x) => x === null || x === undefined ? '–' : Math.abs(x) < 0.05 ? '0,0' : (x > 0 ? '+' : '−') + y1(x);
   const neden = sec.k === 'ALTIN.S1' ? `Kazancından vergi kesilmez ve şu an altından yalnız %${y1(S.prim)} pahalı.`
     : (sec.faz < 2 ? 'Fiyatı şu an içindeki altına yakın' : `Fiyatı altından yaklaşık %${y1(sec.faz)} yüksek ama fonların en uygunu`) + '; fonlar içinde altını en yakından izleyen bu.';
-  const satir = (x) => `<div class="ar${x.k === sec.k ? ' en' : ''}"><span class="ar-k"><b>${x.k}</b><small>${AR_AD[x.k] || ''}${x.k === simdi ? ' · kullandığın' : ''}</small></span><span>${x.faz < 0.05 ? 'yok' : '%' + y1(x.faz)}</span><span>${isg(x.d12)}</span><span>${x.vergi ? '%' + virgul(x.vergi, 1) : 'yok'}</span></div>`;
-  const s1 = !S ? '' : sec.k === 'ALTIN.S1' ? `<div class="ar-s1"><b>Dikkat:</b> bu fark büyüyüp küçülür. Son 2 yılda %${y1(S.min)} ile %${y1(S.max)} arasında gezdi. %${virgul(S.esik, 0)} üstüne çıkarsa öneri fona döner.</div>`
-    : `<div class="ar-s1"><b>ALTIN.S1 neden değil?</b> Vergisi yok ama bugün altından %${y1(S.prim)} pahalı. Bu fark erirse vergi avantajı boşa gider. <b class="nw">${num(S.limit, 2)} TL</b> altına inerse en uygunu o olur (şimdi ${num(S.p, 2)} TL).</div>`;
+  const s1 = !S ? '' : sec.k === 'ALTIN.S1' ? `<p><b>Dikkat:</b> altınla arasındaki fark büyüyüp küçülür. Son 2 yılda %${y1(S.min)} ile %${y1(S.max)} arasında gezdi. %${virgul(S.esik, 0)} üstüne çıkarsa öneri fona döner.</p>`
+    : `<p><b>Neden seçilmedi?</b> Vergisi yok ama bugün altından %${y1(S.prim)} pahalı. Bu fark erirse vergi avantajı boşa gider. <b class="nw">${num(S.limit, 2)} TL</b> altına inerse en uygunu o olur (şimdi ${num(S.p, 2)} TL).</p><p>Fark son 2 yılda %${y1(S.min)} ile %${y1(S.max)} arasında gezdi.</p>`;
+  const dokum = (x) => `<p>${AR_AD[x.k] || ''}${x.k === simdi ? ', uygulamada seçili' : ''}.</p>${bks('Fiyat', `${num(x.p, 2)} TL`)}${bks('Altından pahalı', x.faz < 0.05 ? 'yok' : '%' + y1(x.faz))}${bks('1 yılda altına göre', x.d12 === null || x.d12 === undefined ? '–' : `${isg(x.d12)} puan`)}${bks('Kazanç vergisi', x.vergi ? '%' + virgul(x.vergi, 1) : 'yok')}${AR_GIDER[x.k] ? bks('Yıllık ücret', `%${String(AR_GIDER[x.k]).replace('.', ',')}`, '', 'fiyatın içinde') : ''}${x.k === 'ALTIN.S1' ? s1 : x.k === sec.k ? `<p><b>Neden bu?</b> ${neden}</p>` : ''}`;
+  const satir = (x) => `<button class="ar${x.k === sec.k ? ' en' : ''}" ${kt('ar_' + x.k, x.k, dokum(x))}><span class="ar-k"><b>${x.k}</b><small>${AR_AD[x.k] || ''}${x.k === simdi ? ' · kullandığın' : ''}</small></span><span>${x.faz < 0.05 ? 'yok' : '%' + y1(x.faz)}</span><span>${isg(x.d12)}</span><span>${x.vergi ? '%' + virgul(x.vergi, 1) : 'yok'}</span></button>`;
   const alt = simdi === sec.k ? '<div class="small sub" style="margin-top:12px">Uygulama zaten bunu kullanıyor.</div>'
-    : elde ? `<div class="small sub" style="margin-top:12px;line-height:1.5">Elinde ${esc(simdi)} var. Yalnız bunun için satıp değiştirme: kazançtan vergi kesilir. Bir sonraki altın alımında geçersin.</div>`
-      : `<div style="margin-top:12px"><button class="btn sm" data-act="aracSec" data-k="${sec.k}">${sec.k} kullan</button></div>`;
-  return `<div class="card" id="arac"><span class="ct">Altını neyle alayım?</span>
+    : elde ? `<div class="small sub" style="margin-top:12px">Elinde ${esc(simdi)} var. Yalnız bunun için satıp değiştirme: kazançtan vergi kesilir. Bir sonraki altın alımında geçersin.</div>`
+      : `<div style="margin-top:14px"><button class="btn sm" data-act="aracSec" data-k="${sec.k}">${sec.k} kullan</button></div>`;
+  const nas = `<p>Dördü de borsada hisse gibi alınır, evde altın saklamazsın.</p><p><b>Altından pahalı:</b> fiyatın, içindeki altının değerinden ne kadar yüksek olduğu. ALTIN.S1'de tam hesaptır (1 adet = 0,01 gram); fonlarda, son 2 yılda altına en yakın işlem gördüğü seviyeye göre yaklaşıktır.</p><p><b>1 yılda altına göre:</b> altından kaç puan fazla ya da az kazandırdı.</p><p><b>Seçim:</b> ALTIN.S1 altından en çok %${S ? virgul(S.esik, 0) : 4} pahalıysa o; değilse fonlardan pahalı olmayanı, eşitlikte altını en yakından izleyeni.</p><p>Vergi oranları değişebilir, alırken kontrol et. Altın madeni hisseleri burada yok: onlar altın değil, şirkettir. Bu kart yalnız aracı seçer; altın mı PPF mi kararını değiştirmez. Fiyatlar: Borsa İstanbul bülteni, ${kisaTarih(A.date)}. Yatırım tavsiyesi değildir.</p>`;
+  return `<div class="card" id="arac">${kb('Altını neyle alayım?', { i: bi('n_arac', 'Nasıl seçiliyor?', nas) })}
     <div class="ar-c"><b>${sec.k}</b><span>${num(sec.p, 2)} TL${A.date === D.dataDate ? '' : ` · ${kisaTarih(A.date)}`}</span></div>
-    <div class="small sub" style="margin-top:4px;line-height:1.5">${neden}</div>
+    <div class="small sub" style="margin-top:3px">${neden}</div>
     <div class="ar h"><span></span><span>Altından pahalı</span><span>1 yılda altına göre</span><span>Kazanç vergisi</span></div>${L.map(satir).join('')}
-    ${s1}${alt}
-    ${nasil('arac', `Dördü de borsada hisse gibi alınır, evde altın saklamazsın. <b>Altından pahalı:</b> fiyatın, içindeki altının değerinden ne kadar yüksek olduğu. ALTIN.S1'de tam hesaptır (1 adet = 0,01 gram); fonlarda, son 2 yılda altına en yakın işlem gördüğü seviyeye göre yaklaşıktır. <b>1 yılda altına göre:</b> altından kaç puan fazla ya da az kazandırdı. <b>Seçim:</b> ALTIN.S1 altından en çok %${S ? virgul(S.esik, 0) : 4} pahalıysa o; değilse fonlardan pahalı olmayanı, eşitlikte altını en yakından izleyeni. Fonların yıllık ücreti ${Object.entries(AR_GIDER).map(([k, v]) => `${k} %${String(v).replace('.', ',')}`).join(', ')}; fiyatın içindedir. Vergi oranları değişebilir, alırken kontrol et. <b>Altın madeni hisseleri</b> burada yok: onlar altın değil, şirkettir; altın çıkarken düşebilirler. Bu kart yalnız aracı seçer; altın mı PPF mi kararını değiştirmez. Fiyatlar: Borsa İstanbul bülteni, ${kisaTarih(A.date)}. Yatırım tavsiyesi değildir.`, 'Nasıl seçiliyor?')}</div>`;
+    <div class="note" style="margin-top:8px">Satıra dokun, neden seçildiğini ya da seçilmediğini gör.</div>${alt}</div>`;
+}
+function cetvel(v, pay, sol, sag, renk) { // iki yanlı cetvel: ortada «yerinde kal» bandı, ibre bugünkü fark
+  const U = 40, W = 326, x = (y) => 8 + (Math.max(-U, Math.min(U, y)) + U) / (2 * U) * (W - 16), k = x(v); let c = '';
+  for (let y = -U; y <= U; y += 2.5) { const a = y % 10 === 0; c += `<path class="ct-c${a ? ' a' : ''}" d="M${x(y).toFixed(1)} ${a ? 38 : 42}V52"/>`; }
+  const yaz = `${v >= 0 ? '+' : '−'}${nf(1).format(Math.abs(v))} puan`, tx = Math.max(38, Math.min(W - 38, k));
+  return `<div class="cet"><svg viewBox="0 0 ${W} 78" role="img" aria-label="${sag} tarafı ${yaz}"><rect class="ct-b" x="${x(-pay).toFixed(1)}" y="33" width="${(x(pay) - x(-pay)).toFixed(1)}" height="24" rx="4"/>${c}
+    <path d="M${k.toFixed(1)} 57V33" style="stroke:var(--red)" stroke-width="2.6" stroke-linecap="round"/><path d="M${k.toFixed(1)} 33l-5.5-8h11z" style="fill:var(--red)"/><text class="ct-v" x="${tx.toFixed(1)}" y="17" text-anchor="middle" style="fill:${renk}">${yaz}</text>
+    <text class="ct-t" x="2" y="74">${sol}</text><text class="ct-t" x="${W / 2}" y="74" text-anchor="middle">±${virgul(pay, 0)}: yerinde kal</text><text class="ct-t" x="${W - 2}" y="74" text-anchor="end">${sag}</text></svg></div>`;
 }
 function ekranAltin() {
   const G = D.gold, P = ppfDurum(), p = pfOku(), B = bostaDurum(p), sec = B.secim;
   const V = degerleme(p);
   const ay = AYLAR[parseIso(G.decision.date).getMonth() === 11 ? 0 : parseIso(G.decision.date).getMonth() + 1];
-  let h = head('Altın ve PPF', `Boştaki para nerede duracak · ${trTarih(D.dataDate)}`);
-  const kutu = (a, b, renk = '#fff') => `<div style="padding:12px;border-radius:6px;background:rgba(255,255,255,.08)"><div style="font-size:11px;opacity:.75">${a}</div><div style="font-size:22px;font-weight:700;margin-top:4px;color:${renk}">${b}</div></div>`;
-  h += `<div class="hero gold"><div class="lbl">${ay.toLocaleUpperCase('tr-TR')} KARARI</div>
-    <div style="font-size:30px;font-weight:700;margin-top:8px">${sec === null ? 'PPF getirisini gir' : bostaKisa(B)}</div>
-    <div class="sub small" style="margin-top:4px">${kisaTarih(G.decision.date)} kapanışına göre, ay boyunca geçerli. Önceki ay: ${B.onceki === 'ALTIN' ? 'altın fonu' : 'PPF'}.</div>
-    ${bostaNeden(B) ? `<div class="sub small" style="margin-top:4px">Neden: ${bostaNeden(B)}.</div>` : ''}
-    <div class="grid2" style="margin-top:16px">${kutu(`${ppfEt()} · 12 ay net`, B.ppf !== null ? pct(B.ppf) : '–')}${kutu('Altın fonu · 12 ay net', pct(B.net), '#F6C877')}</div>
-    <div class="sub small" style="margin-top:10px">Gram altın brüt ${pct(G.decision.ret12m)}. Geçiş için en az ${virgul(B.pay, 0)} puan fark gerekir.</div></div>`;
+  let h = head('Altın ve PPF', `Boştaki para nerede duracak? ${trTarih(D.dataDate)}`);
+  const karar = `<p>Karar <b>${trTarih(G.decision.date)}</b> kapanışına göre verildi ve ay boyunca değişmez. Önceki ay: ${B.onceki === 'ALTIN' ? 'altın fonu' : 'PPF'}.</p>${B.ppf === null ? '' : bks('PPF, 12 ay net', pct(B.ppf))}${B.net === null ? '' : bks('Altın fonu, 12 ay net', pct(B.net), '', `gram altın brüt ${pct(G.decision.ret12m)}`)}<p>Geçiş için en az ${virgul(B.pay, 0)} puan fark gerekir. Net: yıllık gider ve stopaj düşülmüş.</p>`;
+  h += `<div class="hero gold"><div class="lbl">${ay} kararı</div><div class="he-k">${sec === null ? 'PPF getirisini gir' : bostaKisa(B)}</div>
+    <div class="small sub">${bostaNeden(B) ? `${buyukHarf(bostaNeden(B))}. ` : ''}${dok('karardet', 'Ayrıntı', `${ay} kararı`, karar)}</div>
+    <div class="he-a"><div><div class="lbl">${ppfEt()}, 12 ay net</div><b>${B.ppf !== null ? pct(B.ppf) : '–'}</b></div><div><div class="lbl">Altın fonu, 12 ay net</div><b class="al">${pct(B.net)}</b></div></div></div>`;
   if (B.fark !== null) {
-    const x = Math.max(3, Math.min(97, (B.fark + 40) / 80 * 100)), bL = (40 - B.pay) / 80 * 100, bW = B.pay * 2 / 80 * 100;
-    h += `<div class="card"><div class="h2row" style="align-items:center"><span class="ct">Hangisi önde?${ib('bosta')}</span><b>${B.fark > 0 ? 'Altın' : 'PPF'} ${nf(1).format(Math.abs(B.fark))} puan önde</b></div>
-      <div style="position:relative;height:56px;margin-top:14px">
-        <div style="position:absolute;left:0;right:0;top:20px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--kz1) 0 ${bL}%,var(--kz2) ${bL}% ${bL + bW}%,var(--kz3) ${bL + bW}% 100%)"></div>
-        <div style="position:absolute;left:${bL}%;width:${bW}%;top:14px;height:22px;border-radius:6px;border:1.5px dashed #6B6862"></div>
-        <div style="position:absolute;left:${x}%;top:10px;width:30px;height:30px;margin-left:-15px;border-radius:15px;background:${B.fark > 0 ? '#C98A1A' : '#111111'};border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)"></div>
-        <div style="position:absolute;left:${x}%;top:42px;width:60px;margin-left:-30px;text-align:center;font-size:12px;font-weight:700;color:${B.fark > 0 ? '#B7791F' : '#111111'}">${B.fark >= 0 ? '+' : '−'}${nf(1).format(Math.abs(B.fark))}</div></div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px"><span>PPF önde</span><span>±${virgul(B.pay, 0)} yerinde kal</span><span>Altın önde</span></div>${nasil('kural', `Ayın son işlem günü altın fonunun 12 aylık <b>net</b> getirisi (yıllık gider %${virgul(cfg('goldFeePct', 0.35), 2)} ve stopaj %${virgul(ayar.altinStopaj(), 1)} düşülmüş; oranı Ayarlar'dan değiştirebilirsin) PPF'nin net getirisiyle karşılaştırılır. Fark ${virgul(B.pay, 0)} puanı aşmazsa para yerinde kalır; aşarsa öndekine geçilir. Karar ay boyunca değişmez. Ek kural: reel faiz eksiyse (faiz enflasyonun altında) para bu karşılaştırmaya bakılmadan altında durur.`, 'Kural nasıl işliyor?')}</div>`;
+    const nas = `<p>Ayın son işlem günü altın fonunun 12 aylık <b>net</b> getirisi (yıllık gider %${virgul(cfg('goldFeePct', 0.35), 2)} ve stopaj %${virgul(ayar.altinStopaj(), 1)} düşülmüş; oranı Ayarlar'dan değiştirebilirsin) PPF'nin net getirisiyle karşılaştırılır.</p><p>Fark ${virgul(B.pay, 0)} puanı aşmazsa para yerinde kalır; aşarsa öndekine geçilir. Karar ay boyunca değişmez.</p><p>Ek kural: reel faiz eksiyse (faiz enflasyonun altında) para bu karşılaştırmaya bakılmadan altında durur.</p>`;
+    h += `<div class="card">${kb('Hangisi önde?', { i: bi('n_kural', 'Kural nasıl işliyor?', nas), sag: B.fark > 0 ? 'Altın' : 'PPF' })}${cetvel(B.fark, B.pay, 'PPF önde', 'Altın önde', B.fark > 0 ? 'var(--goldt)' : 'var(--txt)')}</div>`;
   }
   if (B.reel) {
     const r = B.reel, ayAd = r.cpiMonth ? `${AYLAR[Number(r.cpiMonth.slice(5)) - 1]} ${r.cpiMonth.slice(0, 4)}` : '';
-    h += `<div class="card"><div class="h2row" style="align-items:center"><span class="ct">Reel faiz${ib('reel')}</span><span class="badge2 ${r.on ? 'gold' : 'blue'}">${r.on ? 'Eksi · altın' : 'Artı · kural devrede değil'}</span></div>
-      <div class="grid3" style="margin-top:12px"><div class="kutu"><div class="k1">PPF faizi${ib('tlref')}</div><div class="k2">%${virgul(r.rate, 1)}</div></div><div class="kutu"><div class="k1">12 ay enflasyon</div><div class="k2">%${virgul(r.infl12, 1)}</div></div><div class="kutu"><div class="k1">Reel faiz</div><div class="k2 ${r.real < 0 ? 'dn' : 'up'}">${r.real >= 0 ? '+' : '−'}${virgul(Math.abs(r.real), 1)}</div></div></div>
-      <div class="note" style="margin-top:10px">${r.on ? 'Faiz enflasyonun altında: TL\'de durmak alım gücü kaybettirir. Boştaki para, 12 aylık karşılaştırmaya bakılmadan altın fonunda durur.' : 'Faiz enflasyonun üstünde: karar 12 aylık getiri karşılaştırmasıyla verilir. Faiz enflasyonun altına inerse boştaki para altına geçer.'} Enflasyon: ${ayAd} itibarıyla son 12 ay (TÜİK, TCMB sitesinden).</div></div>`;
+    const nas = `<p>PPF'nin izlediği faiz (TLREF) eksi son 12 aylık enflasyon.</p><p>${r.on ? 'Faiz enflasyonun altında: TL\'de durmak alım gücü kaybettirir. Boştaki para, 12 aylık karşılaştırmaya bakılmadan altın fonunda durur.' : 'Faiz enflasyonun üstünde: karar 12 aylık getiri karşılaştırmasıyla verilir. Faiz enflasyonun altına inerse boştaki para altına geçer.'}</p><p>Enflasyon: ${ayAd} itibarıyla son 12 ay (TÜİK, TCMB sitesinden).</p>`;
+    h += `<div class="card">${kb('Reel faiz', { i: bi('reelnot', 'Reel faiz', nas), sag: r.on ? '<span class="al">Eksi: para altında</span>' : 'Artı: kural devrede değil' })}
+      <div class="kutular" style="margin-top:0;padding-top:0;border-top:0"><div><div class="k1">PPF faizi</div><div class="k2">%${virgul(r.rate, 1)}</div></div><div><div class="k1">Enflasyon</div><div class="k2">%${virgul(r.infl12, 1)}</div></div><div><div class="k1">Fark</div><div class="k2 ${r.real < 0 ? 'dn' : 'up'}">${r.real >= 0 ? '+' : '−'}${virgul(Math.abs(r.real), 1)}</div></div></div></div>`;
   }
-  h += `<div class="card"><div class="h2row"><span class="ct">Gram altın · 1 yıl</span><b>${num(G.today.gram)} TL</b></div>
-    <div style="display:flex;gap:14px;font-size:12px;color:var(--mut);margin:6px 0 8px"><span><span style="color:#C98A1A">━</span> Gram altın</span><span><span style="color:#8C8880">┅</span> 200 günlük ortalama (bilgi)</span></div>${grafik(G.chart)}</div>`;
+  h += `<div class="card">${kb('Gram altın, 1 yıl', { sag: `${num(G.today.gram)} TL` })}${leje('var(--gold)', 'Gram altın', '200 günlük ortalama')}${grafik(G.chart)}</div>`;
   h += aracKart(p);
   const fon = G.funds || {}, af = fon[ayar.altinAd()];
-  h += `<div class="card tight"><div class="lrow"><span class="av" style="background:#E4E1DB;color:#111111">${esc(ayar.ppfAd()).slice(0, 4)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">PPF</div><div class="small muted">Günlük faizle tahmini</div></div><b>${tl(V.ppf)}</b></div>
-    <div class="lrow"><span class="av" style="background:#FDF3E3;color:#B7791F">${esc(ayar.altinAd()).slice(0, 5)}</span><div style="flex:1"><div style="font-size:14px;font-weight:600">${AltinEt()}</div><div class="small muted">${af ? `Son fiyat ${num(af.p, 2)} TL` : ''}</div></div><b style="${V.altin > 0.5 ? '' : 'color:#8C8880'}">${tl(V.altin)}</b></div></div>`;
+  h += `<div class="card">${kb('Sendeki tutar')}<div class="pr"><span class="av">${esc(ayar.ppfAd()).slice(0, 5)}</span><div>PPF<small>günlük faizle tahmini</small></div><b>${tl(V.ppf)}</b></div>
+    <div class="pr"><span class="av al">${esc(ayar.altinAd()).slice(0, 5)}</span><div>${altinSertifika() ? 'Altın sertifikası' : 'Altın fonu'}<small>${af ? `son fiyat ${num(af.p, 2)} TL` : ''}</small></div><b class="${V.altin > 0.5 ? '' : 'muted'}">${tl(V.altin)}</b></div></div>`;
   const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
-  if (typeof altinDonemKart === 'function') h += altinDonemKart();
-  h += katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `<div style="display:flex;flex-direction:column;gap:8px">${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
-    <div class="small muted" style="line-height:1.5">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div></div>`, P.kaynak === null);
+  h += grup(typeof altinDonemKart === 'function' ? altinDonemKart() : '', katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
+    <div class="note" style="margin-top:8px">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div>`, P.kaynak === null));
   return h;
 }
 
@@ -1468,9 +1464,9 @@ const TAKVIM_KARAR = ['İvme · ay sonu kararı', 'Uygulamayı aç: yeni ayın l
 const TAKVIM_ISLEM = ['İvme · işlem günü', 'Satışlar sabah limitli emirle, alımlar kapanışa yakın. Uygulamadaki yapılacaklar listesini aç.'];
 function takvimHtml() {
   const k = D.nextMonthEnd, x = sonrakiIsGunu(k), gunler = takvimGunleri();
-  return `<h3>TAKVİME EKLE</h3><div class="small sub" style="line-height:1.5">Sıradaki karar ${trTarih(k, true)}, işlem günü ${trTarih(x, true)}.</div>
-    <a class="btn" href="${gTakvim(TAKVIM_KARAR[0], TAKVIM_KARAR[1], k, '194500', '201500', -1)}" target="_blank" rel="noopener">Ay sonu kararı · her ayın son iş günü 19:45</a>
-    <a class="btn ghost" href="${gTakvim(TAKVIM_ISLEM[0], TAKVIM_ISLEM[1], x, '095000', '101000', 1)}" target="_blank" rel="noopener">İşlem günü · her ayın ilk iş günü 09:50</a>
+  return `<h3>Takvime ekle</h3><div class="small sub">Sıradaki karar ${trTarih(k, true).replace(' · ', ', ')}. İşlem günü ${trTarih(x, true).replace(' · ', ', ')}.</div>
+    <a class="btn" href="${gTakvim(TAKVIM_KARAR[0], TAKVIM_KARAR[1], k, '194500', '201500', -1)}" target="_blank" rel="noopener">Ay sonu kararı: her ayın son iş günü 19:45</a>
+    <a class="btn ghost" href="${gTakvim(TAKVIM_ISLEM[0], TAKVIM_ISLEM[1], x, '095000', '101000', 1)}" target="_blank" rel="noopener">İşlem günü: her ayın ilk iş günü 09:50</a>
     <div class="note">Google Takvim bağlantısı her ay tekrar eden bir etkinlik açar; resmi tatilleri bilmez. Tatilleri de hesaba katan dosya için aşağıdakini kullan (${gunler.length} ay, ${gunler.length ? kisaTarih(gunler[gunler.length - 1]) + ' ' + gunler[gunler.length - 1].slice(0, 4) : ''} sonuna kadar). Erken giriş kararı ay içinde çıkabilir; onu uygulama ve bildirim haber verir.</div>
     <button class="btn ghost sm" data-act="icsIndir">Takvim dosyası indir (.ics)</button>`;
 }
@@ -1487,62 +1483,63 @@ function icsIndir() {
 
 /* ---------- alt pencere ---------- */
 let SHEET = null;
-function pencereAc(tip, veri) { SHEET = { tip, veri }; pencereCiz(); }
-function pencereKapat() { SHEET = null; const s = document.getElementById('sheet'); if (s) s.remove(); }
+function pencereAc(tip, veri) { if (!SHEET) katAc(); SHEET = { tip, veri }; pencereCiz(); }
+function pencereKapat(geri = true) { const vardi = !!SHEET; SHEET = null; kutuKapat(false); const s = document.getElementById('sheet'); if (s) s.remove(); if (vardi && geri) katKapat(); }
+const CARPI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function pencereCiz() {
-  let s = document.getElementById('sheet');
+  let s = document.getElementById('sheet'); kutuKapat(false);
   if (!s) { s = document.createElement('div'); s.id = 'sheet'; document.body.appendChild(s); }
-  const { tip, veri } = SHEET; const kom = ayar.kom();
+  const { tip, veri } = SHEET; const kom = ayar.kom(), seg = (act, v, ad, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" data-act="${act}" data-v="${v}">${ad}</button>`;
   let ic = '', kaydetYok = false, dugme = 'Kaydet';
   if (tip === 'islem') {
     const limitli = veri.tur === 'SAT' && veri.limit && !veri.tf;
-    ic = `<h3>${veri.tur === 'AL' ? 'ALIŞI KAYDET' : veri.azalt ? 'AZALTMAYI KAYDET' : 'SATIŞI KAYDET'}</h3>
+    ic = `<h3>${veri.tur === 'AL' ? 'Alışı kaydet' : veri.azalt ? 'Azaltmayı kaydet' : 'Satışı kaydet'}</h3>
       ${veri.emir ? `<div class="emir"><code>${esc(veri.emir)}</code><button data-act="kopyalaTek" data-txt="${esc(veri.emir)}" aria-label="Emri kopyala">Kopyala</button></div>` : ''}
-      ${veri.sabitKod ? `<div class="code" style="font-size:22px">${veri.code}</div>` : `<div class="seg"><button class="${veri.tur === 'AL' ? 'on' : ''}" data-act="turSec" data-v="AL">AL</button><button class="${veri.tur === 'SAT' ? 'on' : ''}" data-act="turSec" data-v="SAT">SAT</button></div>
+      ${veri.sabitKod ? `<div class="code" style="font-size:24px">${veri.code}</div>` : `<div class="seg">${seg('turSec', 'AL', 'Al', veri.tur === 'AL')}${seg('turSec', 'SAT', 'Sat', veri.tur === 'SAT')}</div>
       <label class="f">Hisse kodu<input class="in" id="shKod" value="${veri.code || ''}" autocapitalize="characters" style="text-transform:uppercase" maxlength="6"></label>`}
-      ${limitli ? `<div class="seg"><button class="${veri.nasil !== 'kapanis' ? 'on' : ''}" data-act="nasilSec" data-v="limit">LİMİTTEN DOLDU</button><button class="${veri.nasil === 'kapanis' ? 'on' : ''}" data-act="nasilSec" data-v="kapanis">KAPANIŞTA SATTIM</button></div>` : ''}
+      ${limitli ? `<div class="seg">${seg('nasilSec', 'limit', 'Limitten doldu', veri.nasil !== 'kapanis')}${seg('nasilSec', 'kapanis', 'Kapanışta sattım', veri.nasil === 'kapanis')}</div>` : ''}
       <div class="grid2"><label class="f">Lot<input class="in" id="shLot" inputmode="numeric" value="${veri.lot || ''}"></label><label class="f">Fiyat (TL)<input class="in" id="shFiyat" inputmode="decimal" value="${veri.fiyat ? virgul(veri.fiyat, 2) : ''}"></label></div>
       <label class="f">Tarih<input class="in" id="shTarih" type="date" value="${veri.tarih || bugunIso()}"></label>
       <div class="small sub">${limitli ? (veri.nasil === 'kapanis' ? 'Gerçekleşen satış fiyatını yaz. ' : `Limit emrin ${num(veri.limit, 2)} TL'den doldu. `) : ''}${veri.sabitKod ? 'Lot ve fiyat emirdeki gibi hazır; gerçekleşen farklıysa düzelt. ' : 'Gerçekleşen lot ve fiyatı yaz. '}Masraf %${nf(2).format(kom * 100)} olarak hesaplanır.</div>`;
   } else if (tip === 'transfer') {
-    ic = `<h3>${veri.yon === 'altina' ? 'PPF → ALTIN FONU' : 'ALTIN FONU → PPF'}</h3>
+    ic = `<h3>${veri.yon === 'altina' ? 'PPF’den altın fonuna' : 'Altın fonundan PPF’ye'}</h3>
       <label class="f">Aktarılan tutar (TL)<input class="in" id="shTutar" inputmode="decimal" value="${Math.round(veri.tutar)}"></label>
       <label class="f">Tarih<input class="in" id="shTarih" type="date" value="${bugunIso()}"></label>`;
   } else if (tip === 'toplu') {
-    ic = `<h3>HEPSİNİ YAPTIM</h3><div class="small sub">Aşağıdaki işlemler planlanan lotla kaydedilecek; satışlar limit fiyatıyla. Bir satış kapanışta ya da farklı fiyattan gerçekleştiyse önce onu tek tek "Yaptım" ile gir.</div>
-      <div class="card tight" style="margin:0">${veri.satirlar.map((x) => `<div class="row"><span class="small">${esc(x)}</span></div>`).join('')}</div>
+    ic = `<h3>Hepsini yaptım</h3><div class="small sub">Aşağıdaki işlemler planlanan lotla kaydedilecek; satışlar limit fiyatıyla. Bir satış kapanışta ya da farklı fiyattan gerçekleştiyse önce onu tek tek «Yaptım» ile gir.</div>
+      <div class="card tight">${veri.satirlar.map((x) => `<div class="row"><span class="small">${esc(x)}</span></div>`).join('')}</div>
       <label class="f">Tarih<input class="in" id="shTarih" type="date" value="${bugunIso()}"></label>`;
   } else if (tip === 'duzenle') {
-    ic = `<h3>${veri.code} · DÜZENLE</h3>
+    ic = `<h3>${veri.code} düzenle</h3>
       <div class="grid2"><label class="f">Lot<input class="in" id="shLot" inputmode="numeric" value="${veri.eksik ? '' : veri.lot}"></label><label class="f">Ortalama maliyet (TL)<input class="in" id="shFiyat" inputmode="decimal" value="${veri.eksik ? '' : virgul(veri.cost, 2)}"></label></div>
-      <div class="small sub">Satış yaptıysan "+ İŞLEM" ile SAT kaydı gir; burası sadece düzeltme içindir.</div>
-      <button class="btn ghost sm" data-act="hisseSil">HİSSEYİ PORTFÖYDEN KALDIR</button>`;
+      <div class="small sub">Satış yaptıysan «+ İşlem» ile satış kaydı gir; burası sadece düzeltme içindir.</div>
+      <button class="btn ghost sm" data-act="hisseSil">Hisseyi portföyden kaldır</button>`;
   } else if (tip === 'mutabakat') {
-    ic = `<h3>${veri.ay ? 'AY SONU MUTABAKATI' : 'BAKİYEYİ DÜZELT'}</h3><div class="small sub">Aracı kurum ekranındaki güncel değerleri yaz. Bilmediğin alanı boş bırakırsan değişmez.</div>
-      <label class="f">${ppfEt()} bakiyesi (TL) <span class="muted">· uygulamada ${tl(veri.ppf)}</span><input class="in" id="shPpf" inputmode="decimal" placeholder="${Math.round(veri.ppf)}"></label>
-      <label class="f">${altinEt()} adedi <span class="muted">· uygulamada ${num(veri.units, 0)}</span><input class="in" id="shAdet" inputmode="decimal" placeholder="${Math.round(veri.units)}"></label>
-      ${altinFiyat() ? '' : `<label class="f">ya da ${altinEt()} bakiyesi (TL) <span class="muted">· uygulamada ${tl(veri.altin)}</span><input class="in" id="shAltin" inputmode="decimal" placeholder="${Math.round(veri.altin)}"></label>`}
+    ic = `<h3>${veri.ay ? 'Ay sonu mutabakatı' : 'Bakiyeyi düzelt'}</h3><div class="small sub">Aracı kurum ekranındaki güncel değerleri yaz. Bilmediğin alanı boş bırakırsan değişmez.</div>
+      <label class="f"><span>${ppfEt()} bakiyesi (TL) <span class="muted" style="font-weight:400">uygulamada ${tl(veri.ppf)}</span></span><input class="in" id="shPpf" inputmode="decimal" placeholder="${Math.round(veri.ppf)}"></label>
+      <label class="f"><span>${AltinEt()} adedi <span class="muted" style="font-weight:400">uygulamada ${num(veri.units, 0)}</span></span><input class="in" id="shAdet" inputmode="decimal" placeholder="${Math.round(veri.units)}"></label>
+      ${altinFiyat() ? '' : `<label class="f"><span>ya da ${altinEt()} bakiyesi (TL) <span class="muted" style="font-weight:400">uygulamada ${tl(veri.altin)}</span></span><input class="in" id="shAltin" inputmode="decimal" placeholder="${Math.round(veri.altin)}"></label>`}
       <div class="small sub">Hisse lotları işlem kayıtlarından gelir; farklıysa Portföy'de hisseyi düzenle.</div>`;
   } else if (tip === 'akis') {
-    ic = `<h3>PARA EKLE / ÇEK</h3>
-      <div class="seg"><button class="${veri.yon !== 'cek' ? 'on' : ''}" data-act="akisYon" data-v="ekle">EKLE</button><button class="${veri.yon === 'cek' ? 'on' : ''}" data-act="akisYon" data-v="cek">ÇEK</button></div>
+    ic = `<h3>Para ekle ya da çek</h3>
+      <div class="seg">${seg('akisYon', 'ekle', 'Ekle', veri.yon !== 'cek')}${seg('akisYon', 'cek', 'Çek', veri.yon === 'cek')}</div>
       <label class="f">Tutar (TL)<input class="in" id="shTutar" inputmode="decimal" value="${veri.tutar ? num(veri.tutar) : ''}"></label>
       <div class="small sub">Eklenen para önce PPF'ye yazılır; kural altın diyorsa Bugün ekranında geçiş işlemi çıkar. Getiri hesabında ayrı tutulur.</div>`;
   } else if (tip === 'yedekOnay') {
-    ic = `<h3>YEDEĞİ YÜKLE</h3><div class="small sub" style="line-height:1.5">Yedekteki portföy yüklenecek ve telefondaki mevcut portföyün yerini alacak.</div>`; dugme = 'Yükle';
-  } else if (tip === 'bilgi') {
-    const x = SOZLUK[veri.k] || ['', ''];
-    ic = `<h3>${esc(x[0])}</h3><div style="font-size:15px;line-height:1.6;color:var(--sub)">${esc(x[1])}</div><button class="btn ghost sm" data-act="sozluk">Tüm terimler</button>`; kaydetYok = true;
+    ic = `<h3>Yedeği yükle</h3><div class="small sub">Yedekteki portföy yüklenecek ve telefondaki mevcut portföyün yerini alacak.</div>`; dugme = 'Yükle';
   } else if (tip === 'sozluk') {
-    ic = `<h3>TERİMLER SÖZLÜĞÜ</h3><dl class="sozluk">${Object.values(SOZLUK).map((x) => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`; kaydetYok = true;
+    ic = `<h3>Terimler sözlüğü</h3><dl class="sozluk">${Object.values(SOZLUK).map((x) => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`; kaydetYok = true;
   } else if (tip === 'takvim') { ic = takvimHtml(); kaydetYok = true;
   } else if (tip === 'ayarlar') { ic = ayarlarHtml(); kaydetYok = true;
   } else if (tip === 'karne') { ic = karneHtml(veri.yil); kaydetYok = true;
   } else if (tip === 'saglik') { ic = saglikHtml(); kaydetYok = true;
   } else if (tip === 'gecmis') { ic = gecmisHtml(); kaydetYok = true; }
-  s.innerHTML = `<div class="sheet-bg" data-act="kapat"></div><div class="sheet" role="dialog" aria-modal="true">${ic}
+  const eski = s.querySelector('.sheet'), kay = eski && s.dataset.tip === tip ? eski.scrollTop : 0; s.dataset.tip = tip; s.classList.toggle('sabit', !!eski);
+  ic = ic.replace(/^<h3>([\s\S]*?)<\/h3>/, `<div class="sh-b"><h3 id="shB">$1</h3><button class="bk-x" data-act="kapat" aria-label="Kapat">${CARPI}</button></div>`);
+  s.innerHTML = `<div class="sheet-bg" data-act="kapat"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shB">${ic}
     <div class="msg dn small" id="shMsg"></div>
     ${kaydetYok ? '<button class="btn ghost" data-act="kapat">Kapat</button>' : `<div class="grid2"><button class="btn ghost" data-act="kapat">Vazgeç</button><button class="btn" data-act="shKaydet">${dugme}</button></div>`}</div>`;
+  if (kay) s.querySelector('.sheet').scrollTop = kay;
 }
 function pencereKaydet() {
   const { tip, veri } = SHEET; const p = pfOku();
@@ -1610,21 +1607,21 @@ function yolHaritasi(p) {
   const ust = BANT.p90.map((v, i) => `${X(i * 3)},${Y(v)}`), alt = BANT.p10.map((v, i) => `${X(i * 3)},${Y(v)}`).reverse();
   const orta = BANT.p50.map((v, i) => `${X(i * 3)},${Y(v)}`).join(' ');
   const yol = reelYol(p), n = yol.noktalar;
-  const izgara = [1, 2, 5, 10, 20].map((v) => `<line x1="0" y1="${Y(v)}" x2="${W}" y2="${Y(v)}" stroke="#E1DDD5"/><text x="2" y="${Number(Y(v)) - 3}" fill="#8C8880" font-size="10">×${v}</text>`).join('');
-  const yillar = [0, 2, 4, 6, 8, 10].map((y) => `<text x="${X(y * 12)}" y="${Hh + 14}" fill="#8E959E" font-size="10" text-anchor="${y === 0 ? 'start' : y === 10 ? 'end' : 'middle'}">${y}. yıl</text>`).join('');
-  const benim = n.length ? `<polyline points="0,${Y(1)} ${n.map((q) => `${X(q.ay)},${Y(Math.max(0.61, Math.min(24.5, q.v)))}`).join(' ')}" fill="none" stroke="#111111" stroke-width="2.4"/><circle cx="${X(n[n.length - 1].ay)}" cy="${Y(Math.max(0.61, Math.min(24.5, n[n.length - 1].v)))}" r="4" fill="#111111"/>` : '';
+  const izgara = [1, 2, 5, 10, 20].map((v) => `<line class="gg" x1="0" y1="${Y(v)}" x2="${W}" y2="${Y(v)}"/><text class="eks" x="2" y="${Number(Y(v)) - 3}">×${v}</text>`).join('');
+  const yillar = [0, 2, 4, 6, 8, 10].map((y) => `<text class="eks" x="${X(y * 12)}" y="${Hh + 15}" text-anchor="${y === 0 ? 'start' : y === 10 ? 'end' : 'middle'}">${y}. yıl</text>`).join('');
+  const benim = n.length ? `<polyline points="0,${Y(1)} ${n.map((q) => `${X(q.ay)},${Y(Math.max(0.61, Math.min(24.5, q.v)))}`).join(' ')}" fill="none" style="stroke:var(--txt)" stroke-width="2.6"/><circle cx="${X(n[n.length - 1].ay)}" cy="${Y(Math.max(0.61, Math.min(24.5, n[n.length - 1].v)))}" r="4" style="fill:var(--txt)"/>` : '';
   let yorum = 'Senin çizgin, ilk ay tamamlanınca görünür.';
   if (n.length) {
     const son = n[n.length - 1], i = Math.min(40, Math.round(son.ay / 3));
     const yer = son.v < BANT.p10[i] ? 'bandın altında: testteki kötü senaryolardan da zayıf. Disiplini kontrol et; kurallar uygulanıyorsa sabret.' : son.v > BANT.p90[i] ? 'bandın üstünde: iyi senaryoların da önünde. Şanslı bir dönem; beklentiyi yükseltme.' : son.v < BANT.p50[i] ? 'bandın içinde, ortanın altında: normal aralıkta.' : 'bandın içinde, ortanın üstünde: normal aralıkta.';
-    yorum = `${son.ay}. ay: reel ×${virgul(son.v, 2)} — ${yer}`;
+    yorum = `${son.ay}. ayda reel ×${virgul(son.v, 2)}, ${yer}`;
   }
-  return `<div style="margin-top:8px"><svg viewBox="0 0 ${W} ${Hh + 18}" width="100%" role="img" aria-label="10 yıllık senaryo bandı ve portföyün yeri">
-      ${izgara}<polygon points="${ust.join(' ')} ${alt.join(' ')}" fill="rgba(216,179,90,.16)"/>
-      <polyline points="${orta}" fill="none" stroke="#D8B35A" stroke-width="1.6" stroke-dasharray="5 4"/>${benim}${yillar}</svg>
-      <div style="display:flex;gap:12px;font-size:11px;color:var(--sub);margin-top:6px;flex-wrap:wrap"><span><span style="color:#D8B35A">▮</span> iyi–kötü aralığı (%90–%10)</span><span><span style="color:#D8B35A">┅</span> orta senaryo</span><span><span style="color:#111111">━</span> sen</span></div>
-      <div class="small" style="margin-top:8px;line-height:1.5">${yorum}</div>
-      <div class="note" style="margin-top:6px">Enflasyondan arındırılmış. Bant testteki aylık getirilerden üretilen 200.000 rastgele yoldan çizildi; temkin için yılda 4 puan düşüldü. Orta senaryo yılda reel ≈%20, kötü ≈%10. ${yol.tufe ? (n.some((q) => q.tahmin) ? 'Henüz açıklanmayan ayların enflasyonu son ayınki gibi varsayıldı.' : '') : 'Enflasyon verisi alınamadı; çizgi nominal.'}</div></div>`;
+  return `<div style="padding-bottom:14px"><svg viewBox="0 0 ${W} ${Hh + 18}" width="100%" role="img" aria-label="10 yıllık senaryo bandı ve portföyün yeri">
+      ${izgara}<polygon points="${ust.join(' ')} ${alt.join(' ')}" style="fill:var(--gold)" opacity=".17"/>
+      <polyline points="${orta}" fill="none" style="stroke:var(--gold)" stroke-width="1.7" stroke-dasharray="5 4"/>${benim}${yillar}</svg>
+      <div class="leje" style="margin:10px 0 8px"><span><i style="height:10px;border:0;border-radius:2px;background:var(--gold);opacity:.4"></i>10 yoldan 8'i burada</span><span><i class="kes" style="border-color:var(--gold)"></i>Orta senaryo</span><span><i></i>Sen</span></div>
+      <div class="small">${yorum}</div>
+      ${nasil('yol10', `Enflasyondan arındırılmış. Bant, testteki aylık getirilerden üretilen 200.000 rastgele yoldan çizildi: üst sınır yolların en iyi %10’unu, alt sınır en kötü %10’unu ayırır. Temkin için yılda 4 puan düşüldü. Orta senaryo yılda reel ≈%20, kötü ≈%10.</p><p>${yol.tufe ? (n.some((q) => q.tahmin) ? 'Henüz açıklanmayan ayların enflasyonu son ayınki gibi varsayıldı.' : 'Gerçekleşme garantisi yoktur.') : 'Enflasyon verisi alınamadı; çizgi nominal.'}`)}</div>`;
 }
 function karneHtml(yil) {
   const p = pfOku(), H = aylikHarita(p), G = golgeHarita();
@@ -1632,22 +1629,22 @@ function karneHtml(yil) {
   const t = p.trades.filter((x) => x.date.startsWith(yil) && x.side !== 'TRANSFER');
   const sat = t.filter((x) => x.side === 'SAT');
   const masraf = t.reduce((a, x) => a + (x.fee || 0), 0);
-  const buYil = yil === D.dataDate.slice(0, 4);
-  const satir = (a, b) => `<div class="row"><span class="small sub">${a}</span><b>${b}</b></div>`;
-  return `<h3>KARNEM</h3>
+  const bu = D.dataDate.slice(0, 4), buYil = yil === bu, gecen = String(Number(bu) - 1);
+  const satir = (a, b) => `<div class="row"><span class="sub">${a}</span><b>${b}</b></div>`;
+  return `<h3>Karnem</h3>
     <div class="kr-b"><h4>Kazandırıyor mu?</h4>${karneDeger(p)}</div>
     <div class="kr-b"><h4>Kurala uyuyor muyum?</h4>${karneSurec(p, degerleme(p)).html}</div>
-    <div class="kr-b"><h4>Yıl özeti</h4><div class="seg"><button class="${!buYil ? 'on' : ''}" data-act="karneYil" data-v="${Number(D.dataDate.slice(0, 4)) - 1}">${Number(D.dataDate.slice(0, 4)) - 1}</button><button class="${buYil ? 'on' : ''}" data-act="karneYil" data-v="${D.dataDate.slice(0, 4)}">${D.dataDate.slice(0, 4)}</button></div>
-    <div class="card tight" style="margin:0">
+    <div class="kr-b"><h4>Yıl özeti</h4><div class="seg" style="margin-bottom:12px"><button class="${!buYil ? 'on' : ''}" aria-pressed="${!buYil}" data-act="karneYil" data-v="${gecen}">${gecen}</button><button class="${buYil ? 'on' : ''}" aria-pressed="${buYil}" data-act="karneYil" data-v="${bu}">${bu}</button></div>
+    <div class="card tight">
       ${satir('Senin getirin', sen !== null ? pct(sen) : 'kayıt yok')}
       ${satir('Sistem (sanal portföy)', sis !== null ? pct(sis) : 'kayıt yok')}
       ${sen !== null && sis !== null ? satir('Fark', pct(sen - sis)) : ''}
       ${buYil && D.ppf && D.ppf.ytd !== null ? satir('PPF (EVDS tahmini)', pct(D.ppf.ytd)) : ''}
       ${buYil && D.xuYtd !== null && D.xuYtd !== undefined ? satir('BIST100', pct(D.xuYtd)) : ''}
-      ${satir('İşlem sayısı', `${t.length} (${sat.length} satış, ${sat.filter((x) => x.pl > 0).length} kârlı)`)}
+      ${satir('İşlem sayısı', `${t.length} <span class="small muted">(${sat.length} satış, ${sat.filter((x) => x.pl > 0).length} kârlı)</span>`)}
       ${satir('Gerçekleşen kâr/zarar', tl(sat.reduce((a, x) => a + (x.pl || 0), 0)))}
       ${satir('Tahmini işlem maliyeti', tl(masraf))}</div>
-    <div class="note">${sen !== null && sis !== null && Math.abs(sen - sis) > 3 ? 'Sistemle aran 3 puandan fazla. Sebebi çoğunlukla geciken satışlar, atlanan hisseler ya da kuraldışı işlemlerdir.' : ''}</div></div>
+    ${sen !== null && sis !== null && Math.abs(sen - sis) > 3 ? '<div class="note" style="margin-top:10px">Sistemle aran 3 puandan fazla. Sebebi çoğunlukla geciken satışlar, atlanan hisseler ya da kuraldışı işlemlerdir.</div>' : ''}</div>
     <details class="yol-d kr-y" data-kat="yol10"${ACIK.yol10 ? ' open' : ''}><summary>10 yıllık yol haritası</summary>${yolHaritasi(p)}</details>
     <div class="note">İyi bir süreç her ay kazandırmaz, ama kötü bir süreç uzun vadede zarar yazar. Yatırım tavsiyesi değildir.</div>`;
 }
@@ -1656,29 +1653,22 @@ function saglikHtml() {
   const runs = (hl.runs || []).slice(-6).reverse();
   const durum = (o) => !o ? '–' : o.ok ? '<span class="up">✓ çalışıyor</span>' : `<span class="dn">✕ ${esc(o.msg || 'hata')}</span>`;
   const bul = window.BMCloud && window.BMCloud.hazir();
-  const pz = k.pazar, td = k.tedbir;
-  return `<h3>SİSTEM DURUMU</h3>
-    <div class="card tight" style="margin:0">
-      <div class="row"><span class="small sub">Son güncelleme</span><b>${D.updated.replace('T', ' ').slice(0, 16)}</b></div>
-      <div class="row"><span class="small sub">Veri tarihi</span><b>${trTarih(D.dataDate)}${D.dataDate < beklenenVeriTarihi() ? ' <span class="dn">(eski)</span>' : ''}</b></div>
-      <div class="row"><span class="small sub">Hisse verisi (Yahoo)</span><b>${k.yahoo ? `<span class="up">✓ ${k.yahoo.n} hisse</span>` : '–'}</b></div>
-      ${k.bulten ? `<div class="row"><span class="small sub">Resmi bülten kontrolü</span><b>${k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ' · ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`}</b></div>` : ''}
-      ${k.payAdedi ? `<div class="row"><span class="small sub">Pay adedi (piyasa değeri)</span><b class="${k.payAdedi.ok ? 'up' : 'dn'}">${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse</b></div>` : ''}
-      ${pz ? `<div class="row"><span class="small sub">Pazar bilgisi (Borsa İstanbul)</span><b>${pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`}</b></div>` : ''}
-      ${td ? `<div class="row"><span class="small sub">Tedbirler (KAP)</span><b>${durum(td)}</b></div>` : ''}
-      ${k.tufe ? `<div class="row"><span class="small sub">Enflasyon (TCMB)</span><b>${durum(k.tufe)}</b></div>` : ''}
-      ${k.kiyas ? `<div class="row"><span class="small sub">Kıyas verisi (konut, altın…)</span><b>${durum(k.kiyas)}</b></div>` : ''}
-      <div class="row"><span class="small sub">PPF getirisi (EVDS)</span><b>${durum(k.evdsPpf)}</b></div>
-      <div class="row"><span class="small sub">Sağlama (EVDS)</span><b>${durum(k.evdsKontrol)}</b></div>
-      ${c.xu100 ? `<div class="row"><span class="small sub">BIST100 resmi kapanışla fark</span><b class="${c.xu100.ok ? 'up' : 'dn'}">%${virgul(Math.abs(c.xu100.diffPct), 2)}</b></div>` : ''}
-      ${c.gold ? `<div class="row"><span class="small sub">Gram altın resmi veriyle fark</span><b class="${c.gold.ok ? 'up' : 'dn'}">%${virgul(Math.abs(c.gold.diffPct), 2)}</b></div>` : ''}
-      ${(hl.missingDays || []).length ? `<div class="row"><span class="small sub">Verisi olmayan iş günleri</span><b class="dn">${hl.missingDays.map(kisaTarih).join(', ')}</b></div>` : ''}
-      ${bul ? `<div class="row"><span class="small sub">Bulut yedeği</span><b>${window.BMCloud.kullanici() ? '<span class="up">✓ ' + esc(window.BMCloud.sonSenkron()) + '</span>' : 'kapalı'}</b></div><div class="row"><span class="small sub">Bildirimler</span><b>${esc(window.BMCloud.bildirimDurumu())}</b></div>` : ''}
-    </div>
-    <div class="lbl" style="margin-top:4px">SON ÇALIŞMALAR</div>
-    <div class="card tight" style="margin:0">${runs.map((r) => `<div class="row"><span class="small">${r.at.replace('T', ' ').slice(5, 16)}</span><span class="small sub">veri ${kisaTarih(r.dataDate)} · ${r.sec} sn${r.warnings ? ' · ' + r.warnings + ' uyarı' : ''}</span></div>`).join('') || '<div class="note">Kayıt yok.</div>'}</div>
-    <div class="lbl" style="margin-top:4px">MOTOR ÇALIŞMAZSA</div>
-    <div class="note" style="line-height:1.6">1) GitHub'da deponun <b>Actions</b> sekmesinde <b>Motor</b> işini aç, <b>Run workflow</b>'a bas.<br>2) Yine olmazsa Colab'da BIST_Momentum_Sistemi defterini aç, <b>Çalışma zamanı → Tümünü çalıştır</b> de. Çıkan listeyi ve altın kararını kullan.<br>3) Veri gelene kadar yeni işlem yapma; satılacak hisseleri Colab'daki Bölüm 4'ten kontrol et.</div>`;
+  const pz = k.pazar, td = k.tedbir, sat = (a, b, cls = '') => `<div class="row"><span class="sub">${a}</span><b class="${cls}">${b}</b></div>`;
+  const sorun = Object.keys(k).filter((x) => k[x] && k[x].ok === false).length, eski = D.dataDate < beklenenVeriTarihi();
+  return `<h3>Sistem durumu</h3>
+    <div class="ky-kutu"><b>${eski ? 'Bugünün verisi henüz gelmedi.' : sorun ? `${sorun} veri kaynağı bu akşam alınamadı.` : 'Her şey çalışıyor.'}</b> Son güncelleme ${kisaTarih(D.updated.slice(0, 10))} ${D.updated.slice(11, 16)}, veri tarihi ${trTarih(D.dataDate)}.</div>
+    <div class="kr-b"><h4>Veri kaynakları</h4><div class="card tight">
+      ${sat('Hisse verisi (Yahoo)', k.yahoo ? `<span class="up">✓ ${k.yahoo.n} hisse</span>` : '–')}
+      ${k.bulten ? sat('Resmi bülten kontrolü', k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ', ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`) : ''}
+      ${k.payAdedi ? sat('Pay adedi (piyasa değeri)', `${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse`, k.payAdedi.ok ? 'up' : 'dn') : ''}
+      ${pz ? sat('Pazar bilgisi (Borsa İstanbul)', pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`) : ''}
+      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}
+      ${sat('PPF getirisi (EVDS)', durum(k.evdsPpf))}${sat('Sağlama (EVDS)', durum(k.evdsKontrol))}
+      ${c.xu100 ? sat('BIST100 resmi kapanışla fark', '%' + virgul(Math.abs(c.xu100.diffPct), 2), c.xu100.ok ? 'up' : 'dn') : ''}${c.gold ? sat('Gram altın resmi veriyle fark', '%' + virgul(Math.abs(c.gold.diffPct), 2), c.gold.ok ? 'up' : 'dn') : ''}
+      ${(hl.missingDays || []).length ? sat('Verisi olmayan iş günleri', hl.missingDays.map(kisaTarih).join(', '), 'dn') : ''}
+      ${bul ? sat('Bulut yedeği', window.BMCloud.kullanici() ? '<span class="up">✓ ' + esc(window.BMCloud.sonSenkron()) + '</span>' : 'kapalı') + sat('Bildirimler', esc(window.BMCloud.bildirimDurumu())) : ''}</div></div>
+    <div class="kr-b"><h4>Son çalışmalar</h4><div class="card tight">${runs.map((r) => `<div class="row"><span>${kisaTarih(r.at.slice(0, 10))} ${r.at.slice(11, 16)}</span><span class="small sub">veri ${kisaTarih(r.dataDate)}, ${r.sec} sn${r.warnings ? `, ${r.warnings} uyarı` : ''}</span></div>`).join('') || '<div class="note" style="padding:14px 0">Kayıt yok.</div>'}</div></div>
+    <div class="kr-b"><h4>Motor çalışmazsa</h4><ul class="gvar" style="list-style:decimal"><li>GitHub'da deponun <b>Actions</b> sekmesinde <b>Motor</b> işini aç, <b>Run workflow</b>'a bas.</li><li>Yine olmazsa Colab'da BIST_Momentum_Sistemi defterini aç, <b>Çalışma zamanı → Tümünü çalıştır</b> de. Çıkan listeyi ve altın kararını kullan.</li><li>Veri gelene kadar yeni işlem yapma; satılacak hisseleri Colab'daki Bölüm 4'ten kontrol et.</li></ul></div>`;
 }
 function csvIndir() {
   const p = pfOku();
@@ -1709,24 +1699,51 @@ function sayiSay() {
 const TITRET = new Set(['shKaydet', 'yaptim', 'topluOnay', 'emirKopyala', 'kopyalaTek', 'kaydet', 'yedekAl', 'temaDegis', 'tavsiyeTamam', 'atla']);
 const titret = (ms = 14) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* yok say */ } };
 
+/* ---------- katmanlar: açık pencere ve bilgi kutusu, telefonun geri tuşuyla da kapanır ---------- */
+let KAT = 0, KAY = 0, GERI_YOK = false, KAT_Z = null; // KAT: açık katman, KAY: geçmişe eklediğimiz kayıt; ikisi her dokunuştan sonra eşitlenir
+function katDenk() {
+  KAT_Z = null; if (GERI_YOK) return; // bizim geri dönüşümüz sürüyor, bitince yeniden bakılır
+  if (KAT > KAY) while (KAY < KAT) history.pushState({ bm: ++KAY }, '');
+  else if (KAT < KAY) { const f = KAT - KAY; GERI_YOK = true; KAY = KAT; history.go(f); }
+}
+const katPlan = () => { if (KAT_Z === null) KAT_Z = setTimeout(katDenk, 0); };
+function katAc() { KAT++; if (KAT > KAY) katDenk(); } // açılış hemen, kapanış dokunuş işlenince: «kutuyu kapat, pencere aç» geçmişi hiç oynatmaz
+function katKapat() { if (KAT > 0) { KAT--; katPlan(); } }
+window.addEventListener('popstate', () => {
+  if (GERI_YOK) { GERI_YOK = false; katPlan(); return; }
+  if (!KUTU_EL && !SHEET) return;
+  KAT = Math.max(0, KAT - 1); KAY = Math.max(0, KAY - 1);
+  if (KUTU_EL) kutuKapat(true, false); else pencereKapat(false);
+});
+
+/* pencereyi başlığından aşağı çekince kapat; açık sekmeye yeniden dokununca başa dön */
+let CEK = null;
+document.addEventListener('touchstart', (e) => { const h = e.touches.length === 1 && e.target.closest && e.target.closest('.sh-b'), s = h && h.closest('.sheet'); CEK = s && s.scrollTop <= 0 && !e.target.closest('button') ? { s, y: e.touches[0].clientY, d: 0 } : null; }, { passive: true });
+document.addEventListener('touchmove', (e) => { if (!CEK) return; CEK.d = Math.max(0, e.touches[0].clientY - CEK.y); if (CEK.d > 0 && e.cancelable) e.preventDefault(); CEK.s.style.transition = 'none'; CEK.s.style.transform = CEK.d ? `translateY(${CEK.d}px)` : ''; }, { passive: false });
+const cekBirak = () => { if (!CEK) return; const { s, d } = CEK; CEK = null; if (d > 90) return pencereKapat(); s.style.transition = 'transform .18s ease'; s.style.transform = ''; };
+document.addEventListener('touchend', cekBirak); document.addEventListener('touchcancel', cekBirak);
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.tabbar a.on'); if (a && window.scrollY > 0 && a.getAttribute('href') === (location.hash || '#bugun')) window.scrollTo({ top: 0, behavior: AZ_HAREKET() ? 'auto' : 'smooth' }); });
+
 function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
-  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === (EKRAN[tab] ? tab : 'bugun')));
-  if (!D) { $app.innerHTML = head('BUGÜN', '') + '<div class="banner red">Veri yüklenemedi. İnternet bağlantını kontrol et.</div>'; return; }
+  kutuKapat(false);
+  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (!D) { $app.innerHTML = head('İvme', '') + `<div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
   const gecis = tab !== SON_EKRAN; SON_EKRAN = tab;
   $app.innerHTML = (EKRAN[tab] || ekranBugun)();
-  if (gecis && !AZ_HAREKET()) { document.body.classList.add('gecis'); clearTimeout(GECIS_ZAMAN); GECIS_ZAMAN = setTimeout(() => document.body.classList.remove('gecis'), 900); sayiSay(); }
+  if (gecis && !AZ_HAREKET()) { document.body.classList.add('gecis'); clearTimeout(GECIS_ZAMAN); GECIS_ZAMAN = setTimeout(() => document.body.classList.remove('gecis'), 1100); sayiSay(); }
   if (alt) { const el = document.getElementById(alt); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 60); }
   if (tab0 === 'islem' && !SHEET) { history.replaceState(null, '', '#bugun'); pencereAc('islem', { tur: 'AL' }); }
 }
 window.BM_CIZ = () => { if (!SHEET) ciz(); };
-window.addEventListener('hashchange', () => { window.scrollTo(0, 0); ciz(); });
-document.addEventListener('click', (e) => { // özet hücresi → karar yolundaki soru
-  const b = e.target.closest('[data-act="yolGit"]'); if (!b) return;
-  const q = document.querySelector(`.yol[data-kat="${b.dataset.k}"]`); if (!q) return;
-  q.open = true; q.scrollIntoView({ block: 'center', behavior: AZ_HAREKET() ? 'auto' : 'smooth' });
+window.addEventListener('hashchange', () => { KAT = KAY = 0; window.scrollTo(0, 0); ciz(); }); // yeni ekran yeni kayıttır, katman sayacı sıfırlanır
+document.addEventListener('click', (e) => { // kutunun ya da pencerenin içindeki ekran bağlantısı: katmanın kaydının yerine geçer, geri tuşu şaşmaz
+  const a = e.target.closest && e.target.closest('#bk a[href^="#"], #sheet a[href^="#"]'); if (!a) return;
+  e.preventDefault(); const h = a.getAttribute('href'), burada = h === (location.hash || '#bugun') || h === (location.hash || '#bugun').split('/')[0];
+  if (burada) { kutuKapat(false); pencereKapat(); return ciz(); }
+  const n = KAY; KAT = KAY = 0; kutuKapat(false, false); pencereKapat(false); if (n) location.replace(h); else location.hash = h;
 });
 document.addEventListener('toggle', (e) => { const k = e.target && e.target.dataset && e.target.dataset.kat; if (k) { ACIK[k] = e.target.open; store.set('acikBolum', ACIK, true); } }, true);
 
@@ -1785,6 +1802,11 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (TITRET.has(act)) titret();
+  if (act === 'kutuKapat') return kutuKapat();
+  if (act === 'kutu') { const k = KUTU[b.dataset.k]; if (!k) return; return KUTU_EL === b ? kutuKapat() : kutuAc(b, k[0], k[1]); }
+  if (act === 'bilgi') { const x = SOZLUK[b.dataset.k]; if (!x) return; return KUTU_EL === b ? kutuKapat() : kutuAc(b, esc(x[0]), `<p>${esc(x[1])}</p><button class="lnk" data-act="sozluk">Bütün terimler</button>`); }
+  if (KUTU_EL && b.closest('#bk')) kutuKapat(false); // kutudaki düğme: önce kutu kapanır, sonra işi yapılır
+  if (act === 'kutuTanit') { store.set('kutuTanit', true, true); return ciz(); }
   if (act === 'kaydet') return alanKaydet(b.dataset.id);
   if (act === 'kapat') return pencereKapat();
   if (act === 'shKaydet') return pencereKaydet();
@@ -1806,13 +1828,10 @@ document.addEventListener('click', async (e) => {
   if (act === 'gecmisMod') { store.set('gecmisReel', b.dataset.v === 'reel', true); return pencereCiz(); }
   if (act === 'ayarlar') return pencereAc('ayarlar', {});
   if (act === 'listeMod') { LISTE_MOD = b.dataset.v; return ciz(); }
-  if (act === 'sartlar') { const e = document.getElementById('sartlar'); if (e) e.style.display = e.style.display === 'none' ? 'flex' : 'none'; return; }
   if (act === 'csv') return csvIndir();
-  if (act === 'bilgi') return pencereAc('bilgi', { k: b.dataset.k });
   if (act === 'sozluk') return pencereAc('sozluk', {});
   if (act === 'takvim') return pencereAc('takvim', {});
   if (act === 'icsIndir') { await icsIndir(); return toast('Takvim dosyası indirildi'); }
-  if (act === 'nedenAc') { const k = b.closest('.isrow').querySelector('.neden'); k.hidden = !k.hidden; b.setAttribute('aria-expanded', String(!k.hidden)); return; }
   if (act === 'kopyalaTek') { const ok = await kopyala(b.dataset.txt || ''); return toast(ok ? 'Emir kopyalandı' : 'Kopyalanamadı'); }
   if (act === 'kapananTum') { KAPANAN_TUM = !KAPANAN_TUM; return ciz(); }
   if (act === 'yedekErtele') { store.set('yedekErtele', iso(new Date(parseIso(bugunIso()).getTime() + 14 * 86400000)), true); return ciz(); }
@@ -1822,7 +1841,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'yedekAl') return yedekAl();
   if (act === 'yedekYukle') return document.getElementById('yedekDosya').click();
   if (act === 'tavsiyeAc') { store.set('tavsiye', !ayar.tavsiye()); ciz(); return ayarYenile(); }
-  if (act === 'temaDegis') { const sira = ['oto', 'acik', 'koyu']; store.set('tema', sira[(sira.indexOf(ayar.tema()) + 1) % 3], true); temaUygula(); return ayarYenile(); }
+  if (act === 'temaDegis') { store.set('tema', ['oto', 'acik', 'koyu'].includes(b.dataset.v) ? b.dataset.v : 'oto', true); temaUygula(); return ayarYenile(); }
   if (act === 'gunlukAc') { store.set('gunlukGoster', !ayar.gunluk()); ciz(); return ayarYenile(); }
   if (act === 'zararTamam') { const p = pfOku(); p.zararNotu = null; pfYaz(p); return ciz(); }
   if (act === 'tedbirEkle') {
@@ -1880,6 +1899,8 @@ document.addEventListener('change', (e) => {
   r.readAsText(e.target.files[0]);
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (KUTU_EL) return kutuKapat(); if (SHEET) return pencereKapat(); }
+  if (e.key === 'Tab' && KUTU_EL) { const L = [...document.querySelectorAll('#bk button, #bk a[href]')], i = L.indexOf(document.activeElement); if (L.length) { e.preventDefault(); L[(i + (e.shiftKey ? L.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % L.length].focus(); } return; }
   if (e.key === 'Enter' && e.target.matches('.inrow input')) { const btn = e.target.parentElement.querySelector('[data-act="kaydet"]'); if (btn) btn.click(); }
 });
 
