@@ -85,9 +85,10 @@ function borsaDonemKart() {
   const L = DN_TUM ? E : E.slice(0, 5);
   return katla('rejim', 'Borsa zayıfken ne oluyor?', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Bu dönemlerde sistem hisse almaz; para PPF ya da altında bekler. 2010’dan beri ${S.n} kez oldu, ortanca ${virgul(S.ayMed, 1)} ay sürdü, ${S.uzun} tanesi 6 ayı geçti.</div>
-    ${benzer}${turler}
+    ${kapali ? '' : grDusSvg('borsa')}${benzer}
+    <details class="yol-d" data-kat="rejimTablo"${ACIK.rejimTablo ? ' open' : ''}><summary>Tek tek dönemler</summary>${turler}
     <h4 class="dn-h">Dönem dönem</h4><div class="dn-b h"><span></span><span>Süre</span><span>Düşüş</span><span>12 ay sonra</span></div>${L.map(satir).join('')}
-    ${E.length > 5 ? `<div style="margin-top:10px"><button class="btn ghost sm" data-act="dnTum">${DN_TUM ? 'Daha az göster' : `Hepsini göster (${E.length})`}</button></div>` : ''}
+    ${E.length > 5 ? `<div style="margin-top:10px"><button class="btn ghost sm" data-act="dnTum">${DN_TUM ? 'Daha az göster' : `Hepsini göster (${E.length})`}</button></div>` : ''}</details>
     ${nasil('donemb', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> ilk günden en kötü seviyeye.</p><p><b>12 ay sonra:</b> borsa yeniden güçlendikten sonra BIST100’ün TL getirisi; enflasyon dahil, sistemin getirisi değil. Tür tablosunda ortanca değerler var; bazı türlerde yalnız 2-3 örnek bulunur. 2021’deki dönemlerin yüksek getirisi, TL’nin hızla değer kaybettiği yıla denk gelmesinden.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. TL faizi, PPF’nin vergi sonrası getirisidir; bu yüzden Piyasa Nabzı’ndaki vergi öncesi farktan küçüktür. Bu kart hiçbir kararı değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 
@@ -113,7 +114,8 @@ function altinDonemKart() {
     ${ppf === null ? '' : `<div class="ky-kutu" style="margin-top:10px"><b>Çıta bugün daha yüksek.</b> O yıllarda PPF yılda %${nf(0).format(Math.min(...PP))}-${nf(0).format(Math.max(...PP))} kazandırıyordu, son 12 ayda %${nf(0).format(ppf)}. Altının PPF’yi geçmesi için o günkünden çok daha fazla yükselmesi gerekir.</div>`}` : '';
   return katla('benzer', 'Geçmişte benzer dönemler', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Ons altın 5 yıllık zirvesinden en az %${R.rule.dus} düşmüş ve 200 günlük ortalamasının en az %${R.rule.sma} altındayken. ${S.n} dönem var ama aslında ${gr.length} ayrı hikâye: gerçek örnek sayısı çok az.</div>
-    ${benzer}${gr.map((x) => bolum(x.g.ad, x.g.yil, x.g.yazi, x.L)).join('')}${dis.length ? bolum('Diğer', '', '', dis) : ''}${anlam}
+    ${N.active ? '' : grDusSvg('altin')}${benzer}${anlam}
+    <details class="yol-d" style="margin-top:14px" data-kat="benzerTablo"${ACIK.benzerTablo ? ' open' : ''}><summary>Tek tek dönemler</summary>${gr.map((x) => bolum(x.g.ad, x.g.yil, x.g.yazi, x.L)).join('')}${dis.length ? bolum('Diğer', '', '', dis) : ''}</details>
     ${nasil('donema', `<b>Neden:</b> dönemin haberlerinde öne çıkan gelişme; kesin sebep değildir, sonradan bakınca olduğundan net görünür.</p><p><b>Düşüş:</b> dönem içinde zirveye göre en derin seviye.</p><p><b>Toparlanma:</b> fiyatın 200 günlük ortalamasının üstüne ilk dönüşü; 2008’deki gibi sonra yeniden düşebilir.</p><p><b>12 ay:</b> dönemin ilk gününden sonraki getiri; ons dolar, gram TL olarak. Aynı hikâyenin dönemleri birbirinden bağımsız değildir.</p><p><b>Koşullar:</b> eski dönemlerde ilk gün, bugün için son veri günü ölçülür. Altın mı PPF mi kararını değiştirmez. Yatırım tavsiyesi değildir.`)}`);
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-act="dnTum"]')) { DN_TUM = !DN_TUM; if (window.BM_CIZ) window.BM_CIZ(); } });

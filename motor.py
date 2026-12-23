@@ -49,6 +49,7 @@ import fiyat_yedek
 import hafta
 import golge
 import uyari
+import grafik
 import beklenti
 from yfinance import EquityQuery
 
@@ -1369,6 +1370,22 @@ def main():
     except Exception as e:
         print("Haftanın zinciri hesaplanamadı:", type(e).__name__, e)
         kaynaklar["hafta"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- grafik verisi ve sektör haritası (yalnız gösterim, hata ana akışı bozmaz)
+    harita_cikti = json_oku(CIKTI, {}).get("harita")
+    try:
+        json_yaz("grafik.json", grafik.uret(gun, tek_seri, donem.endeks_duzelt, xu, donem_cikti, json_oku("grafik.json", {})))
+        kaynaklar["grafik"] = {"ok": True, "msg": None}
+    except Exception as e:
+        print("Grafik verisi hazırlanamadı:", type(e).__name__, e)
+        kaynaklar["grafik"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    try:
+        sek = json_oku("sektor.json", {})
+        if grafik.sektorleri_tamamla([k for k in PD_SIRA.columns if PD_SIRA[k].iloc[-1] <= 400], sek):
+            json_yaz("sektor.json", sek)
+        harita_cikti = {"t": veri_tarihi.isoformat(), "s": grafik.harita(C, adet_s.dropna().to_dict(), sek)}
+        print("Sektörler (1 ay):", {x["k"]: x.get("a") for x in harita_cikti["s"]})
+    except Exception as e:
+        print("Sektör haritası hesaplanamadı:", type(e).__name__, e)
     # ---- beklenen reel faiz (yalnız bilgi kartı)
     try:
         rf = reel_faiz(gun)
@@ -1392,7 +1409,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti,
+        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti, "harita": harita_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,

@@ -35,7 +35,7 @@ function nbCubuk(a, etiket, sol, sag) { // haftalık alım (yukarı) ve satım (
   return `<svg class="nb-svg" viewBox="0 0 ${W} ${H + 15}" width="100%" role="img" aria-label="${etiket}">${a.map((v, i) => { const h = Math.max(1, Math.abs(v) / mx * (o - 2)); return `<rect x="${(i * g + 1).toFixed(1)}" y="${(v >= 0 ? o - h : o).toFixed(1)}" width="${(g - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" style="fill:var(${v >= 0 ? '--up' : '--dn'})"/>`; }).join('')}
     <line x1="0" x2="${W}" y1="${o}" y2="${o}" style="stroke:var(--mut)"/><text x="0" y="${H + 13}" class="eks">${sol}</text><text x="${W}" y="${H + 13}" text-anchor="end" class="eks">${sag}</text></svg>`;
 }
-const nbSatir = (id, soru, deger, renk, alt, ic) => `<button class="nb" ${kt('nb_' + id, soru, `${ic}<div class="yol-k"><b>Geçmişte yol gösterdi mi?</b> ${NB_GECMIS[id]}</div>`)}><span class="yol-m"><span class="nb-s">${soru}</span><span class="nb-a">${alt}</span></span><b class="nb-d ${renk}">${deger}</b></button>`;
+const nbSatir = (id, soru, deger, renk, alt, ic, mini = '') => `<button class="nb" ${kt('nb_' + id, soru, `${ic}<div class="yol-k"><b>Geçmişte yol gösterdi mi?</b> ${NB_GECMIS[id]}</div>`)}><span class="yol-m"><span class="nb-s">${soru}</span><span class="nb-a">${alt}</span></span>${mini}<b class="nb-d ${renk}">${deger}</b></button>`;
 
 function nabizKarti() {
   const N = D && D.nabiz, M = D && D.market; if (!M) return '';
@@ -47,14 +47,14 @@ function nabizKarti() {
     h.push(nbSatir('gen', 'Kaç hisse yükselişte?', nbY(G.kisa), G.kisa < 30 ? 'am' : G.kisa > 60 ? 'up' : '', f === null ? '' : Math.abs(f) < 3 ? `geçen ayla benzer (${nbY(G.kisaOnce)})` : `geçen ay ${nbY(G.kisaOnce)}, ${f > 0 ? 'arttı' : 'azaldı'}`,
       `${nbCizgi([{ a: G.seriK, renk: 'var(--txt)' }, { a: G.seriU, renk: 'var(--gold)', kes: true }], 'Son bir yılda yükselişteki hisselerin oranı', kisaTarih(G.from) + ' ' + G.from.slice(0, 4), 'bugün', true)}
       <div class="nb-l"><span><i style="background:var(--txt)"></i>kısa vadeli trendi yukarı ${nbY(G.kisa)}</span><span><i style="background:var(--gold)"></i>200 günlük ortalamasının üstünde ${G.uzun === null ? '–' : nbY(G.uzun)}</span></div>
-      <div class="yol-k">2011'den beri kısa vadeli oran günlerin ${az(s)}${su === null ? '' : `, uzun vadeli oran ${az(su)}`} bu kadar düşüktü. Oran düşükse düşüş birkaç hisseden değil, genelden geliyor demektir.</div>`));
+      <div class="yol-k">2011'den beri kısa vadeli oran günlerin ${az(s)}${su === null ? '' : `, uzun vadeli oran ${az(su)}`} bu kadar düşüktü. Oran düşükse düşüş birkaç hisseden değil, genelden geliyor demektir.</div>`, grMini(G.seriK)));
   }
   // 2) ucuz mu
   if (U) {
     const s = U.r.sira, ad = s <= 25 ? 'Ucuz' : s >= 75 ? 'Pahalı' : 'Orta';
     h.push(nbSatir('ucuz', 'Borsa ucuz mu?', ad, s >= 75 ? 'am' : '', `enflasyona göre zirvesinin ${nbY(Math.abs(U.r.dus))} altında`,
       `${nbCizgi([{ a: U.r.o.map((x) => x.v), renk: 'var(--txt)' }], 'BIST100, enflasyondan arındırılmış', kyAy(U.ay0), kyAy(U.ay))}
-      <div class="yol-k">BIST100, enflasyondan arındırınca ${kyAy(U.r.zirve)} zirvesinin ${nbY(Math.abs(U.r.dus))}, dolar bazında ${kyAy(U.d.zirve)} zirvesinin ${nbY(Math.abs(U.d.dus))} altında. 2010'dan beri ayların ${nbY(s)} kadarında bu seviyede ya da daha aşağıdaydı. Son ayda reel ${kyP(U.r.once)}. ${kyAy(U.ay)} sonu değerleri; temettü dahil değil. İlk dörtte bir «ucuz», son dörtte bir «pahalı» sayılır.</div>`));
+      <div class="yol-k">BIST100, enflasyondan arındırınca ${kyAy(U.r.zirve)} zirvesinin ${nbY(Math.abs(U.r.dus))}, dolar bazında ${kyAy(U.d.zirve)} zirvesinin ${nbY(Math.abs(U.d.dus))} altında. 2010'dan beri ayların ${nbY(s)} kadarında bu seviyede ya da daha aşağıdaydı. Son ayda reel ${kyP(U.r.once)}. ${kyAy(U.ay)} sonu değerleri; temettü dahil değil. İlk dörtte bir «ucuz», son dörtte bir «pahalı» sayılır.</div>`, grMini(U.r.o.slice(-60).map((x) => x.v))));
   }
   // 3) faiz
   if (F) {
@@ -62,7 +62,7 @@ function nabizKarti() {
     const sat = (t, x) => x ? `<div class="nb-t"><span>${t}</span><span>${nbY(x.rate, 1)}</span><span>${nbY(x.infl12, 1)}</span><b>${x.real >= 0 ? '+' : '−'}${nf(1).format(Math.abs(x.real))}</b></div>` : '';
     h.push(nbSatir('faiz', 'Faiz borsaya rakip mi?', ad, r >= 5 ? 'am' : r < 0 ? 'up' : '', `enflasyonun ${nf(1).format(Math.abs(r))} puan ${r >= 0 ? 'üstünde' : 'altında'}${f === null || Math.abs(f) < 1 ? '' : f > 0 ? ', fark açılıyor' : ', fark daralıyor'}`,
       `<div class="nb-t h"><span></span><span>PPF faizi</span><span>Enflasyon</span><span>Fark</span></div>${sat('Şimdi', F.simdi)}${sat('3 ay önce', F.ay3)}${sat('1 yıl önce', F.yil1)}
-      <div class="yol-k">Faiz enflasyonun ne kadar üstündeyse para risksiz yerde o kadar rahat kazanır, borsaya gelmesi zorlaşır. Fark brüt faizle, son açıklanan 12 aylık enflasyona göredir.</div>`));
+      <div class="yol-k">Faiz enflasyonun ne kadar üstündeyse para risksiz yerde o kadar rahat kazanır, borsaya gelmesi zorlaşır. Fark brüt faizle, son açıklanan 12 aylık enflasyona göredir.</div>`, grMini(F.seri && F.seri.length > 5 ? F.seri : null)));
   }
   // 4) yabancı
   let yab = '';

@@ -53,6 +53,8 @@ def uret(gun, C, e9, e21, s200, faiz_fn, evds_fn, eski=None):
     try:
         f = {"simdi": faiz_fn(gun), "ay3": faiz_fn(gun - pd.DateOffset(months=3)), "yil1": faiz_fn(gun - pd.DateOffset(years=1))}
         out["faiz"] = {k: ({"rate": v["rate"], "infl12": v["infl12"], "real": v["real"]} if v else None) for k, v in f.items()} if f["simdi"] else None
+        if out["faiz"]:                                                      # satırdaki küçük çizgi: son 12 ayın reel faizi
+            out["faiz"]["seri"] = [v["real"] for v in (faiz_fn(gun - pd.DateOffset(months=i)) for i in range(12, -1, -1)) if v]
     except Exception as e:
         hata.append(f"faiz: {type(e).__name__}")
     try:
