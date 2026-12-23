@@ -54,7 +54,7 @@ def topla(b, d):
             if l: S.setdefault(l, yer)
     ac = "s=>document.querySelectorAll(s+' details').forEach(d=>{d.open=true})"
     kutular = """()=>{const o=[];if(typeof KUTU==='undefined')return o;for(const k in KUTU){try{const x=KUTU[k],e=document.createElement('div');e.innerHTML='<p>'+x[0]+'</p>'+(typeof x[1]==='function'?x[1]():x[1]);document.body.appendChild(e);o.push([k,e.innerText]);e.remove()}catch(_){}}return o}"""
-    sekme = "[...document.querySelectorAll('#app .seg button,#app .ky-tabs button,#app .og-tabs button')]"
+    sekme = "[...document.querySelectorAll('#app .seg button,#app .og-tabs button')]"
     for dolu in (True, False):
         for h in EKRAN:
             c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); pg = c.new_page(); pg.on('pageerror', lambda e: hata.append(str(e)))
@@ -67,10 +67,12 @@ def topla(b, d):
             def al(yer):
                 pg.evaluate(ac, '#app'); pg.wait_for_timeout(60); yaz(pg.inner_text('#app'), yer)
                 for k, x in pg.evaluate(kutular): yaz(x, f'{yer}, kutu {k}')
-            al(h)
-            for i in range(pg.evaluate(sekme + '.length')):
-                try: pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ', sekme')
-                except Exception: pass
+            ust = "[...document.querySelectorAll('#app .ky-tabs button')]"
+            for u in range(max(1, pg.evaluate(ust + '.length'))):              # her üst sekme, sonra o sekmenin kendi düğmeleri
+                ad = pg.evaluate(f'i=>{{const e={ust}[i];if(!e)return "";e.click();return " > "+e.textContent.trim()}}', u); pg.wait_for_timeout(120); al(h + ad)
+                for i in range(pg.evaluate(sekme + '.length')):
+                    try: pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ad + ', düğme')
+                    except Exception: pass
             for t in PENCERE if h == 'bugun' else ():
                 try:
                     pg.evaluate('t=>pencereAc(t,{})', t); pg.wait_for_timeout(200); pg.evaluate(ac, '.sheet'); yaz(pg.inner_text('.sheet'), 'pencere ' + t)

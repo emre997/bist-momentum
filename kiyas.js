@@ -23,6 +23,7 @@ const KY_DONEM_AD = { 1: 'Son 1 yılda', 3: 'Son 3 yılda', 5: 'Son 5 yılda', 1
 let KIYAS = store.get('kiyasKopya', null);
 const KY = { hedef: store.get('kyHedef', 'ist') === 'tr' ? 'tr' : 'ist', sekme: store.get('kySekme', 'getiri'), g: null, donem: store.get('kyDonem', '5'), gorunum: store.get('kyGorunum', 'reel'), gizli: store.get('kyGizli', []), kf: null, ac: store.get('kyAc', {}) || {} };
 if (!KY_SEKME.some(([k]) => k === KY.sekme)) KY.sekme = 'getiri';
+{ const o = store.get('kyBen', null); if (o && o.end && !o.tek) { if (o.fiyat > 0) { KY.hedef = o.end === 'tr' ? 'tr' : 'ist'; store.set('kyHedef', KY.hedef, true); } o.tek = 1; store.set('kyBen', o, true); } } // eskiden «Benim konutum»un ayrı seçimi vardı; artık Evim'de tek seçim var
 let KY_A = null; const kyA = () => KY_A || (KY_A = kyKonutAyar());
 async function kiyasYukle() {
   const vardi = !!KIYAS;
@@ -348,7 +349,7 @@ function kyKiraKart() {
     <div class="ky-kutu" id="kyKiraOn" style="margin-top:12px">${kyKiraOn()}</div>
     <div style="margin-top:12px"><button class="btn sm" data-act="kyKiraKaydet">Kaydet</button></div>${r ? '<button class="lnk" style="margin-top:6px" data-act="kyKiraSil">Kira girişlerini sil</button>' : ''}`;
   const not = kyBi('kira', `Kendi evini ya da benzer bir daireyi yaz.</p><p><b>Net:</b> oturuyorsan bakım ve benzeri giderler için brütten %10 düşülür; kiraya veriyorsan boş kalma, bakım ve kira vergisi için yaklaşık %23. İkisi de kabaca varsayımdır.</p><p><b>Nerede kullanılır?</b> Senaryo bu oranla hesaplanır. Geçmiş sonuçlarda ilk girişten önceki aylar için yılda net ${kyYz(kyKonutAyar().k)} varsayılır, sonraki aylarda o tarihte girdiğin oran geçerlidir. Tek dairenin oranı bütün İstanbul'u ya da Türkiye'yi tam temsil etmez.</p><p>Bilgiler yalnız bu telefonda durur, yedek dosyasına girmez.`, 'Nasıl kullanılır?');
-  if (!r) return `<div class="card" id="kyKiraKart">${kb('Kira kontrolü', { i: not })}<div class="small sub" style="margin-top:-4px">Bugünkü kirayı gir, konut hesapları gerçek kiraya dayansın. 3 ayda bir tekrar sorarım.</div>${form}<div style="height:14px"></div>${kyOranlar()}</div>`;
+  if (!r) return `<div class="card" id="kyKiraKart">${kb('Kira kontrolü', { i: not })}<div class="small sub" style="margin-top:-4px">Bugünkü kirayı gir, konut hesapları gerçek kiraya dayansın. 3 ayda bir tekrar sorarım.</div><div style="height:12px"></div>${kyDetay('kira', 'Kirayı gir', form)}${kyOranlar()}</div>`;
   const gecmis = K.length > 1 ? `<div class="small sub" style="margin-top:10px">Net oran: ${K.slice(-6).map((x) => `${kyAy(x.t.slice(0, 7))} <b>${kyYz(kyKiraNet(x))}</b>`).join(', ')}</div>` : '';
   return `<div class="card" id="kyKiraKart">${kb('Kira kontrolü', { i: not })}${Q.vakti ? `<div class="small">3 ay doldu. ${kyKiraSoru(r)}</div>${kyKiraDugme()}<div style="height:12px"></div>` : ''}
     <div class="ky-dok">${st('Aylık kira', kyTL(r.kira))}${st('Evin değeri', kyTL(r.deger))}${st('Yıllık kira oranı', `brüt ${kyYz(kyKiraBrut(r))}, net ${kyYz(kyKiraNet(r))}`)}${st('Son giriş', kyTarih(r.t))}${Q.vakti ? '' : st('Tekrar sorulacak', kyTarih(Q.sira))}</div>${gecmis}
@@ -384,7 +385,7 @@ function kyIvmeSatiri() {
   try {
     const sec = typeof altinSecimi === 'function' ? altinSecimi() : null;
     if (sec === null || sec === undefined) return '';
-    return grup(`<a class="kr-git" href="#altin" style="text-decoration:none"><span class="sub">Kurala göre boştaki para şu an</span><small><b>${sec === 'ALTIN' ? 'Altın fonunda' : 'PPF’de'}</b></small></a>`);
+    return grup(`<a class="kr-git" href="#altin/karar" style="text-decoration:none"><span class="sub">Kurala göre boştaki para şu an</span><small><b>${sec === 'ALTIN' ? 'Altın fonunda' : 'PPF’de'}</b></small></a>`);
   } catch (e) { return ''; }
 }
 
@@ -460,7 +461,6 @@ function kyBozKart(C) {
   const R = KY_BZ.filter((k) => C.mevcut.includes(k)).map((k) => kyBozHesap(C, k, h)).filter(Boolean).sort((p, q) => q.p - p.p);
   if (R.length < 2) return '';
   const sayi = (p) => nf(0).format(Math.max(1, p)), en = R[0], kot = R[R.length - 1], AY = C.K.ay;
-  const seg = `<div class="seg ky-seg2" style="margin-top:12px" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${h === k ? 'on' : ''}" aria-pressed="${h === k}" data-act="kyHedef" data-v="${k}">${ad}</button>`).join('')}</div>`;
   const satir = R.map((x) => {
     const ad = kyBozV(x.k);
     const don = x.donem.map((d) => bks(`${kyAy(AY[d.a])}${d.acik ? ' – bugün' : d.a === d.b ? '' : ' – ' + kyAy(AY[d.b])}`, d.ek > 1 ? `${d.sure} ay daha <span class="nw">${kyP(d.ek)}</span>` : 'hemen döndü')).join('');
@@ -474,13 +474,13 @@ function kyBozKart(C) {
   const uyari = en.p >= KY_BZ_UST && nD ? `<div class="ky-kutu" style="margin-top:12px"><b>Zamanlama işareti değil.</b> ${kyBozV(en.k)} bu bölgeye ${nD} kez girdi${erken ? `; ${erken === nD ? (nD === 1 ? 'o zaman' : nD === 2 ? 'ikisinde de' : 'hepsinde') : `${erken} tanesinde`} ev fiyatını bir süre daha geçmeyi sürdürdü` : ''}. Satıra dokun, karnesini gör.</div>` : `<div class="ky-kutu" style="margin-top:12px"><b>Zamanlama işareti değil.</b> Satıra dokun, geçmiş karnesini gör.</div>`;
   const nas = `<b>Sayı:</b> 100, 2010'dan beri en çok ev alabildiği ay; 81 ise geçmişteki ayların yaklaşık %81 kadarından iyi demek. Varlıkları birbiriyle değil, her birini kendi geçmişiyle kıyaslar.</p><p><b>«Ev önde»:</b> o gün eve geçen, varlıkta kalandan iyi durumda. Karnedeki aylar iç içe geçer, ayrı dönem sayısı çok azdır; oranlar olasılık sayılmaz.</p><p>Alım satım masrafı ve kira yok. Konut ${yer} değerleme endeksidir, ilçeye göre değişir. BIST temettüsüz, dolar faizsizdir.</p><p>Yalnız ölçümdür; momentum sisteminin kurallarını değiştirmez.`;
   return `<div class="card" id="kyBoz">${kb('Neyi bozdurayım?', { i: kyBi('boz', nas) })}
-    <div class="small sub" style="margin-top:-4px">Ev alacaksan: elindeki varlık, kendi geçmişine göre bugün ne kadar ev alıyor?</div>${seg}
+    <div class="small sub" style="margin-top:-4px">Ev alacaksan: elindeki varlık, kendi geçmişine göre bugün ne kadar ev alıyor?</div>
     <p class="ky-bzo">${yer} için en güçlü <b>${kyBozV(en.k)}</b>, en zayıf <b>${kyBozV(kot.k)}</b>.</p>
     <div class="ky-bzh"><span></span><span class="ky-bzl"><span>zayıf</span><span>elverişli</span></span><span></span></div>${satir}${uyari}</div>`;
 }
 function kyBenAyar() {
   const o = store.get('kyBen', null) || {}, sy = (x) => (typeof x === 'number' && isFinite(x)) ? x : null;
-  return { end: o.end === 'tr' ? 'tr' : 'ist', ay: typeof o.ay === 'string' ? o.ay : '', fiyat: sy(o.fiyat), masraf: sy(o.masraf), deger: sy(o.deger), kr: sy(o.kr), fz: sy(o.fz), vd: sy(o.vd), kira: sy(o.kira) };
+  return { end: KY.hedef, ay: typeof o.ay === 'string' ? o.ay : '', fiyat: sy(o.fiyat), masraf: sy(o.masraf), deger: sy(o.deger), kr: sy(o.kr), fz: sy(o.fz), vd: sy(o.vd), kira: sy(o.kira) };
 }
 function kyKredi(L, fz, n) { // eşit taksitli kredi; fz = aylık faiz/kâr payı %
   const i = fz / 100, q = i > 0 ? L * i / (1 - Math.pow(1 + i, -n)) : L / n;
@@ -588,11 +588,10 @@ function kyBenKart(C) {
     <div class="note" style="margin-top:6px">Benzer bir evin bugünkü aylık kirası. Evi kiraya verdiysen eline geçen net kirayı yaz. Kutu doluyken tablo «kirada oturup parayı yatırsaydın» olur; boşaltınca eskisine döner.</div>
     <div class="note" style="margin-top:8px">Girdiğin tutarlar yalnız bu cihazda saklanır, hiçbir yere gönderilmez. Tarayıcı verisini temizlersen silinir.</div>
     <div style="margin-top:10px"><button class="btn ghost sm" data-act="kyBenSifir">Bilgileri sil</button></div>`;
-  const seg = `<div class="seg ky-seg2" style="margin-top:12px" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${B.end === k ? 'on' : ''}" aria-pressed="${B.end === k}" data-act="kyBenEnd" data-v="${k}">${ad}</button>`).join('')}</div>`;
-  const bosMu = !B.ay || !(B.fiyat > 0); if (bosMu && KY.ac.ben === undefined) KY.ac.ben = true; // boşken form açık başlar
-  return `<div class="card">${kb('Benim konutum')}${seg.replace('margin-top:12px', 'margin-top:0')}
-    <div id="kyBenSonuc" style="margin-top:12px">${kyBenSonuc(C)}</div>
-    <div style="height:12px"></div>${kyDetay('ben', 'Bilgilerimi gir ya da değiştir', ayar)}</div>`;
+  const bosMu = !B.ay || !(B.fiyat > 0);
+  return `<div class="card">${kb('Benim konutum')}
+    <div id="kyBenSonuc" style="margin-top:-2px">${kyBenSonuc(C)}</div>
+    <div style="height:12px"></div>${kyDetay('ben', bosMu ? 'Bilgilerimi gir' : 'Bilgilerimi gir ya da değiştir', ayar)}</div>`;
 }
 
 function ekranKiyas() {
@@ -610,7 +609,7 @@ function ekranKiyas() {
     h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIvmeSatiri();
   } else if (sk === 'risk') h += kySiklikKart(C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}</div>` + kyBirKart(C);
-  else if (sk === 'evim') h += (typeof konutNabzi === 'function' ? konutNabzi(C) : '') + kyBozKart(C) + kyBenKart(C) + kyKiraKart();
+  else if (sk === 'evim') h += `<div class="seg ky-seg2" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${KY.hedef === k ? 'on' : ''}" aria-pressed="${KY.hedef === k}" data-act="kyHedef" data-v="${k}">${ad}</button>`).join('')}</div>` + (typeof konutNabzi === 'function' ? konutNabzi(C) : '') + kyBozKart(C) + kyBenKart(C) + kyKiraKart();
   else h += (typeof nbCetvel === 'function' ? nbCetvel(C) : '') + kySenKart(C);
   h += `<div class="note ky-alt-not">${sk === 'senaryo' ? '' : kyNotlar(C) + '<br>'}Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;
@@ -644,7 +643,6 @@ document.addEventListener('click', (e) => {
   else if (act === 'kySenVade') { const o = store.get('kySen', null) || {}; o.v = Number(b.dataset.v); store.set('kySen', o, true); }
   else if (act === 'kySenSifir') { store.set('kySen', null, true); }
   else if (act === 'kyBenSifir') { store.set('kyBen', null, true); }
-  else if (act === 'kyBenEnd') { const o = store.get('kyBen', null) || {}; o.end = b.dataset.v === 'tr' ? 'tr' : 'ist'; store.set('kyBen', o, true); }
   else return;
   if (window.BM_CIZ) window.BM_CIZ();
 });
