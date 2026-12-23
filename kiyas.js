@@ -610,7 +610,7 @@ function ekranKiyas() {
     h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIvmeSatiri();
   } else if (sk === 'risk') h += kySiklikKart(C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}</div>` + kyBirKart(C);
-  else if (sk === 'evim') h += kyBozKart(C) + kyBenKart(C) + kyKiraKart();
+  else if (sk === 'evim') h += (typeof konutNabzi === 'function' ? konutNabzi(C) : '') + kyBozKart(C) + kyBenKart(C) + kyKiraKart();
   else h += kySenKart(C);
   h += `<div class="note ky-alt-not">${sk === 'senaryo' ? '' : kyNotlar(C) + '<br>'}Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;

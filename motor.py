@@ -41,7 +41,9 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 import kiyas
+import konut
 import nabiz
+import ongoru
 import altin_arac
 import donem
 import ogren
@@ -1325,6 +1327,18 @@ def main():
     except Exception as e:
         print("Kıyas verisi hesaplanamadı:", type(e).__name__, e)
         kaynaklar["kiyas"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- konut nabzı verisi: kredi faizi, satış, kira (günde bir; yalnız bilgi kartı, hata ana akışı bozmaz)
+    try:
+        eski_kn = json_oku("konut.json", {})
+        if eski_kn.get("uretim") != bugun.isoformat():
+            yeni_kn, kaynaklar["konut"] = konut.uret(eski_kn, bugun, os.environ.get("EVDS_KEY", "").strip())
+            json_yaz("konut.json", yeni_kn)
+            print("Konut:", yeni_kn.get("son"), yeni_kn.get("hafta"), "|", kaynaklar["konut"])
+        else:
+            kaynaklar["konut"] = {"ok": True, "msg": None}
+    except Exception as e:
+        print("Konut verisi hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["konut"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- piyasa nabzı: yalnız bilgi kartı, hiçbir kararı etkilemez (hata ana akışı bozmaz)
     nabiz_cikti = json_oku(CIKTI, {}).get("nabiz")
     try:
@@ -1333,6 +1347,16 @@ def main():
     except Exception as e:
         print("Piyasa nabzı hesaplanamadı:", type(e).__name__, e)
         kaynaklar["nabiz"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- nabız kartlarının «önümüzdeki dönem» bölümü: borsa, altın, konut (yalnız bilgi, hata ana akışı bozmaz)
+    try:
+        eski_on = (json_oku(CIKTI, {}).get("nabiz") or {}).get("on")
+        nabiz_cikti = nabiz_cikti or {}
+        nabiz_cikti["on"], kaynaklar["ongoru"] = ongoru.uret(gun, tek_seri, xu, gram, json_oku("kiyas.json", {}), json_oku("konut.json", {}), ayar,
+                                                              goreli_son == "PPF" if tetik else True, donem.endeks_duzelt, eski_on)
+        print("Öngörü:", {k: {a: b for a, b in (v or {}).items() if a in ("p", "ar", "ih", "son")} for k, v in nabiz_cikti["on"].items() if isinstance(v, dict)}, "|", kaynaklar["ongoru"])
+    except Exception as e:
+        print("Önümüzdeki dönem hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["ongoru"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- altını neyle alayım: borsadaki altın araçları (yalnız bilgi; altın mı PPF mi kararına girmez, hata ana akışı bozmaz)
     arac = (json_oku(CIKTI, {}).get("gold") or {}).get("arac")
     try:
