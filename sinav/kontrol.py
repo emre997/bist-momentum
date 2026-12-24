@@ -77,13 +77,22 @@ def k_kaynak(D):
 
 def k_liste(D, H=None):
     """Canlı listeyi, ayrı yazılmış bir programla ve yeniden indirilen fiyatlarla baştan hesaplar."""
-    g = pd.Timestamp(D["list"]["date"])
-    if H is None:
-        H = M.ham_indir((g - pd.Timedelta(days=1000)).date().isoformat(), (g + pd.Timedelta(days=1)).date().isoformat())
-        H["usd"], H["ons"] = M.tek("TRY=X", "2005-01-03"), M.tek("GC=F", "2004-01-02")
-    V = M.kur(H, H["C"].index[0].date().isoformat(), tam=False)
+    g, yok = pd.Timestamp(D["list"]["date"]), ((1, "Fiyatların hepsi yeniden indirilemedi, bu kez karşılaştırılamadı."), (1, "Aynı nedenle bu kez karşılaştırılamadı."))
+    canli = [s["code"] for s in D["list"]["ranked"] if s["beats"] is not False and s.get("td", 0) < D["config"]["tedbirMinLevel"]][:10]
+    try:                                                                                       # eksik indirme «sorun» sayılmaz, «bakılamadı» yazar
+        if H is None:
+            H = M.ham_indir((g - pd.Timedelta(days=1000)).date().isoformat(), (g + pd.Timedelta(days=1)).date().isoformat())
+            H["usd"], H["ons"] = M.tek("TRY=X", "2005-01-03"), M.tek("GC=F", "2004-01-02")
+        son = H["C"].loc[:g].iloc[-1].dropna()
+        if len(son) < 0.97 * len(set(M.oku("semboller.json"))) or not set(canli) <= set(son.index):
+            print("eksik indirme:", len(son), "hisse")
+            return yok
+        V = M.kur(H, H["C"].index[0].date().isoformat(), tam=False)
+    except Exception as e:
+        print("indirme hatası:", type(e).__name__, str(e)[:160])
+        return yok
     if g not in V.cal:
-        return (1, "Yeniden indirilen fiyatlarda listenin günü yok; karşılaştırılamadı."), (1, "Aynı nedenle karşılaştırılamadı.")
+        return (1, "Yeniden indirilen fiyatlarda listenin günü yok; karşılaştırılamadı."), yok[1]
     i = V.cal.get_loc(g)
     A = M.oku("hisse_adet.json")
     pd_ = pd.Series({k: V.C[k].iloc[i] * A[k]["n"] for k in V.kod if k in A}).rank(ascending=False)
@@ -91,7 +100,6 @@ def k_liste(D, H=None):
     ok = [k for q, k in enumerate(V.kod) if V.EL[i, q] or (V.HS.iat[i, q] <= 200 and V.GECERLI[i, q] and V.PPF_USTU[i, q] and V.SINIRDA.iat[i, q] < 2 and V.EMA9.iat[i, q] > V.EMA21.iat[i, q] and V.C.iat[i, q] > V.SMA200.iat[i, q])]
     ok = [k for k in ok if not pd_.get(k, 1) > 300 and (D["stocks"].get(k) or {}).get("pz") in sg and (td.get(k) or {}).get("lv", 0) < mn]
     benim = sorted(ok, key=lambda k: -V.MOM[k].iloc[i])[:10]
-    canli = [s["code"] for s in D["list"]["ranked"] if s["beats"] is not False and s.get("td", 0) < mn][:10]
     ortak = len(set(benim) & set(canli))
     print("canlı", canli, "\nayrı ", benim, "| 12-1:", [round(V.MOM[k].iloc[i] * 100, 1) for k in benim])
     if benim == canli:
