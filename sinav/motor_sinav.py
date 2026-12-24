@@ -104,9 +104,13 @@ def temizle(H, en_az=260):
 
 
 def pay_adedi(cal, kodlar):
-    """sinav/pay.json: {kod: [[YYYYAAGG, adet (milyon)], …]}, yalnız değiştiği günler."""
+    """sinav/pay.json: {kod: [[YYYYAAGG, adet (milyon)], …]}, yalnız değiştiği günler; sonrası motorun hisse_adet.json kaydından."""
     with open(os.path.join(BURASI, "pay.json"), encoding="utf-8") as f:
         P = json.load(f)
+    for k, x in oku("hisse_adet.json").items():
+        g, v = int((x.get("t") or x["f"]).replace("-", "")), x["n"] / 1e6
+        if not P.get(k) or (g > P[k][-1][0] and abs(v / P[k][-1][1] - 1) > 0.02):
+            P.setdefault(k, []).append([g, v])
     out = {}
     for k in kodlar:
         if P.get(k):
@@ -174,10 +178,11 @@ def bosta(cal, ons, usd):
             if np.isfinite(q):
                 b = 1.0 if fU.values[i] * 100 < q else 0.0
         w[i] = max(a, b)
-    wc = pd.Series(w, uz).reindex(cal).ffill().fillna(0.0).shift(2).fillna(0.0)
+    w0 = pd.Series(w, uz).reindex(cal).ffill().fillna(0.0)           # ay sonu kapanışında verilen karar
+    wc = w0.shift(2).fillna(0.0)                                      # iki iş günü sonra yer değişir
     rc = (1 - wc) * ppf + wc * altin - wc.diff().abs().fillna(0) * YER_DEGIS
     lp = np.log1p(ppf).cumsum()
-    return {"rc": rc.values, "ppf": ppf.values, "altin": altin.values, "w": wc.values, "pp121": (np.exp(lp.shift(21) - lp.shift(252)) - 1).values}
+    return {"rc": rc.values, "ppf": ppf.values, "altin": altin.values, "w": wc.values, "w0": w0.values, "pp121": (np.exp(lp.shift(21) - lp.shift(252)) - 1).values}
 
 
 class Veri:

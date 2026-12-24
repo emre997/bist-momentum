@@ -7,6 +7,7 @@ KURAL 3  Sınanmış bir fikrin tanımı değiştirilmez; değişmesi gerekiyors
 V'deki ölçüler motor_sinav.kur() içinde; hepsi [gün, hisse] dizisi ve o günün kapanışında bilinen veri. Kural'ın alanları (EL, SKOR, EX,
 PAY, LIM, ALINAMAZ, PARCA, DILIM, aksam…) aynı dosyadaki Kural sınıfında."""
 import numpy as np
+import pandas as pd
 
 from motor_sinav import Kural
 
@@ -123,4 +124,16 @@ def kademeli(V, a):
     """Önce yarım pay alınır; a iş günü sonra hisse hâlâ alınabilir durumdaysa öbür yarısı da alınır."""
     K = Kural(V)
     K.KADEME = a
+    return K
+
+
+# ---------------------------------------------------------------- 2. tur için bekleyenler (24 Aralık 2026'da, 1. turdan sonra yazıldı)
+@fikir("toplu-taban", 0.05, 0.03, 0.08)
+def toplu_taban(V, a):
+    """Son 5 günün birinde ilk 200 hissenin a kadarı tabanda kapandıysa yeni hisse alınmaz; parası bir sonraki karar gününe kadar bekler."""
+    K = Kural(V)
+    ilk = V.HS.values <= 200
+    pay = ((np.nan_to_num(V.RT) <= -V.ESIK) & ilk).sum(1) / np.maximum(1, ilk.sum(1))
+    son5 = pd.Series(pay).rolling(5, min_periods=1).max().values
+    K.ALINAMAZ = V.ALINAMAZ | np.r_[False, son5[:-1] >= a][:, None]
     return K

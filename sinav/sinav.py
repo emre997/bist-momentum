@@ -65,7 +65,7 @@ def fark(V, a, b):
     return {"g": float(dg.mean()), "d": float(dd.mean()), "ng": int((dg > 0).sum()), "nd": int((dd > 0).sum()), "n05": int((dg > -0.5).sum()),
             "g1": float((g(a, 0, orta) - g(b, 0, orta)).mean()), "g2": float((g(a, orta) - g(b, orta)).mean()),
             "kotu": float((a["yil"].min(1) - b["yil"].min(1)).mean() * 100), "enyil": int(V.yillar[en]), "eny": float(e(ya) - e(yb)),
-            "reel": float(g(a).mean()), "dus": float(a["dusus"].mean())}
+            "reel": float(g(a).mean()), "dus": float(a["dusus"].mean()), "lo": float(g(a).min()), "hi": float(g(a).max())}
 
 
 yarim = lambda f: f["g"] >= 0.5 or (f["g"] >= -0.5 and f["d"] >= 1.5)
@@ -164,10 +164,10 @@ def sonuc_yaz(S, V, taban, imza):
             r["d"] = s["karar"]
             r["s"] = {"t": bugun, "g": y1(s["F"]["g"]), "d": y1(s["F"]["d"]), "g1": y1(s["F"]["g1"]), "g2": y1(s["F"]["g2"]), "n": s["F"]["ng"], "nd": s["F"]["nd"],
                       "kotu": y1(s["F"]["kotu"]), "zor": y1(s["zor"]["g"]), "gec": y1(s["gec"]["g"]), "kom": [[a, y1(x["g"]), y1(x["d"])] for a, x in s["kom"]],
-                      "p": round(s["pd"], 2), "kor": [int(s["kor"][0]), y1(s["kor"][1])], "enyil": s["F"]["enyil"], "eny": y1(s["F"]["eny"]), "yok": s["yok"], "tanim": imza}
+                      "p": round(s["pd"], 2), "kor": [int(s["kor"][0]), y1(s["kor"][1])], "enyil": s["F"]["enyil"], "eny": y1(s["F"]["eny"]), "a": [y1(s["F"]["lo"]), y1(s["F"]["hi"])], "yok": s["yok"], "tanim": imza}
     b = fark(V, taban[MASRAF], taban[MASRAF])
     D["sinav"] = {"t": bugun, "son": V.cal[-1].date().isoformat(), "n": len(S), "gecti": sum(s["karar"] == "gecti" for s in S.values()),
-                  "umut": sum(s["karar"] == "umut" for s in S.values()), "g": y1(b["reel"]), "d": y1(b["dus"]), "tanim": imza}
+                  "umut": sum(s["karar"] == "umut" for s in S.values()), "g": y1(b["reel"]), "d": y1(b["dus"]), "a": [y1(b["lo"]), y1(b["hi"])], "tanim": imza}
     D["sinavGec"] = [x for x in D.get("sinavGec", []) if x["t"] != bugun] + [D["sinav"]]
     D["t"] = bugun
     with open(DEFTER, "w", encoding="utf-8") as f:

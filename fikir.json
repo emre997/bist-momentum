@@ -2,6 +2,25 @@
  "t": "2026-12-24",
  "L": [
   {
+   "id": "komisyon",
+   "ad": "Komisyonsuz işlem",
+   "a": "masraf",
+   "d": "sende",
+   "ilk": "2026-12-24",
+   "f": "Al sat komisyonu onbinde 5’ten sıfıra iner. Kural aynı kalır, yalnız aracı kurum değişir.",
+   "n": "Enpara ve Midas, BIST hisselerinde komisyon almadığını yazıyor.",
+   "u": [
+    "https://www.enpara.com/yatirim-hesabi/hisse-senedi",
+    "https://www.getmidas.com/borsa-istanbul/"
+   ],
+   "h": {
+    "g": 0.8,
+    "d": -0.1,
+    "n": 22
+   },
+   "y": "2010’dan beri hesaplayınca yılda 0,8 puan kazandırıyor; tahmin değil, ödenmeyen masraf. Geçmeden önce limitli emir, PPF ve altın fonu alım satımı ile hisse taşıma ücretine bak."
+  },
+  {
    "id": "taban-sat",
    "ad": "Tabanda kapananı ertesi gün satmak",
    "a": "risk",
@@ -95,6 +114,368 @@
    "ilk": "2026-12-24",
    "f": "Önce yarım pay alınır. 10 iş günü sonra hisse hâlâ şartları sağlıyorsa öbür yarısı da alınır.",
    "n": "Alımdan hemen sonra bozulan hissede kayıp yarıya iner."
+  },
+  {
+   "id": "toplu-taban",
+   "ad": "Toplu taban günlerinde alım yapmamak",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Son beş günün birinde ilk 200 hissenin en az %5’i tabanda kapandıysa yeni hisse alınmaz.",
+   "n": "2026 sonbaharında fonlar kapatılırken birçok hisse aynı anda kilitlendi. Toplu taban, satamama riskinin arttığını gösterebilir."
+  },
+  {
+   "id": "dolasim",
+   "ad": "Dolaşımı dar hisseye yarım pay",
+   "a": "risk",
+   "d": "veri",
+   "ilk": "2026-12-24",
+   "f": "Borsada dolaşan payı az olan hisseye %10 yerine %5 konur.",
+   "n": "Az kişinin elinde toplanan hisse kolay kilitlenir.",
+   "u": "https://www.bloomberght.com/spk-dan-msci-elestirilerini-ortadan-kaldiracak-duzenleme-3787658",
+   "y": "Geçmiş yılların dolaşım oranları elimizde yok, SPK hesabın yöntemini de 2026’da değiştirdi. Veri bulununca sınanır."
+  },
+  {
+   "id": "kat3",
+   "ad": "3 kat önlemi",
+   "a": "risk",
+   "d": "deneme",
+   "ilk": "2026-12-22",
+   "f": "Son bir yılda BIST100’e göre 3 kattan fazla değerlenen hisse alınmaz.",
+   "n": "2026’da tabanda kilitlenen üç hissenin üçü de böyleydi.",
+   "h": {
+    "g": 0.7,
+    "d": 11.5
+   },
+   "y": "Getiri aynı kaldı, en derin düşüş %34 yerine %23 oldu. Yararın çoğu 2026’dan geldiği için önce parasız izleniyor."
+  },
+  {
+   "id": "hizli",
+   "ad": "En iyi model",
+   "a": "sira",
+   "d": "deneme",
+   "ilk": "2026-12-22",
+   "f": "276 bin bileşimin geçmişte en çok kazandıranı: ayda iki karar, 5 hisse, hızlı çıkış.",
+   "n": "Geçmişin birincisi ileride de birinci olur mu?",
+   "h": {
+    "g": 28.0,
+    "d": 11.0
+   },
+   "y": "Her yıl o güne kadarki birinci seçilseydi, görmediği yıllarda yılda %17 kazandırırdı; mevcut kural %25. Bu yüzden yalnız izleniyor."
   }
- ]
+ ],
+ "E": [
+  [
+   "Sıralama ve hisse seçimi",
+   [
+    [
+     "Başka sürelere göre sıralamak",
+     12,
+     -0.1,
+     1.4,
+     "3, 6, 9 ay ve karışımları denendi; hiçbiri son 12 aya bakan sıralamayı geçemedi."
+    ],
+    [
+     "Kararı daha sık ya da seyrek vermek",
+     4,
+     0.5,
+     3.8,
+     "En iyisi ayda iki karardı. Masraf artınca üstünlüğü kalmıyor; 2026 çıkınca düşüşü daha derin."
+    ],
+    [
+     "5, 8, 15 ya da 20 hisse tutmak",
+     4,
+     0.0,
+     -7.8,
+     "Az hisse düşüşü derinleştirdi, çok hisse getiriyi yılda 2–4 puan azalttı."
+    ],
+    [
+     "Daha az ya da çok hisseye bakmak",
+     9,
+     0.1,
+     -0.2,
+     "Yalnız büyük hisselere bakmak yılda 4–16 puan kaybettirdi; genişletmenin kazancı güvenilir çıkmadı."
+    ],
+    [
+     "Başka ortalamalar (50, 100, 150 gün…)",
+     8,
+     0.9,
+     -0.2,
+     "Fark bir puanın altında, şanstan ayırt edilemiyor."
+    ],
+    [
+     "RSI, hacim ve oynaklık şartı",
+     7,
+     1.4,
+     11.3,
+     "En iyisi RSI şartıydı. Yararın neredeyse hepsi 2026’dan; o yıl çıkınca düşüş farkı yarım puan."
+    ],
+    [
+     "52 haftanın zirvesine yakınlık",
+     7,
+     -0.2,
+     0.3,
+     "Ne getiriyi ne düşüşü değiştirdi; yalnız buna göre seçmek yılda 7 puan kaybettirdi."
+    ],
+    [
+     "On altı yeni hisse bilgisi",
+     16,
+     -0.6,
+     1.0,
+     "Oynaklık, zirveye yakınlık, düşüş geçmişi gibi bilgiler büyük kazananları da eledi."
+    ],
+    [
+     "Yapay zekâya seçtirmek",
+     4,
+     -0.5,
+     null,
+     "Geçmişle eğitilen dört model, görmediği 13 yılda mevcut kuralın gerisinde kaldı."
+    ],
+    [
+     "Sektör başına sınır koymak",
+     3,
+     0.2,
+     0.2,
+     "Bir şey değişmedi. Sektörün gücüne göre seçmek yılda 11 puan kaybettirdi."
+    ],
+    [
+     "Yeni halka arzları da almak",
+     1,
+     0.5,
+     -0.2,
+     "2018’den sonra kazandırdı, öncesinde kaybettirdi."
+    ],
+    [
+     "Temettü verene bakmak",
+     5,
+     -8.3,
+     2.9,
+     "Beş ayarın beşi de yılda 8–10 puan kaybettirdi."
+    ],
+    [
+     "Zarar eden şirketi almamak",
+     3,
+     3.8,
+     12.3,
+     "Yalnız 2023–2026 ölçülebildi ve kazanç 2026’dan geldi; kanıt yetmez."
+    ],
+    [
+     "Yabancının alım satımına bakmak",
+     10,
+     4.1,
+     4.9,
+     "Yalnız 2021–2026 ölçülebildi. En iyi yılı çıkınca yılda 2,4 puan kaybettiriyor."
+    ]
+   ]
+  ],
+  [
+   "Satış ve korunma",
+   [
+    [
+     "Zarar kes ve iz süren stop",
+     7,
+     0.1,
+     6.6,
+     "Getiri değişmedi. Düşüşteki yarar 2026’dan; o yıl çıkınca düşüş daha derin."
+    ],
+    [
+     "Kâr al",
+     3,
+     -0.5,
+     4.0,
+     "%25 kârda satmak yılda 5 puan kaybettirdi: sistemi az sayıdaki büyük kazanan taşıyor."
+    ],
+    [
+     "Daha erken ya da geç satmak",
+     11,
+     0.9,
+     0.2,
+     "On bir satış işaretinin hiçbiri yılda bir puan bile kazandırmadı."
+    ],
+    [
+     "Sıralamadan düşeni hemen satmamak",
+     4,
+     -0.2,
+     0.3,
+     "Dört ayarın dördü de getiriyi azalttı."
+    ],
+    [
+     "Borsa ani düşünce hemen satmak",
+     60,
+     0.2,
+     -1.6,
+     "Altmış ayarın ortancası yılda 1 puan kaybettirdi."
+    ],
+    [
+     "Vadeli işlemle korunmak (VİOP)",
+     11,
+     0.3,
+     -0.8,
+     "Sürekli tam korunma yılda 12 puana mal oldu."
+    ]
+   ]
+  ],
+  [
+   "Borsa ölçütü",
+   [
+    [
+     "200 gün yerine başka ölçüt",
+     9,
+     0.2,
+     10.4,
+     "En iyisi 200 güne PPF şartı eklemekti; yararı yalnız 2026’dan."
+    ],
+    [
+     "Borsa zayıflayınca hemen satmak",
+     2,
+     -0.5,
+     -0.2,
+     "Hemen satmak da hiç satmamak da mevcut kuralın gerisinde kaldı."
+    ],
+    [
+     "Dipten erken dönmek",
+     3,
+     -0.3,
+     0.0,
+     "Üç ayarın üçü de kaybettirdi."
+    ],
+    [
+     "Oynaklık artınca payı küçültmek",
+     10,
+     0.4,
+     0.2,
+     "En iyisi bile yılda yarım puandan az kazandırdı."
+    ],
+    [
+     "Dolar sıçrayınca alımı durdurmak",
+     8,
+     -0.9,
+     -1.5,
+     "Sekiz ayarın sekizi de kaybettirdi."
+    ],
+    [
+     "ABD borsası ve korku endeksi",
+     16,
+     -0.2,
+     0.0,
+     "On altı ayarın hepsi getiriyi düşürdü; dışarıdaki düşüş BIST’i önceden haber vermedi."
+    ]
+   ]
+  ],
+  [
+   "Boştaki para",
+   [
+    [
+     "S&P 500, Nasdaq ya da gümüş",
+     16,
+     0.2,
+     -1.6,
+     "En iyisi bile fark yaratmadı, çoğu kaybettirdi."
+    ],
+    [
+     "Altın–PPF kararında 3–18 ay",
+     18,
+     0.3,
+     0.1,
+     "12 ayın çevresi dümdüz; 3 ve 6 ay yılda 1,5–2,5 puan kaybettirdi."
+    ],
+    [
+     "Altından hızlı çıkmak",
+     14,
+     0.0,
+     0.0,
+     "2026’da işe yarardı, önceki yıllarda daha çok kaybettirdi."
+    ],
+    [
+     "ABD faizine göre altın",
+     12,
+     0.0,
+     0.0,
+     "On iki ayarın dokuzunda işaret hiç devreye girmedi."
+    ],
+    [
+     "Boşalan parayı kalan hisselere koymak",
+     5,
+     0.0,
+     -10.8,
+     "Getiri artmadı, düşüş derinleşti."
+    ]
+   ]
+  ],
+  [
+   "Emir ve borç",
+   [
+    [
+     "Alışta limitli emir",
+     3,
+     -0.6,
+     0.1,
+     "Üç ayarın üçü de kaybettirdi."
+    ],
+    [
+     "Satış limitini değiştirmek",
+     8,
+     0.2,
+     -0.4,
+     "%0 ile %0,75 arası aynı. Limitsiz satmak yılda 0,7–1,5 puan kaybettirdi."
+    ],
+    [
+     "Borçla 1,25 ya da 1,5 kat almak",
+     2,
+     3.4,
+     -7.6,
+     "Getiri arttı ama düşüş de derinleşti: 1,5 katta en derin düşüş %49."
+    ]
+   ]
+  ]
+ ],
+ "degisen": [
+  {
+   "t": "2026-12-31",
+   "ad": "Düşük stopajın süresi doluyor",
+   "m": "Mevduat ve devlet tahvilindeki düşük stopaj oranları 31 Aralık 2026’ya kadar geçerli. Bakan, değişikliğe yıl sonunda bakılacağını söyledi; yeni karar henüz yok.",
+   "e": "PPF’nin vergisi değişirse altın–PPF kararının hesabı da değişir. Karar çıkınca uygulamadaki oran yenilenir.",
+   "u": "https://www.yatirimx.com.tr/ekonomi/bakan-simsekten-stopaj-fon-ve-secim-mesaji-01-maliyet-yonetilebilir/28833"
+  },
+  {
+   "t": "2027-01-01",
+   "ad": "2027 borsa tatilleri belli oldu",
+   "m": "Borsa İstanbul 22 Aralık’ta duyurdu: hafta içi 11 gün kapalı, 8 Mart ve 28 Ekim yarım gün.",
+   "e": "Uygulamadaki takvimle aynı çıktı, karar günleri doğru.",
+   "u": "https://www.endeks24.com/borsa-istanbul-2027-de-11-gun-tamamen-2-gun-yarim-gun-kapali-kalacak"
+  },
+  {
+   "t": "2027-10-11",
+   "ad": "Satış parası bir gün erken gelecek",
+   "m": "Borsa İstanbul, hisse satışında paranın iki yerine bir iş gününde hesaba geçmesi için bu tarihi hedefliyor; kesin karar değil.",
+   "e": "Kural değişmez. Satıştan gelen parayı PPF’ye bir gün erken aktarırsın.",
+   "u": "https://turkinform.com.tr/borsa-istanbul-takas-suresini-kisaltiyor-gecis-tarihi-abye-baglandi"
+  },
+  {
+   "t": null,
+   "ad": "Pazar şartları ağırlaşıyor",
+   "m": "SPK, hissenin pazarı belirlenirken işlem miktarına, oynaklığa ve öz kaynağa da bakılacağını duyurdu. Yürürlük günü açıklanmadı.",
+   "e": "Listede yalnız Yıldız ve Ana Pazar hisseleri var. Pazarı düşen hisse kendiliğinden çıkar; motor pazarı her akşam yeniden okuyor.",
+   "u": "https://paraajansi.com.tr/gundem/spkdan-borsa-istanbulda-yeni-donem-manipulasyon-cezalari-agirlasiyor-fonlara-islem-yasagi-geliyor-22232384h"
+  }
+ ],
+ "kontrol": {
+  "t": "2026-12-24",
+  "L": [
+   {
+    "k": "vergi",
+    "ad": "Vergi ve komisyon",
+    "s": 1,
+    "m": "Uygulamadaki oranlar bugün doğru. Düşük stopajın süresi 31 Aralık’ta doluyor, yeni karar bekleniyor.",
+    "t": "2026-12-24"
+   },
+   {
+    "k": "borsa",
+    "ad": "Borsa kuralları",
+    "s": 0,
+    "m": "Al sat kuralını etkileyen bir değişiklik yok. 2027 tatilleri uygulamadaki takvimle aynı.",
+    "t": "2026-12-24"
+   }
+  ]
+ }
 }

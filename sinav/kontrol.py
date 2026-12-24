@@ -1,0 +1,191 @@
+"""15 günlük kontrol: sistem düzgün çalışıyor mu? Sonucu fikir.json → kontrol bölümüne yazar, uygulamada «Fikir defteri › Kontrol»de görünür.
+
+  python3 sinav/kontrol.py              bütün otomatik kontroller (canlı listeyi ayrı bir hesapla karşılaştırır, 1-2 dakika)
+  python3 sinav/kontrol.py --denetle    fikir.json yayımlanabilir mi? (biçim, uzunluk, silinen ya da elle değiştirilen kayıt)
+
+Her satır: [anahtar, ad, durum, açıklama] ve isteğe bağlı kaynak. Durum: 0 iyi, 1 dikkat, 2 sorun. «vergi» ve «borsa» satırlarını taramayı
+yapan yazar; bu betik onları korur, 20 günden eskiyse «bakılmadı» diye işaretler. Hiçbir ayarı ve listeyi değiştirmez."""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+import warnings
+from datetime import date, datetime, timedelta
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motor_sinav as M  # noqa: E402
+
+warnings.filterwarnings("ignore")
+DEFTER, KURAL = os.path.join(M.DEPO, "fikir.json"), os.path.join(M.BURASI, "kural.json")
+SITE = "https://emre997.github.io/bist-momentum/"
+ELLE = {"vergi": "Vergi ve komisyon", "borsa": "Borsa kuralları"}
+
+
+def metin(ad):
+    with open(os.path.join(M.DEPO, ad), encoding="utf-8") as f:
+        return f.read()
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", M.DEPO, *a], capture_output=True, text=True).stdout
+
+
+def tatiller():
+    s = metin("motor.py")
+    return set(re.findall(r'"(\d{4}-\d\d-\d\d)"', s[s.index("TATILLER = {"):s.index("}", s.index("TATILLER = {"))]))
+
+
+def is_gunleri(a, b):
+    T = tatiller()
+    return [d.date().isoformat() for d in pd.bdate_range(a, b) if d.date().isoformat() not in T]
+
+
+# ---------------------------------------------------------------- otomatik kontroller
+def k_motor(D, gun=15):
+    """Son 15 günde her iş gününün verisi geldi mi?"""
+    L = git("log", f"--since={gun + 4} days ago", "--format=%cI", "--", "data.json").split()
+    geldi = {(datetime.fromisoformat(x) + timedelta(hours=3 - datetime.fromisoformat(x).utcoffset().total_seconds() / 3600)) for x in L}
+    son, ilk = date.fromisoformat(D["dataDate"]), git("log", "--reverse", "--format=%cs", "--", "data.json").split()[0]
+    G = [g for g in is_gunleri(son - timedelta(days=gun), son) if g > ilk]                      # motor kurulmadan önceki günler sayılmaz
+    eksik = [g for g in G if not any(x.date().isoformat() == g and x.hour >= 18 or x.date().isoformat() == (date.fromisoformat(g) + timedelta(days=1)).isoformat() for x in geldi)]
+    bekle = is_gunleri(son + timedelta(days=1), date.today() - timedelta(days=1))
+    if bekle:
+        return 2, f"Son veri {son:%d.%m}. {len(bekle)} iş günüdür yeni veri gelmiyor."
+    if eksik or D["health"].get("missingDays"):
+        return 1, f"Son {len(G)} iş gününün {len(eksik or D['health']['missingDays'])} tanesinde veri zamanında gelmedi, sonradan tamamlandı."
+    return 0, f"Son {len(G)} iş gününün hepsinde veri akşam geldi."
+
+
+def k_kaynak(D):
+    S = D["health"]["sources"]
+    bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
+    return (2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}.") if bozuk else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
+
+
+def k_liste(D, H=None):
+    """Canlı listeyi, ayrı yazılmış bir programla ve yeniden indirilen fiyatlarla baştan hesaplar."""
+    g = pd.Timestamp(D["list"]["date"])
+    if H is None:
+        H = M.ham_indir((g - pd.Timedelta(days=1000)).date().isoformat(), (g + pd.Timedelta(days=1)).date().isoformat())
+        H["usd"], H["ons"] = M.tek("TRY=X", "2005-01-03"), M.tek("GC=F", "2004-01-02")
+    V = M.kur(H, H["C"].index[0].date().isoformat(), tam=False)
+    if g not in V.cal:
+        return (1, "Yeniden indirilen fiyatlarda listenin günü yok; karşılaştırılamadı."), (1, "Aynı nedenle karşılaştırılamadı.")
+    i = V.cal.get_loc(g)
+    A = M.oku("hisse_adet.json")
+    pd_ = pd.Series({k: V.C[k].iloc[i] * A[k]["n"] for k in V.kod if k in A}).rank(ascending=False)
+    sg, td, mn = D["config"]["segments"], D.get("tedbir", {}), D["config"]["tedbirMinLevel"]
+    ok = [k for q, k in enumerate(V.kod) if V.EL[i, q] or (V.HS.iat[i, q] <= 200 and V.GECERLI[i, q] and V.PPF_USTU[i, q] and V.SINIRDA.iat[i, q] < 2 and V.EMA9.iat[i, q] > V.EMA21.iat[i, q] and V.C.iat[i, q] > V.SMA200.iat[i, q])]
+    ok = [k for k in ok if not pd_.get(k, 1) > 300 and (D["stocks"].get(k) or {}).get("pz") in sg and (td.get(k) or {}).get("lv", 0) < mn]
+    benim = sorted(ok, key=lambda k: -V.MOM[k].iloc[i])[:10]
+    canli = [s["code"] for s in D["list"]["ranked"] if s["beats"] is not False and s.get("td", 0) < mn][:10]
+    ortak = len(set(benim) & set(canli))
+    print("canlı", canli, "\nayrı ", benim, "| 12-1:", [round(V.MOM[k].iloc[i] * 100, 1) for k in benim])
+    if benim == canli:
+        r1 = (0, f"Ayrı yazılmış bir hesap aynı {len(canli)} hisseyi aynı sırada buldu." if canli else "Ayrı hesapta da şartları sağlayan hisse yok.")
+    elif ortak >= max(len(canli), len(benim)) - 1:
+        r1 = (0 if ortak == len(canli) == len(benim) else 1, f"Ayrı hesap {len(canli)} hissenin {ortak} tanesinde aynı. Fark: {', '.join(sorted(set(benim) ^ set(canli))) or 'yalnız sıra'}.")
+    else:
+        r1 = (2, f"Ayrı hesap farklı sonuç verdi: {len(canli)} hissenin yalnız {ortak} tanesi aynı.")
+    guclu, kg = bool(V.MK[i]), V.cal.searchsorted(pd.Timestamp(D["gold"]["decision"]["date"]), side="right") - 1
+    yer = "ALTIN" if V.b["w0"][kg] > 0.5 else "PPF"
+    can = (bool(D["market"]["ok"]), D["gold"]["decision"]["pick"])
+    fark = abs(V.xu.iloc[i] / V.XU200.iloc[i] - 1) * 100
+    print("borsa canlı", can[0], "ayrı", guclu, "ortalamaya uzaklık %", round(fark, 1), "| boştaki para canlı", can[1], "ayrı", yer)
+    if (guclu, yer) == can:
+        r2 = (0, f"Borsa ölçütü ({'güçlü' if guclu else 'zayıf'}) ve boştaki paranın yeri ({'altın' if yer == 'ALTIN' else 'PPF'}) ayrı hesapla aynı.")
+    else:
+        r2 = (2, "Borsa ölçütü ya da PPF–altın seçimi ayrı hesapla tutmuyor.")
+    return r1, r2
+
+
+def kural_imza():
+    s, g = metin("motor.py"), metin("golge.py")
+    sab = {k: re.search(rf"^{k} = ([^\n#]+)", s, re.M).group(1).strip() for k in ("HISSE_SAYISI", "TAVAN_ESIK", "TAVAN_PENCERE", "TAVAN_EN_FAZLA")}
+    sab["KURALLAR"] = re.sub(r"\s+", " ", g[g.index("KURALLAR = {"):g.index("\n}", g.index("KURALLAR = {")) + 2])
+    sab["KAT_SINIR"] = re.search(r"^KAT_SINIR = ([^\n#]+)", g, re.M).group(1).strip()
+    for ad in ("liste_hesapla", "bosta_secim", "reel_faiz_hesapla", "limit_fiyat"):    # kuralın kendisi: işlev metni (açıklama satırları hariç)
+        b = s.index(f"def {ad}(")
+        e = min(x for x in (s.find("\ndef ", b + 1), s.find("\n# ------", b + 1), len(s)) if x > 0)
+        sab[ad] = re.sub(r"\s+", " ", re.sub(r"#[^\n]*", "", s[b:e])).strip()
+    C = json.loads(metin("config.json"))
+    sab.update({f"ayar {k}": json.dumps(C[k]) for k in ("universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct", "sellLimitPct", "idleMarginPts")})
+    return sab
+
+
+def k_kural():
+    simdi = kural_imza()
+    if not os.path.exists(KURAL):
+        with open(KURAL, "w", encoding="utf-8") as f:
+            json.dump({"t": date.today().isoformat(), "not": "Onaylanmış kuralın kaydı. Kural kullanıcının onayıyla değişince bu dosya silinip kontrol.py yeniden çalıştırılır.", "imza": simdi}, f, ensure_ascii=False, indent=1)
+    with open(KURAL, encoding="utf-8") as f:
+        E = json.load(f)
+    fark = [k for k in simdi if E["imza"].get(k) != simdi[k]]
+    t = date.fromisoformat(E["t"])
+    return (2, f"Onaysız değişiklik var: {', '.join(fark)[:80]}.") if fark else (0, f"Al sat kuralı {t:%d.%m.%Y} gününden beri değişmedi.")
+
+
+def k_deneme(D):
+    S = D.get("shadow") or {}
+    if S.get("error"):
+        return 1, "Parasız denemenin hesabı son akşam yapılamadı."
+    if not S.get("started"):
+        g = date.fromisoformat(S["start"])
+        return (2, "Başlangıç günü geçti ama deneme başlamadı.") if D["dataDate"] > S["start"] else (0, f"{g:%d.%m.%Y} akşamı başlıyor.")
+    K = json.loads(metin("golge_durum.json"))["kural"]
+    G = [g for g in is_gunleri(S["start"], D["dataDate"])]
+    eksik = {k: [g for g in G if g not in v["deger"]] for k, v in K.items()}
+    n = max(map(len, eksik.values()))
+    return (1, f"{n} iş gününün kaydı eksik.") if n else (0, f"{len(K)} deneme de {len(G)} iş günüdür aksamadan yürüyor.")
+
+
+def k_canli(D):
+    try:
+        al = lambda ad: urllib.request.urlopen(urllib.request.Request(f"{SITE}{ad}?t={int(datetime.now().timestamp())}", headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read().decode("utf-8")
+        U = json.loads(al("data.json"))
+        s = lambda x: re.search(r"SURUM = '([^']+)'", x).group(1)
+        a, b = s(al("sw.js")), s(git("show", "origin/main:sw.js") or metin("sw.js"))
+    except Exception as e:
+        return 1, f"Yayındaki adres okunamadı ({type(e).__name__})."
+    if a != b or U["dataDate"] < D["dataDate"]:
+        return 1, f"Yayındaki sürüm geride: {a}, veri {U['dataDate']}."
+    return 0, f"Telefonuna gelen sürüm ({a.replace('bm-v', '')}) ve veri güncel."
+
+
+AD = {"motor": "Akşam çalışmaları", "kaynak": "Veri kaynakları", "liste": "Hisse listesi", "karar": "Borsa ve altın kararı", "kural": "Al sat kuralı",
+      "deneme": "Parasız deneme", "canli": "Yayındaki uygulama", **ELLE}
+
+
+def calistir(ham=None):
+    with open(DEFTER, encoding="utf-8") as f:
+        F = json.load(f)
+    D, bugun = M.oku("data.json"), date.today()
+    eski = {x["k"]: x for x in (F.get("kontrol") or {}).get("L", [])}
+    r1, r2 = k_liste(D, ham)
+    S = {"motor": k_motor(D), "kaynak": k_kaynak(D), "liste": r1, "karar": r2, "kural": k_kural(), "deneme": k_deneme(D), "canli": k_canli(D)}
+    L = [{"k": k, "ad": AD[k], "s": s, "m": m} for k, (s, m) in S.items()]
+    for k in ELLE:
+        x = dict(eski.get(k) or {"k": k, "ad": AD[k], "s": 1, "m": "Henüz bakılmadı.", "t": "2026-01-01"})
+        if (bugun - date.fromisoformat(x["t"])).days > 20:
+            x["s"], x["m"] = 1, "Bu kontrolde bakılmadı."
+        L.append(x)
+    F["kontrol"] = {"t": bugun.isoformat(), "L": L}
+    F["kontrolGec"] = ([x for x in F.get("kontrolGec", []) if x[0] != bugun.isoformat()] + [[bugun.isoformat(), sum(x["s"] == 2 for x in L), sum(x["s"] == 1 for x in L)]])[-24:]
+    F["t"] = bugun.isoformat()
+    with open(DEFTER, "w", encoding="utf-8") as f:
+        json.dump(F, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    for x in L:
+        print(["iyi   ", "DİKKAT", "SORUN "][x["s"]], x["ad"], "-", x["m"])
+
+
+if __name__ == "__main__":
+    if "--denetle" in sys.argv:
+        import denetle
+        sys.exit(denetle.main())
+    calistir()
