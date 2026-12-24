@@ -1,0 +1,303 @@
+{
+"L": [
+{
+"t": "2018-04-11",
+"y": "b",
+"k": "kur",
+"ad": "Kur şoku",
+"m": "TL hızla değer kaybetti; yazın ABD ile Brunson gerilimi ve ağustosta doların 7 lirayı aşması eklendi.",
+"u": "https://www.ekonomist.com.tr/makale/tl-varliklar-2019da-firsatlar-sunabilir-6245"
+},
+{
+"t": "2018-08-10",
+"y": "ba",
+"k": "kur",
+"ad": "ABD, Türk çeliği ve alüminyumuna vergiyi ikiye katladı",
+"m": "Rahip Brunson gerilimi sürerken geldi. TL’deki düşüş hızlandı, dolar o gün 6,87 lirayı gördü.",
+"u": "https://www.dw.com/tr/trumptan-t%C3%BCrkiyeye-y%C3%B6nelik-vergileri-ikiye-katlama-karar%C4%B1/a-45037695"
+},
+{
+"t": "2018-09-13",
+"y": "bak",
+"k": "faiz",
+"ad": "Merkez Bankası faizi %17,75’ten %24’e çıkardı",
+"m": "Artış beklenenden büyüktü. Kur izleyen aylarda 7,2’den 5,4’e kadar geriledi.",
+"u": "https://www.bloomberght.com/ekonomistler-merkez-bankasi-faiz-kararini-degerlendirdi-2154922"
+},
+{
+"t": "2019-03-27",
+"y": "b",
+"k": "kur",
+"ad": "TL sıkışması ve seçim",
+"m": "Yurt dışında TL bulamayan yabancı, hisse ve tahvil sattı. Sonra İstanbul seçiminin yenilenmesi ve S-400 gerilimi geldi.",
+"u": "https://www.capital.com.tr/blog/para-borsa/borsada-kayip-yuzde-5i-asti"
+},
+{
+"t": "2019-07-25",
+"y": "bk",
+"k": "faiz",
+"ad": "Merkez Bankası faizi %24’ten %19,75’e indirdi",
+"m": "Yılın kalanında indirimler sürdü, faiz aralıkta %12’ye kadar geldi.",
+"u": "https://www.bloomberght.com/merkez-bankasi-politika-faizini-425-baz-puan-indirdi-2229149"
+},
+{
+"t": "2020-03-09",
+"y": "ba",
+"k": "dunya",
+"ad": "Salgın ve petrol çöküşü",
+"m": "Koronavirüs kaygısına Suudi Arabistan-Rusya petrol anlaşmazlığı eklendi; dünya borsaları sert düştü.",
+"u": "https://www.ntv.com.tr/ekonomi/piyasalarda-kara-pazartesi,Izy5Jt385kyWVinPwoiKCg"
+},
+{
+"t": "2020-06-01",
+"y": "bk",
+"k": "faiz",
+"ad": "Kamu bankaları konut kredisini aylık %0,64’e indirdi",
+"m": "Haziranda konut satışı bir önceki yılın üç katına çıktı.",
+"u": "https://www.ntv.com.tr/emlak/tuik-haziranda-190-bin-konut-satildi-onceki-seneyi-uce-katladi,9dxbtFJZDE6Z7p6BwoubNQ"
+},
+{
+"t": "2020-08-05",
+"y": "a",
+"k": "dunya",
+"ad": "Ons altın ilk kez 2.000 doları aştı",
+"m": "Salgın destekleri, düşen ABD reel faizi ve gerilimler birlikte etkili oldu.",
+"u": "https://www.bloomberght.com/altin-2-000-dolar-esigini-asarak-yeniden-rekor-kirdi-2261500"
+},
+{
+"t": "2020-11-19",
+"y": "ba",
+"k": "faiz",
+"ad": "Yeni başkanla faiz %10,25’ten %15’e çıktı",
+"m": "Kasım başında Merkez Bankası başkanı değişmişti. TL karardan sonra değer kazandı.",
+"u": "https://bianet.org/haber/merkez-bankasi-faiz-artirdi-tl-deger-kazandi-234690"
+},
+{
+"t": "2021-03-22",
+"y": "ba",
+"k": "kur",
+"ad": "Merkez Bankası başkanı değişti",
+"m": "İlk iş günü BIST100 %9,8 düştü, dolar sıçradı.",
+"u": "https://www.bloomberght.com/borsada-tcmb-baskan-degisikligi-sonrasi-ilk-islem-gununde-sert-dusus-2277065"
+},
+{
+"t": "2021-09-23",
+"y": "bak",
+"k": "faiz",
+"ad": "Faiz indirimleri başladı: %19’dan %18’e",
+"m": "Piyasa sabit bekliyordu; dolar/TL aynı gün rekor kırdı.",
+"u": "https://www.bloomberght.com/dolartl-faiz-indirimi-sonrasi-tum-zamanlarin-zirvesini-gordu-2288279"
+},
+{
+"t": "2021-12-20",
+"y": "ba",
+"k": "kur",
+"ad": "Kur korumalı mevduat açıklandı",
+"m": "Gün içinde 18 lirayı aşan dolar, akşam 13 liranın altına indi.",
+"u": "https://www.ntv.com.tr/turkiye/son-dakika-haberi-dolar-15-liranin-altina-geriledi,7a5OimtoskScVgr7KE7iuw",
+"g": 1
+},
+{
+"t": "2022-02-24",
+"y": "ba",
+"k": "dunya",
+"ad": "Rusya, Ukrayna’ya saldırdı",
+"m": "BIST100 o gün %8,2 düştü, petrol 100 doları aştı, altın yükseldi.",
+"u": "https://www.bloomberght.com/borsa-istanbul-da-harekat-etkisi-2299677"
+},
+{
+"t": "2022-12-30",
+"y": "b",
+"k": "piyasa",
+"ad": "Borsa yılı yaklaşık %200 artışla kapattı",
+"m": "Faiz enflasyonun çok altındaydı; para, getiri ararken borsaya geldi.",
+"u": "https://www.bloomberght.com/borsada-pandemiden-sonra-en-kotu-ilk-ceyrek-2329165"
+},
+{
+"t": "2023-02-08",
+"y": "b",
+"k": "olay",
+"ad": "Depremden sonra borsa 5 iş günü kapandı",
+"m": "Kapanmadan önce sert düşmüştü. 15 Şubat’ta önlemlerle açıldı ve o gün %9,9 yükseldi.",
+"u": "https://www.bloomberght.com/borsa-gunu-sert-yukselisle-tamamladi-2325288"
+},
+{
+"t": "2023-05-15",
+"y": "b",
+"k": "siyaset",
+"ad": "Cumhurbaşkanlığı seçimi ikinci tura kaldı",
+"m": "İlk iş gününde devre kesici çalıştı. En sert düşüş banka hisselerindeydi.",
+"u": "https://www.haberturk.com/secim-sonrasi-borsada-dusus-3591825-ekonomi"
+},
+{
+"t": "2023-06-22",
+"y": "bak",
+"k": "faiz",
+"ad": "27 ay sonra ilk faiz artışı: %8,5’ten %15’e",
+"m": "Artışlar sürdü ve faiz Mart 2024’te %50’ye ulaştı.",
+"u": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2023-22"
+},
+{
+"t": "2023-10-25",
+"y": "b",
+"k": "dunya",
+"ad": "Borsada iki kez devre kesici çalıştı",
+"m": "Haberlerde İsrail-Filistin çatışmasının belirsizliği öne çıktı; tek ve net bir neden yazılmadı.",
+"u": "https://www.aa.com.tr/tr/ekonomi/borsa-gunu-sert-dususle-tamamladi/3032574"
+},
+{
+"t": "2024-03-21",
+"y": "bk",
+"k": "faiz",
+"ad": "Merkez Bankası faizi %50’ye çıkardı",
+"m": "Seçim öncesi beklenmiyordu; dolar/TL karardan sonra geriledi.",
+"u": "https://www.aa.com.tr/tr/ekonomi/tcmb-faiz-kararinin-ardindan-dolar-tl-geriledi/3170607"
+},
+{
+"t": "2024-08-05",
+"y": "ba",
+"k": "dunya",
+"ad": "Dünya borsalarında kara pazartesi",
+"m": "ABD’de durgunluk korkusu ve Japonya’nın faiz artırması satış dalgası başlattı. Japon borsası bir günde %12 düştü.",
+"u": "https://www.getmidas.com/midasin-kulaklari/borsa-neden-dusuyor-5-agustos-p-43946"
+},
+{
+"t": "2024-10-01",
+"y": "b",
+"k": "dunya",
+"ad": "İran-İsrail gerilimi, yüksek faiz",
+"m": "Füze saldırısı haberi satış getirdi. Mevduat faizi yüksekti, şirket kârları zayıftı.",
+"u": "https://www.cumhuriyet.com.tr/ekonomi/borsa-neden-dustu-iran-israil-gerilimi-ve-yuksek-faiz-oranlari-2253496"
+},
+{
+"t": "2024-12-26",
+"y": "bk",
+"k": "faiz",
+"ad": "Faiz indirimleri başladı: %50’den %47,5’e",
+"m": "Enflasyon yavaşlıyordu; indirim beklenenden biraz büyük geldi.",
+"u": "https://www.bloomberght.com/tcmb-faiz-kararini-acikladi-3737935"
+},
+{
+"t": "2025-02-03",
+"y": "b",
+"k": "dunya",
+"ad": "ABD gümrük vergileri",
+"m": "ABD’nin yeni vergi kararı ile yüksek gelen ocak enflasyonu aynı güne denk geldi.",
+"u": "https://www.tgrthaber.com/aktuel/borsa-neden-dustu-2996460"
+},
+{
+"t": "2025-03-19",
+"y": "b",
+"k": "siyaset",
+"ad": "Siyasi gerilim",
+"m": "İstanbul Büyükşehir Belediye Başkanı’nın gözaltına alındığı gün endeks %8,7 düştü; ardından yabancı çıkışı sürdü.",
+"u": "https://www.bloomberght.com/borsa-gune-devre-kesiciyle-girdi-3744371"
+},
+{
+"t": "2025-06-30",
+"y": "b",
+"k": "siyaset",
+"ad": "CHP kurultay davası eylüle ertelendi",
+"m": "O gün bir iptal kararı çıkmaması piyasayı rahatlattı. Banka hisseleri öne çıktı.",
+"u": "https://www.cnbce.com/borsa/bist100-ve-bankacilik-endeksinde-kurultay-yukselisi-30-haziran-2025-h14436"
+},
+{
+"t": "2025-09-15",
+"y": "b",
+"k": "siyaset",
+"ad": "CHP kurultay davası ekime ertelendi",
+"m": "Mahkeme tedbir kararı vermedi. Borsa Mayıs 2023’ten beri en güçlü gününü yaşadı.",
+"u": "https://www.ekonomim.com/finans/haberler/piyasalar-chp-davasina-odaklandi-iste-3-olasilik-haberi-843122"
+},
+{
+"t": "2025-10-08",
+"y": "a",
+"k": "dunya",
+"ad": "Ons altın ilk kez 4.000 doları aştı",
+"m": "Belirsizlik, Fed’den indirim beklentisi ve merkez bankalarının alımları öne çıktı.",
+"u": "https://www.bloomberght.com/altindan-yeni-rekor-3759097"
+},
+{
+"t": "2026-01-29",
+"y": "b",
+"k": "piyasa",
+"ad": "Borsa kapanış ve işlem hacmi rekoru kırdı",
+"m": "Yabancı alımı ve banka hisseleri öne çıktı.",
+"u": "https://www.ekonomim.com/finans/haberler/borsa/borsa-istanbulda-yukselis-seyri-suruyor-pozitif-ayristi-haberi-872098"
+},
+{
+"t": "2026-01-30",
+"y": "a",
+"k": "dunya",
+"ad": "Altın rekordan sonra bir günde çöktü",
+"m": "Trump’ın Fed başkanlığı için Kevin Warsh’ı seçmesi doları güçlendirdi. Hızlı yükselişin ardından kâr satışları düşüşü büyüttü.",
+"u": "https://www.bbc.co.uk/news/articles/c87r2700dq8o"
+},
+{
+"t": "2026-03-02",
+"y": "ba",
+"k": "dunya",
+"ad": "ABD ve İsrail’in İran’a saldırısından sonraki ilk iş günü",
+"m": "Hürmüz Boğazı fiilen kapandı, petrol sıçradı; altın ve dolar yükseldi. Borsa %5 düşüşle açıldı, kaybının bir kısmını gün içinde geri aldı.",
+"u": "https://www.dw.com/tr/i%CC%87ran-sava%C5%9F%C4%B1-petrol-fiyatlar%C4%B1-artt%C4%B1-borsa-d%C3%BC%C5%9Ft%C3%BC/a-76181197"
+},
+{
+"t": "2026-03-19",
+"y": "a",
+"k": "faiz",
+"ad": "Fed enflasyon uyarısı yaptı, altın düştü",
+"m": "Savaşla fırlayan petrol enflasyon korkusunu büyüttü. Faiz indirimi beklentisi azaldı, dolar ve ABD faizi yükseldi.",
+"u": "https://www.kitco.com/news/off-the-wire/2026-03-19/gold-falls-over-one-month-low-stronger-dollar-hawkish-fed-tone"
+},
+{
+"t": "2026-05-21",
+"y": "b",
+"k": "siyaset",
+"ad": "Mahkeme CHP’nin 2023 kurultayını iptal etti",
+"m": "Karar kapanışa yakın geldi, devre kesici çalıştı. Bankalar endeksten sert düştü, tahviller de satıldı.",
+"u": "https://www.reuters.com/world/middle-east/turkey-stock-market-halted-bonds-drop-after-court-blow-opposition-2026-05-21"
+},
+{
+"t": "2026-09-16",
+"y": "b",
+"k": "piyasa",
+"ad": "Yatırım fonu krizi",
+"m": "Bazı fonlar ödeme yapamadı, SPK 131 fonun tasfiyesine karar verdi; fonların zorunlu satışları düşüşü derinleştirdi. Petrol de 100 doların üstündeydi.",
+"u": "https://www.haberler.com/haber/borsa-neden-dusuyor-son-dakika-bist-100-endeksi-20387083-haberi/"
+},
+{
+"t": "2026-09-16",
+"y": "ba",
+"k": "faiz",
+"ad": "Fed 2023’ten beri ilk kez faiz artırdı",
+"m": "Petrol ve enflasyon yükseliyordu. Aralıkta bir artış daha geldi.",
+"u": "https://www.bloomberght.com/fed-2023-ten-bu-yana-ilk-kez-faiz-artirdi-3788522",
+"g": 1
+},
+{
+"t": "2026-10-22",
+"y": "bk",
+"k": "faiz",
+"ad": "Merkez Bankası faizi %37’den %36’ya indirdi",
+"m": "Ocaktan beri ilk indirimdi. Aralık toplantısında faiz %36’da kaldı.",
+"u": "https://tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2026/DUY2026-45"
+},
+{
+"t": "2026-11-20",
+"y": "a",
+"k": "dunya",
+"ad": "Altın 14 ayın en düşüğüne indi",
+"m": "Fed’den yeni faiz artışı beklentisi ve güçlü dolar baskı yaptı. Yapay zekâ hisselerindeki çöküşte fonlar zararını kapatmak için altın da sattı.",
+"u": "https://www.reuters.com/world/india/gold-set-worst-week-eight-months-firm-dollar-fed-hike-bets-weigh-2026-11-20/"
+},
+{
+"t": "2026-12-09",
+"y": "ba",
+"k": "faiz",
+"ad": "Fed faizi yeniden artırdı: %4-4,25",
+"m": "Karar oy birliğiyle alındı; Fed 2027’de iki artış daha bekliyor. Yüksek ABD faizi, faiz getirmeyen altını zorlar.",
+"u": "https://hurriyetdailynews.com/fed-raises-rates-projects-further-tightening-in-2027-230366",
+"g": 1
+}
+]
+}

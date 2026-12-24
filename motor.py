@@ -52,6 +52,7 @@ import hafta
 import golge
 import uyari
 import grafik
+import sektor_beklenti
 import beklenti
 from yfinance import EquityQuery
 
@@ -1402,7 +1403,8 @@ def main():
     # ---- grafik verisi ve sektör haritası (yalnız gösterim, hata ana akışı bozmaz)
     harita_cikti = json_oku(CIKTI, {}).get("harita")
     try:
-        json_yaz("grafik.json", grafik.uret(gun, tek_seri, donem.endeks_duzelt, xu, donem_cikti, json_oku("grafik.json", {})))
+        json_yaz("grafik.json", grafik.uret(gun, tek_seri, donem.endeks_duzelt, xu, donem_cikti, json_oku("grafik.json", {}),
+                                             json_oku("olaylar.json", {}), json_oku("kiyas.json", {}), ongoru.abd_reel))
         kaynaklar["grafik"] = {"ok": True, "msg": None}
     except Exception as e:
         print("Grafik verisi hazırlanamadı:", type(e).__name__, e)
@@ -1413,6 +1415,14 @@ def main():
             json_yaz("sektor.json", sek)
         harita_cikti = {"t": veri_tarihi.isoformat(), "s": grafik.harita(C, adet_s.dropna().to_dict(), sek)}
         print("Sektörler (1 ay):", {x["k"]: x.get("a") for x in harita_cikti["s"]})
+        try:                                                                  # önümüzdeki 3 ayın sektör beklentisi: ayda iki kez, yalnız bilgi
+            bek, ozet = sektor_beklenti.uret(C, IS_HACMI, sek, xu, veri_tarihi, sonraki_is_gunu, json_oku("sektor_beklenti.json", {}))
+            json_yaz("sektor_beklenti.json", bek)
+            harita_cikti["bek"] = ozet
+            print("Sektör beklentisi:", ozet["d"], "öne", ozet["u"], "geride", ozet["a"], "| karne", ozet["kar"])
+        except Exception as e:
+            print("Sektör beklentisi hesaplanamadı:", type(e).__name__, e)
+            harita_cikti["bek"] = ((json_oku(CIKTI, {}).get("harita") or {}).get("bek"))
     except Exception as e:
         print("Sektör haritası hesaplanamadı:", type(e).__name__, e)
     # ---- beklenen reel faiz (yalnız bilgi kartı)

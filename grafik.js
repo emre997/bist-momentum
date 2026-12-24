@@ -8,7 +8,7 @@ function grUygula(g) {
   if (!(g && typeof g.t === 'string' && s(g.xu) && s(g.gram) && Array.isArray(g.acik))) return false; GRF = g; return true;
 }
 grUygula(store.get('grafik', null));
-fetch('grafik.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((g) => { if (g && (!GRF || g.t !== GRF.t) && grUygula(g)) { store.set('grafik', g, true); if (window.BM_CIZ && !document.querySelector('#bk') && /^#(liste|altin)/.test(location.hash)) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
+fetch('grafik.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((g) => { if (g && (!GRF || g.t !== GRF.t || !GRF.yan !== !g.yan || JSON.stringify(g.ol) !== JSON.stringify(GRF.ol)) && grUygula(g)) { store.set('grafik', g, true); if (window.BM_CIZ && !document.querySelector('#bk') && /^#(liste|altin)/.test(location.hash)) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
 
 const grGun = (t) => Date.parse(t + 'T00:00:00Z') / 864e5, grIso = (g) => new Date(g * 864e5).toISOString().slice(0, 10);
 const grNw = (x) => `<span class="nw">${x}</span>`, grTarih = (t) => `${kisaTarih(t)} ${t.slice(0, 4)}`, grP = (x, d = 0) => `${x > 0.049 ? '+' : x < -0.049 ? '−' : ''}%${nf(d).format(Math.abs(x))}`;
@@ -16,9 +16,10 @@ function grAdimlar(lo, hi, n, log) { // eksende yuvarlak değerler
   if (log && hi / lo > 3) { const o = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of [1, 2, 5]) { const v = k * 10 ** e; if (v >= lo && v <= hi) o.push(v); } return o; }
   const h = (hi - lo) / n, b = 10 ** Math.floor(Math.log10(h)), a = [1, 2, 2.5, 5, 10].map((k) => k * b).find((k) => k >= h) || 10 * b, o = []; for (let v = Math.ceil(lo / a) * a; v <= hi + 1e-9; v += a) o.push(Math.abs(v) < 1e-9 ? 0 : v); return o;
 }
-/* o: { t:[gün], S:[{v,renk,w,kes,alan}], bant:[[g0,g1]], nokta:[{i,v,al}], log, H, y:(v)=>yazı, x:[[gün,yazı]], sifir, oku:(i)=>html } — ilk seri parmakla okunur */
+/* o: { t:[gün], S:[{v,renk,w,kes,alan}], bant:[[g0,g1]], nokta:[{i,v,al}], log, H, y:(v)=>yazı, x:[[gün,yazı]], sifir, oku:(i)=>html } — ilk seri parmakla okunur
+   yelpaze: [{g, lo, hi}] bugünden sonrası; okuY: (gün) => html · yan: { v, ad, y } ikinci çizgi, kendi ölçeğinde · olay: [{i, L}] işaretler (olay.js) */
 function grCiz(id, o) {
-  const W = 326, SAG = o.sag || 46, H = o.H || 170, pw = W - SAG, n = o.t.length, t0 = o.t[0], t1 = o.t[n - 1], hep = o.S.flatMap((s) => s.v).filter((v) => v !== null && isFinite(v));
+  const W = 326, SAG = o.sag || 46, H = o.H || 170, pw = W - SAG, n = o.t.length, t0 = o.t[0], tb = o.t[n - 1], fan = o.yelpaze && o.yelpaze.length ? o.yelpaze : null, t1 = fan ? fan[fan.length - 1].g : tb, hep = o.S.flatMap((s) => s.v).concat(fan ? fan.flatMap((q) => [q.lo, q.hi]) : []).filter((v) => v !== null && isFinite(v));
   const f = o.log ? Math.log : (v) => v, a = f(Math.min(...hep)), b = f(Math.max(...hep)), pay = Math.max((b - a) * 0.06, 1e-6), lo = a - pay, hi = b + pay;
   const X = (g) => (g - t0) / Math.max(1, t1 - t0) * (pw - 5), Y = (v) => H - 4 - (f(v) - lo) / (hi - lo) * (H - 8), g = o.log ? Math.exp : (v) => v;
   const yol = (v) => { let d = '', ac = false; v.forEach((q, i) => { if (q === null || !isFinite(q)) { ac = false; return; } d += `${ac ? 'L' : 'M'}${X(o.t[i]).toFixed(1)},${Y(q).toFixed(1)}`; ac = true; }); return d; };
@@ -28,7 +29,14 @@ function grCiz(id, o) {
   const cz = o.S.slice().reverse().map((s) => `<path d="${yol(s.v)}" fill="none" style="stroke:${s.renk}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round"${s.kes ? ' stroke-dasharray="4 4"' : ''}/>`).join('');
   const nk = (o.nokta || []).map((q) => { const x = X(o.t[q.i]), y = Y(q.v); return `<path d="M${x.toFixed(1)} ${(y + (q.al ? 6 : -6)).toFixed(1)}l-5 ${q.al ? 9 : -9}h10z" style="fill:var(${q.al ? '--up' : '--dn'})"/>`; }).join('');
   const s0 = o.S[0].v, son = s0[n - 1]; GR[id] = { o, X, Y, n, W, pw, t0, t1, i: n - 1 };
-  return `<div class="gr-oku${o.iki ? ' iki' : ''}" id="gro_${id}">${o.oku(n - 1)}</div><svg class="gr-svg" data-gr="${id}" viewBox="0 0 ${W} ${H + 19}" width="100%" role="img" aria-label="${o.etiket}">${bant}${tik}${cz}${nk}${ex}<line class="gr-im" y1="0" y2="${H}" x1="0" x2="0" style="display:none"/><circle class="gr-nk" cx="${X(t1).toFixed(1)}" cy="${Y(son).toFixed(1)}" r="4.5" style="fill:${o.S[0].renk}"/></svg>`;
+  let fn = '', yn = '', ol = '';
+  if (fan) { // yelpaze: bugünden açılan beklenen aralık; dikey çizgiler hesaplanan günler
+    const L = [{ g: tb, lo: son, hi: son }].concat(fan), p = (k) => L.map((q) => `${X(q.g).toFixed(1)},${Y(q[k]).toFixed(1)}`);
+    fn = `<rect x="${X(tb).toFixed(1)}" y="0" width="${(X(t1) - X(tb)).toFixed(1)}" height="${H}" class="gr-ys"/><polygon points="${p('lo').join(' ')} ${p('hi').reverse().join(' ')}" class="gr-yf" style="fill:${o.S[0].renk}"/>${['lo', 'hi'].map((k) => `<polyline points="${p(k).join(' ')}" class="gr-yk" style="stroke:${o.S[0].renk}"/>`).join('')}${fan.filter((q) => q.ad).map((q) => `<line x1="${X(q.g).toFixed(1)}" x2="${X(q.g).toFixed(1)}" y1="${Y(q.hi).toFixed(1)}" y2="${Y(q.lo).toFixed(1)}" class="gr-yd" style="stroke:${o.S[0].renk}"/>`).join('')}`;
+  }
+  if (o.yan) { const v = o.yan.v.filter((q) => q !== null), l = Math.min(...v), h = Math.max(...v), Y2 = (q) => H - 10 - (q - l) / (h - l || 1) * (H - 20); let d = '', ac = false; o.yan.v.forEach((q, i) => { if (q === null) { ac = false; return; } d += `${ac ? 'L' : 'M'}${X(o.t[i]).toFixed(1)},${Y2(q).toFixed(1)}`; ac = true; }); yn = `<path d="${d}" class="gr-yan"/>`; }
+  if (o.olay) ol = o.olay.map((q) => `<circle class="ol-n" cx="${X(o.t[q.i]).toFixed(1)}" cy="${Y(s0[q.i]).toFixed(1)}" r="4.2"/>`).join('');
+  return `<div class="gr-oku${o.iki ? ' iki' : ''}" id="gro_${id}">${o.oku(n - 1)}</div><svg class="gr-svg" data-gr="${id}" viewBox="0 0 ${W} ${H + 19}" width="100%" role="img" aria-label="${o.etiket}">${bant}${tik}${fn}${yn}${cz}${nk}${ol}${ex}<line class="gr-im" y1="0" y2="${H}" x1="0" x2="0" style="display:none"/><circle class="gr-nk" cx="${X(tb).toFixed(1)}" cy="${Y(son).toFixed(1)}" r="4.5" style="fill:${o.S[0].renk}"/></svg>`;
 }
 const GR_BEKLE = 7000, GR_SAAT = {};
 function grSec(id, i) { // seçilen gün: çizgi, nokta ve üstteki yazı
@@ -37,10 +45,15 @@ function grSec(id, i) { // seçilen gün: çizgi, nokta ve üstteki yazı
   const x = g.X(g.o.t[k]).toFixed(1), l = s.querySelector('.gr-im'), c = s.querySelector('.gr-nk'); l.style.display = son ? 'none' : ''; l.setAttribute('x1', x); l.setAttribute('x2', x); c.setAttribute('cx', x); c.setAttribute('cy', g.Y(v).toFixed(1));
   y.innerHTML = g.o.oku(k); clearTimeout(GR_SAAT[id]); if (!son) GR_SAAT[id] = setTimeout(() => grSec(id, null), GR_BEKLE); // bir süre dokunulmazsa bugüne döner
 }
+function grSecY(id, q) { // yelpazede bir gün: o güne kadar beklenen aralık
+  const g = GR[id], s = document.querySelector(`.gr-svg[data-gr="${id}"]`), y = document.getElementById('gro_' + id); if (!g || !s || !y) return; const x = g.X(q).toFixed(1), l = s.querySelector('.gr-im'); l.style.display = ''; l.setAttribute('x1', x); l.setAttribute('x2', x);
+  y.innerHTML = g.o.okuY(q); clearTimeout(GR_SAAT[id]); GR_SAAT[id] = setTimeout(() => grSec(id, null), GR_BEKLE);
+}
 function grGez(e) {
   const s = e.target.closest && e.target.closest('.gr-svg'), g = s && GR[s.dataset.gr]; if (!g) return;
   if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons && !e.pressure) return;
   const r = s.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * g.W, q = g.t0 + Math.max(0, Math.min(1, x / (g.pw - 5))) * (g.t1 - g.t0), T = g.o.t; let a = 0, b = g.n - 1;
+  if (g.o.yelpaze && q > T[g.n - 1] + 1) return grSecY(s.dataset.gr, q);
   while (b - a > 1) { const m = (a + b) >> 1; if (T[m] < q) a = m; else b = m; } grSec(s.dataset.gr, q - T[a] < T[b] - q ? a : b);
 }
 document.addEventListener('pointerdown', grGez); document.addEventListener('pointermove', grGez);
@@ -58,17 +71,30 @@ function grDizi(tip, yil) { // { t:[gün], v, o }
 }
 function grXEtiket(t, yil) {
   const o = [], a = grIso(t[0]), b = grIso(t[t.length - 1]); let y = Number(a.slice(0, 4)), m = Number(a.slice(5, 7));
-  if (yil === 1) for (let i = 0; i < 13; i++) { m++; if (m > 12) { m = 1; y++; } if (i % 3 === 1) o.push([grGun(`${y}-${String(m).padStart(2, '0')}-01`), `${AY3[m - 1]}${m === 1 || !o.length ? ` ${y}` : ''}`]); }
+  if (yil === 1) for (let i = 0; i < 16; i++) { m++; if (m > 12) { m = 1; y++; } if (i % 3 === 1) o.push([grGun(`${y}-${String(m).padStart(2, '0')}-01`), `${AY3[m - 1]}${m === 1 || !o.length ? ` ${y}` : ''}`]); }
   else for (y++; y <= Number(b.slice(0, 4)); y += yil === 10 ? 2 : 1) o.push([grGun(`${y}-01-01`), String(y)]);
   return o;
 }
 function grUzun(tip) {
   const xu = tip === 'xu', sure = GRF ? Number(store.get('grSure_' + tip, 1)) || 1 : 1, q = grDizi(tip, sure); if (!q) return '';
   const bin = (v) => (v >= 1000 ? `${virgul(v / 1000, 1)} bin` : nf(0).format(v)), renk = xu ? 'var(--txt)' : 'var(--gold)';
-  const oku = (i) => { const v = q.v[i], o = q.o[i], f = o ? (v / o - 1) * 100 : null; return `<span>${grTarih(grIso(q.t[i]))}</span><b>${num(v)}</b><span>${f === null ? '' : `ortalamanın %${nf(0).format(Math.abs(f))} ${f >= 0 ? 'üstünde' : 'altında'}`}</span>`; };
+  const Yn = typeof ynHaz === 'function' ? ynHaz(tip, q.t) : null, N = typeof olNokta === 'function' ? olNokta(q, xu ? 'b' : 'a') : [], fan = sure === 1 ? grYelpaze(tip, q) : null;
+  const oku = (i) => { const v = q.v[i], o = q.o[i], f = o ? (v / o - 1) * 100 : null; return `<span>${grTarih(grIso(q.t[i]))}</span><b>${num(v)}</b><span>${f === null ? '' : `ortalamanın %${nf(0).format(Math.abs(f))} ${f >= 0 ? 'üstünde' : 'altında'}`}</span>${Yn ? `<em class="yn-o">${Yn.ad} ${Yn.v[i] === null ? '–' : Yn.y(Yn.v[i])}</em>` : ''}`; };
   const seg = GRF ? `<div class="seg gr-seg">${GR_SURE.map(([y, ad]) => `<button class="${y === sure ? 'on' : ''}" aria-pressed="${y === sure}" data-act="grSure" data-tip="${tip}" data-v="${y}">${ad}</button>`).join('')}</div>` : '';
-  return `${seg}${grCiz(tip, { t: q.t, S: [{ v: q.v, renk, w: sure === 10 ? 1.8 : 2.1 }, { v: q.o, renk: 'var(--mut)', w: 1.6, kes: true }], bant: xu && GRF ? GRF.acik.map(([a, b]) => [grGun(a), grGun(b)]) : null, log: sure === 10, y: bin, x: grXEtiket(q.t, sure), oku, etiket: `${xu ? 'BIST100' : 'Gram altın'} ve 200 günlük ortalaması, son ${sure} yıl` })}
-    <div class="leje gr-lej"><span><i style="border-color:${renk}"></i>${xu ? 'BIST100' : 'Gram altın'}</span><span><i class="kes"></i>200 günlük ortalama</span>${xu && GRF ? '<span><i class="gr-lb"></i>Alıma açık</span>' : ''}</div>`;
+  return `${seg}${grCiz(tip, { t: q.t, S: [{ v: q.v, renk, w: sure === 10 ? 1.8 : 2.1 }, { v: q.o, renk: 'var(--mut)', w: 1.6, kes: true }], bant: xu && GRF ? GRF.acik.map(([a, b]) => [grGun(a), grGun(b)]) : null, log: sure === 10, y: bin, x: grXEtiket(fan ? q.t.concat(fan.L[fan.L.length - 1].g) : q.t, sure), oku, yelpaze: fan && fan.L, okuY: fan && fan.oku, yan: Yn, olay: N, iki: !!Yn, etiket: `${xu ? 'BIST100' : 'Gram altın'} ve 200 günlük ortalaması, son ${sure} yıl${fan ? ', ucunda beklenen aralık' : ''}` })}
+    <div class="leje gr-lej"><span><i style="border-color:${renk}"></i>${xu ? 'BIST100' : 'Gram altın'}</span><span><i class="kes"></i>200 günlük ortalama</span>${xu && GRF ? '<span><i class="gr-lb"></i>Alıma açık</span>' : ''}${Yn ? `<span><i class="yn-c"></i>${Yn.ad}, kendi ölçeğinde</span>` : ''}</div>
+    ${fan ? `<button class="gr-yl" ${kt('gry_' + tip, 'Ucundaki yelpaze ne?', fan.ic)}><i style="background:${renk}"></i><span>Yelpaze: ${fan.ad}. ${fan.soz}</span>${fan.im}</button>` : ''}${typeof olSatir === 'function' ? olSatir(tip, N) : ''}${typeof ynSecici === 'function' && GRF ? ynSecici(tip, Yn) : ''}`;
+}
+function grYelpaze(tip, q) { // nabızdaki aralıkların çizimi; aradaki günler karekökle doldurulur (oynama zamanla böyle büyür)
+  const O = nbOn()[tip === 'xu' ? 'borsa' : 'altin'], ar = O && O.ar && (tip === 'xu' ? O.ar : [O.ar]), n = q.t.length - 1; if (!ar || !ar.length || Math.abs(grGun(nbOn().at) - q.t[n]) > 6) return null;
+  const p = q.v[n], H = [30, 91].slice(0, ar.length), ad = ['1 ay sonra', '3 ay sonra'], lg = (v) => Math.log(v / p), L = [];
+  const ara = (d) => { const j = H.findIndex((h) => d <= h), k = j < 0 ? H.length - 1 : j, u = [0, 1].map((z) => { const b = lg(ar[k][z]), a = k ? lg(ar[k - 1][z]) : 0, h0 = k ? H[k - 1] : 0; return p * Math.exp(a + (b - a) * (Math.sqrt(Math.min(d, H[k])) - Math.sqrt(h0)) / (Math.sqrt(H[k]) - Math.sqrt(h0))); }); return u; };
+  for (let d = 3; d <= H[H.length - 1]; d += d < 30 ? 3 : 6) { const [lo, hi] = ara(d); L.push({ g: q.t[n] + d, lo, hi }); }
+  H.forEach((d, i) => { const [lo, hi] = ar[i], j = L.findIndex((x) => x.g >= q.t[n] + d), y = { g: q.t[n] + d, lo, hi, ad: ad[i] }; if (j >= 0 && L[j].g === y.g) L[j] = y; else L.splice(j < 0 ? L.length : j, 0, y); });
+  const G = gvBlok(tip === 'xu' ? ['b1', 'b3'] : ['a1'], ad), yuv = (v) => num(Math.round(v / 10) * 10);
+  const gy = (gvAl(tip === 'xu' ? 'b1' : 'a1') || {}).y, on = gy && gy[1] ? Math.round(gy[0] / gy[1] * 10) : 8;
+  return { L, im: G.im, soz: on >= 8 ? "10 seferin 8'i bu aralıkta kaldı." : `Uzun dönemde 10 seferin 8'i, son iki yılda ${on} tanesi bu aralıkta kaldı.`, ad: ar.length > 1 ? 'önümüzdeki 3 ay' : 'önümüzdeki 1 ay', oku: (g) => { const d = Math.max(1, Math.round(g - q.t[n])), [lo, hi] = ara(d); return `<span>${grTarih(grIso(q.t[n] + d))}</span><b>${yuv(lo)} – ${yuv(hi)}</b><span>beklenen aralık</span>`; },
+    ic: `<p>Bugünkü dalgalanma sürerse fiyatın kalması beklenen yer. Yön söylemez: orta çizgi yok, çünkü nereye gideceğini bilen bir hesap bulamadım.</p>${ar.map(([lo, hi], i) => bks(ad[i], `${yuv(lo)} – ${yuv(hi)}`, '', `${nbIsaretli((lo / p - 1) * 100)} ile ${nbIsaretli((hi / p - 1) * 100)} arası`)).join('')}${tip === 'xu' ? '' : '<div class="yol-k">3 aylık aralık altında yeterince tutmadı, bu yüzden yelpaze 1 ayda bitiyor.</div>'}${G.ic}` };
 }
 
 /* ---------- bu düşüş öncekilere benziyor mu? ---------- */
@@ -180,7 +206,7 @@ function grHaritaKart() {
   const kutu = grKutular(L, W, H).map(([k, x, y, w, h]) => { const q = by[k], r = q[GR_H], yz = grP(r, Math.abs(r) < 1 ? 1 : 0), f1 = Math.max(7.5, Math.min(13.5, (w - 15) / (GR_SEK[k][0].length * 0.54))), f2 = Math.max(12, Math.min(23, (w - 15) / (yz.length * 0.5), (h - 16) / 1.2 - f1)); return `<button class="gr-h" style="left:${(x / W * 100).toFixed(2)}%;top:${y.toFixed(1)}px;width:calc(${(w / W * 100).toFixed(2)}% - 3px);height:${(h - 3).toFixed(1)}px;background:${renk(r)}" ${kt('grh_' + k, GR_SEK[k][0], ic(q))} aria-label="${GR_SEK[k][0]} ${grP(r, 1)}"><span style="font-size:${f1.toFixed(1)}px">${GR_SEK[k][0]}</span><b style="font-size:${f2.toFixed(1)}px">${yz}</b></button>`; }).join('');
   const nas = '<p>Her kutu bir sektör. Kutu ne kadar büyükse sektörün piyasa değeri o kadar büyük; en küçükler okunabilsin diye biraz büyütüldü. Yeşil yükselen, kırmızı düşen; renk koyulaştıkça hareket büyür.</p><p>En değerli 300 hisse sayılır. Temettü ve bedelli sermaye artırımı hesaba katılmaz.</p><p>Yalnız bilgidir: sistem sektöre bakmaz. Sektöre göre seçmek testte kazandırmadı.</p>';
   return `<div class="card">${kb('Hangi sektör yükseliyor?', { i: bi('grharita', 'Harita nasıl okunur?', nas) })}<div class="seg gr-seg">${Object.entries(GR_DON).map(([k, [a]]) => `<button class="${k === GR_H ? 'on' : ''}" aria-pressed="${k === GR_H}" data-act="grHarita" data-v="${k}">${a}</button>`).join('')}</div>
-    <p class="og-p" style="margin:10px 0">${bas} ${M.length} sektörün ${grTane(ark, M.length)} yükseldi. En iyi <b>${GR_SEK[sir[0].k][0]}</b>, en kötü <b>${GR_SEK[sir[sir.length - 1].k][0]}</b>.</p><div class="gr-harita" style="height:${H}px">${kutu}</div></div>`;
+    ${ucSatir(`${bas} ${M.length} sektörün ${grTane(ark, M.length)} yükseldi. En iyi ${GR_SEK[sir[0].k][0]}, en kötü ${GR_SEK[sir[sir.length - 1].k][0]}.`, SN && SN.genel ? SN.genel : '', `Hisse listen sektöre bakmadan kurulur, bu yüzden değişmez. ${D.market.ok ? 'Bu bölüm fikir verir, emir değil.' : 'Borsa zayıf olduğu için zaten yeni hisse almıyorsun.'}`)}<div class="gr-harita" style="height:${H}px">${kutu}</div>${sektorBeklenti()}</div>`;
 }
 
 /* ---------- nabız satırlarındaki küçük çizgi ---------- */

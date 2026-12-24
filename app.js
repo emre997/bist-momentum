@@ -1364,7 +1364,7 @@ function piyasaGrafigi() {
   const gereken = m.ok ? `+%${nf(1).format(m.diffPct)}` : `+%${nf(1).format((m.sma200 / m.xu100 - 1) * 100)}`;
   const not = `<p>Son 200 iş gününün ortalaması, borsanın genel yönünü gösterir. Kalın çizgi kesikli çizginin <b>üstündeyken</b> hisse alınır, altındayken alınmaz.</p><p>${m.ok ? 'Ay sonunda altına inmişse eldeki hisseler de satılır.' : 'Ay içinde ortalamanın üstünde kapanırsa ertesi gün erken giriş listesi çıkar.'}</p>`;
   return `<div class="card">${kb('BIST100', { i: bi('bistnot', 'Borsa güçlü mü?', not), sag: `<span class="${m.ok ? 'up' : 'am'}">${m.ok ? 'Borsa güçlü' : 'Borsa zayıf'}</span>` })}
-    ${grUzun('xu')}
+    ${ucGrafik('xu')}${grUzun('xu')}
     <div class="kutular"><div><div class="k1">BIST100</div><div class="k2">${num(m.xu100)}</div></div><div><div class="k1">Ortalama</div><div class="k2">${num(m.sma200)}</div></div><div><div class="k1">${m.ok ? 'Üstünde' : 'Gereken'}</div><div class="k2 ${m.ok ? 'up' : ''}">${gereken}</div></div></div></div>`;
 }
 /* ---------- altını neyle alayım: borsada hisse gibi alınan altın araçları (D.gold.arac; altın mı PPF mi kararına girmez) ---------- */
@@ -1433,7 +1433,7 @@ function ekranAltin() {
   const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
   h += grup(katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="note" style="margin-top:8px">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div>`, P.kaynak === null)).replace('class="card grup"', 'class="card grup" id="ppf"');
-  const gecmis = () => `<div class="card">${kb('Gram altın', { sag: `${num(G.today.gram)} TL` })}${grUzun('gram')}</div>` + grDusKart('altin') + grup(typeof ogSatir === 'function' ? ogSatir('altin') : '', typeof altinDonemKart === 'function' ? altinDonemKart() : '');
+  const gecmis = () => `<div class="card">${kb('Gram altın', { sag: `${num(G.today.gram)} TL` })}${ucGrafik('gram')}${grUzun('gram')}</div>` + grDusKart('altin') + grup(typeof ogSatir === 'function' ? ogSatir('altin') : '', typeof altinDonemKart === 'function' ? altinDonemKart() : '');
   const an = typeof altinNabzi === 'function' ? altinNabzi() : '', dn = typeof dolarNabzi === 'function' ? dolarNabzi() : '';
   return bas + sekmeli('altin', 'Altın bölümleri', [['karar', 'Karar', true, () => h], ['nabiz', 'Nabız', an, () => an], ['dolar', 'Dolar', dn, () => dn], ['gecmis', 'Geçmiş', true, gecmis]], 'karar');
 }

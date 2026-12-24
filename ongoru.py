@@ -440,6 +440,68 @@ def karne_ozet(K, S, kiyas):
     return out
 
 
+# ---------------------------------------------------------------- güven işareti (EK 31): sınav + en az 8 ayrı dönem + son iki yıl
+# [ölçütü geçti mi, ayrı dönem sayısı]; ayrı dönem: üst üste binen aylar tek sayılır
+GV_SABIT = {"b1": [1, 250], "b3": [1, 80], "a1": [1, 200], "altin": {1: [1, 7], -1: [1, 8]}, "dolar": {1: [0, 9], -1: [0, 9]},
+            "ist": {"iyi": [1, 9], "orta": [1, 8], "kotu": [1, 6]}, "tr": {"iyi": [1, 9], "orta": [1, 9], "kotu": [1, 6]}}
+
+
+def _gv(q1, n, yakin):
+    q = [int(bool(q1)), int(n >= 8), int(bool(yakin and yakin[-1]))]
+    return {"q": q, "n": n, "y": yakin, "lv": max(1, sum(q))}
+
+
+def _yakin_ay(kiyas, seri, olcu, h, durum_fn, simdi, soylenen):
+    """Son 24 sonucu belli ayın bugünkü gibi olanlarında: [dendi, oldu, ay, tuttu mu]"""
+    ay, s = kiyas["ay"], kiyas["s"]
+    son = max(i for i, v in enumerate(s[olcu]) if v is not None and s[seri][i] is not None)
+    R = []
+    for i in range(max(12, son - h - 23), son - h + 1):
+        try:
+            if durum_fn(ay[i], i) == simdi:
+                R.append(s[seri][i + h] / s[seri][i] > s[olcu][i + h] / s[olcu][i])
+        except Exception:
+            pass
+    if len(R) < 6:
+        return [soylenen, None, len(R), 0]
+    o = round(sum(R) / len(R) * 100)
+    return [soylenen, o, len(R), int(abs(o - soylenen) <= 15)]
+
+
+def guven(out, kr, kiyas, kn, reel_fn):
+    """Her öngörü için üç evet/hayır ve seviye (3 güvenilir, 2 orta, 1 zayıf). «Bu hesap geçmişte tuttu mu» demektir, yön söylemez."""
+    G, ay, s = {}, kiyas["ay"], kiyas["s"]
+    son = max(i for i, v in enumerate(s["tufe"]) if v is not None)
+    for ad in ("b1", "b3", "a1"):                                             # aralık: son iki yılda en az %70 tuttu mu? 12 canlı sonuçtan sonra yalnız canlıya bakar
+        k = (kr or {}).get(ad)
+        if k:
+            c, g = k["c"], k["g"]
+            t = c if c[1] >= 12 else [c[0] + g[0], c[1] + g[1]]
+            G[ad] = _gv(*GV_SABIT[ad], [t[0], t[1], int(t[1] > 0 and t[0] / t[1] >= .7)])
+    ih = (out.get("borsa") or {}).get("ih") or {}
+    yon = "alt" if ih.get("alt") else "ust"
+    for j, h in enumerate((21, 63, 126) if yon == "alt" else (21, 63)):       # alım açılır mı / ortalamanın altına iner mi
+        k = ((kr or {}).get("ih") or {}).get(f"{yon}{h}") or {}
+        t = k.get("c") if (k.get("c") or [0, 0, 0])[2] >= 12 else k.get("g")
+        G[f"i{h}"] = _gv(h != 126, ih.get("ayri") or 13, [*t, int(abs(t[0] - t[1]) <= 15)] if t else None)
+    def al_d(m, i):
+        return 1 if s["altin"][i] / s["altin"][i - 12] > s["ppf"][i] / s["ppf"][i - 12] else -1
+    def do_d(m, i):
+        r = reel_fn(m)
+        return None if r is None else 1 if r < 0 else -1
+    for ad, seri, olcu, hs, f in (("altin", "altin", "ppf", (3, 6, 12), al_d), ("dolar", "usd", "ppf", (3, 6, 12), do_d),
+                                  ("ist", "ist", "tufe", (6, 12), lambda m, i: konut_hal(kiyas, kn, "ist", m)), ("tr", "tr", "tufe", (6, 12), lambda m, i: konut_hal(kiyas, kn, "tr", m))):
+        try:
+            d = f(ay[son], son)
+            for j, h in enumerate(hs):
+                G[f"{ad}{h}"] = _gv(*GV_SABIT[ad][d], _yakin_ay(kiyas, seri, olcu, h, f, d, ORAN[ad][d][j]))
+        except Exception:
+            pass
+    for h in (3, 6, 12):                                                      # boştaki para altına geçer mi: ayarı sınanamadı, PPF'de geçen dönem az
+        G[f"gec{h}"] = _gv(0, 4, None)
+    return G
+
+
 def uret(gun, tek_seri, xu_son, gram_son, kiyas, kn, ayar, ppfde, duzelt, eski=None, karne=None, durum_fn=None, reel_fn=None):
     """(nabiz.on, kaynak durumu, karne.json içeriği). Bir bölüm hesaplanamazsa eski kaydı korunur."""
     eski, hata = eski or {}, []
@@ -470,6 +532,11 @@ def uret(gun, tek_seri, xu_son, gram_son, kiyas, kn, ayar, ppfde, duzelt, eski=N
     except Exception as e:
         hata.append(f"karne: {type(e).__name__} {e}"[:60])
         out["karne"] = eski.get("karne")
+    try:
+        out["guven"] = guven(out, out.get("karne"), kiyas, kn or {}, reel_fn or (lambda m: None))
+    except Exception as e:
+        hata.append(f"güven: {type(e).__name__} {e}"[:60])
+        out["guven"] = eski.get("guven")
     try:
         out["konut"] = konut(kn or {}) or eski.get("konut")
     except Exception as e:
