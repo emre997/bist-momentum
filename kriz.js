@@ -305,7 +305,7 @@ function krzAlt() { // Bugün'de, Piyasa nabzının üstünde: süren krizler, i
   const satir = (i) => { const q = K.T[i]; return `<a class="krz-s" href="#kriz/${i}"><i class="${q.s === 3 ? (q.yeni ? 'sv3' : 'sv4') : 'sv2'}" aria-hidden="true"></i><span>${KRZ_T[i][0]}</span><small>${q.s === 3 ? `${q.yeni ? 'alarm, ' : ''}${krzDen(q.bas)} beri` : `1 yılda ${krzP(q.i[0])}, normali %${q.i[2]}`}</small></a>`; };
   return `<div class="card krz-bk" id="krzbugun">${kb(aktif.some((i) => K.T[i].s === 3) ? 'Süren krizler' : 'Kriz nöbeti')}${aktif.map(satir).join('')}
     ${gecti.map((i) => `<div class="krz-gc"><span><b>${KRZ_T[i][0]}${F.s[i] === 'a' ? ' geçti' : ': ihtimal normale döndü'}</b><small>${F.s[i] === 'a' ? 'Otuz gündür yeni sert hareket yok.' : `1 yılda ${krzP(K.T[i].i[0])}`}</small></span><button class="btn xs ghost" data-act="krzGecti" data-v="${i}">Tamam</button></div>`).join('')}
-    <a class="kr-git" href="#kriz/${O.length ? 'hazirlik' : 'durum'}"><span class="small sub">Hazırlığın</span><small>${a}/${n}</small></a></div>`;
+    <a class="kr-git" href="#kriz/durum"><span class="small sub">Bütün türler ve hazırlığın</span><small>${a}/${n}</small></a></div>`;
 }
 function krzKodTam(is) { // kırmızı kodun ilk günü: Bugün'ün yerine tam ekran uyarı, «Gördüm» denene kadar
   const K = KRZ(); if (!K || !K.kod) return ''; const F = krzDefter(K); if (F.k === K.kod.bas) return '';
