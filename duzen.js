@@ -138,6 +138,6 @@ function dzUyari() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="dzMod"],[data-act="dzGit"],[data-act="dzGor"]'); if (!b) return;
   if (b.dataset.act === 'dzMod') { DZ_M = b.dataset.v; store.set('dzMod', DZ_M, true); const y = window.scrollY; if (window.BM_CIZ) window.BM_CIZ(); window.scrollTo(0, y); }
-  else if (b.dataset.act === 'dzGit') location.hash = '#liste/nabiz';
+  else if (b.dataset.act === 'dzGit') location.hash = '#liste/turkiye';
   else { const Z = DZ(); if (Z) store.set('dzUyGor', Z.uyari + Z.t.slice(0, 7), true); if (window.BM_CIZ) window.BM_CIZ(); }
 });

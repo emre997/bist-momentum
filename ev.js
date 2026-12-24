@@ -148,7 +148,7 @@ document.addEventListener('click', (e) => {
   if (a === 'evFarkGor') { if (b.dataset.kamp) store.set('evKampGor', b.dataset.kamp, true); else store.set('evFarkGor', b.dataset.v, true); if (window.BM_CIZ) window.BM_CIZ(); return; }
   if (a === 'evFarkGit') { KY.sekme = 'evim'; store.set('kySekme', 'evim', true); evBolum('al'); ACIK.evfark = true; location.hash = '#kiyas'; return; }
   if (a === 'evSinif') { EV_SN = b.dataset.v; store.set('evSinif', EV_SN, true); b.parentNode.querySelectorAll('button').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const o = document.getElementById('evPesin'); if (o) o.innerHTML = evPesinSonuc(); return; }
-  if (a === 'evBolum') { if (KY.ev === b.dataset.v) return; evBolum(b.dataset.v); if (window.BM_CIZ) window.BM_CIZ(); return window.scrollTo(0, 0); }
+  if (a === 'evBolum') { if (KY.ev === b.dataset.v) return basaDon(); evBolum(b.dataset.v); if (window.BM_CIZ) window.BM_CIZ(); return window.scrollTo(0, 0); }
   if (a === 'evKiraGit') { evBolum('benim'); KY.ac.kira = true; store.set('kyAc', KY.ac, true); if (window.BM_CIZ) window.BM_CIZ(); const el = document.getElementById('kyKiraKart'); return el && el.scrollIntoView({ block: 'start' }); }
   if (a === 'evPara') { EV_P = b.dataset.v; store.set('evPara', EV_P, true); } else { EV_K = b.dataset.v === '1'; store.set('evKira', EV_K, true); }
   const C = kyBaglam(), el = document.getElementById('evzaman'); if (C && el) el.outerHTML = evAlKart(C); // yalnız kart yenilenir, sayfa yerinde kalır

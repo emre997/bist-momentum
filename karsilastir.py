@@ -61,7 +61,7 @@ def topla(b, d):
             c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); pg = c.new_page(); pg.on('pageerror', lambda e: hata.append(str(e)))
             pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(ana) else r.abort())
             pg.route('**/data.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(D)))
-            pg.add_init_script("if(!localStorage.getItem('bm.pf')){localStorage.setItem('bm.pf',%s);localStorage.setItem('bm.kutuTanit','true')}" % json.dumps(json.dumps(portfoy(dolu))))
+            pg.add_init_script("if(!localStorage.getItem('bm.pf')){localStorage.setItem('bm.pf',%s);localStorage.setItem('bm.kutuTanit','true');localStorage.setItem('bm.yerTanit','true')}" % json.dumps(json.dumps(portfoy(dolu))))
             pg.clock.set_fixed_time((date.fromisoformat(D['dataDate']) + timedelta(days=1)).isoformat() + 'T09:00:00Z')
             pg.goto(ana + 'index.html#' + h); pg.wait_for_selector('.head'); pg.wait_for_timeout(900)
 

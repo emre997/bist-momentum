@@ -68,6 +68,7 @@ const store = {
   set(k, v, sessiz = false) { try { localStorage.setItem('bm.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } if (!sessiz && window.BMCloud && k !== 'lastData') window.BMCloud.degisti(k); }
 };
 const ICON = {
+  ara: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5 20 20"/></svg>',
   warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
   tip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
@@ -152,7 +153,9 @@ const grup = (...x) => { const y = x.filter(Boolean).join(''); return y ? `<div 
 const katla = (id, baslik, ozet, icerik, acik = false) => `<details class="kat" data-kat="${id}"${(ACIK[id] !== undefined ? ACIK[id] : acik) ? ' open' : ''}><summary><span class="ct">${baslik}</span><small>${ozet || ''}</small></summary><div class="kat-ic">${icerik}</div></details>`;
 const nasil = (id, icerik, baslik = 'Nasıl okunur?') => `<button class="lnk" ${kt('n_' + id, baslik, `<p>${icerik}</p>`)}>${baslik}</button>`;
 const kzTl = (x) => Math.abs(x) < 0.5 ? '0 TL' : (x >= 0 ? '+' : '−') + tl(Math.abs(x)), kzSinif = (x) => Math.abs(x) < 0.5 ? '' : x >= 0 ? 'up' : 'dn';
-const head = (b, a, sag = '') => `<div class="head"><div><h1>${b}</h1><div class="subt">${a}</div></div>${sag}</div>`;
+/* her ekranın sağ üstünde aynı yerde: ara, yanında ayarlar (alt ekranlarda geri) */
+const araDug = () => `<button class="iconbtn" data-act="bulAc" aria-label="Ara: nerede ne var?">${ICON.ara}</button>`, ayarDug = () => `<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button>`;
+const head = (b, a, sag = ayarDug()) => `<div class="head"><div><h1>${b}</h1><div class="subt">${a}</div></div><div class="hbtns">${araDug()}${sag}</div></div>`;
 const kaydetSatiri = (id, deger, ph, etiket, mod = 'decimal') => `<label class="f">${etiket}<div class="inrow"><input class="in" id="${id}" inputmode="${mod}" placeholder="${ph}" value="${deger}"><button class="btn sm${id === 'basIn' ? '' : ' ghost'}" data-act="kaydet" data-id="${id}">Kaydet</button></div><span class="okmsg" id="${id}Msg"></span></label>`;
 
 /* ---------- veri ---------- */
@@ -813,8 +816,8 @@ function tavsiyeBul(p, V, P) {
 
 /* ---------- ekranlar ---------- */
 function tazelik() {
-  return D.dataDate < beklenenVeriTarihi() ? `<button class="fresh old" data-act="saglik"><i></i>Veri eski · ${kisaTarih(D.dataDate)}</button>`
-    : `<button class="fresh ok" data-act="saglik"><i></i>${D.updated.slice(11, 16)} · güncel</button>`;
+  return D.dataDate < beklenenVeriTarihi() ? `<button class="fresh old" data-act="saglik"><i></i><span>Veri eski<span class="fr-u"> · ${kisaTarih(D.dataDate)}</span></span></button>`
+    : `<button class="fresh ok" data-act="saglik"><i></i><span>${D.updated.slice(11, 16)}<span class="fr-u"> · güncel</span></span></button>`;
 }
 function kurulumKarti() {
   return `<div class="card">${kb('Başlangıç')}<div class="small sub" style="margin:-4px 0 12px">Sisteme ayırdığın toplam parayı gir. Elinde hisse varsa sonra Portföy'den ekleyebilirsin.</div>
@@ -964,7 +967,7 @@ function karneDeger(p) {
   return `<div class="dk-c kr-c">${cevap}</div>
     <div class="small sub" style="margin-top:6px">Bugün <b>${tl(r.simdi)}</b>, hep PPF'de dursaydı <b>${tl(r.dursa)}</b>. ${bas}</div>
     <div class="dk h" style="margin-top:12px"><span></span><span>Sen</span><span>PPF</span><span>Altın</span><span>Enflasyon</span></div>${son.map((x) => sat(`${AY3[+x.ay.slice(5) - 1]} ’${x.ay.slice(2, 4)}${x.suruyor ? '<em>sürüyor</em>' : ''}`, x)).join('')}${sat(`Toplam<em>${r.n} ay</em>`, r, 'top')}
-    ${r.n < 12 ? `<div class="ky-kutu" style="margin-top:12px"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bir sorun olup olmadığını Portföy'deki «Sistem bozuldu mu?» bölümü söyler.</div>` : ''}
+    ${r.n < 12 ? `<div class="ky-kutu" style="margin-top:12px"><b>Henüz erken.</b> ${r.n} ayın sonucu büyük ölçüde şanstır. Hüküm için en az 12 ay, bir sorun olup olmadığını Portföy › Kazanç'taki «Sistem bozuldu mu?» bölümü söyler.</div>` : ''}
     ${nasil('deger', `Para giriş-çıkışın hesaptan arındırılır; «PPF'de dursaydı» tutarına aynı günlerde aynı para eklenir. PPF net, altın masrafsız gram altındır. «≈»: o ayın enflasyonu açıklanmadı, son açıklanan ay kullanıldı.</p><p>Bu sürümden önceki günlerin altın fiyatı haftalık grafikten yaklaşık alınır. Kayıt telefonda tutulur, uygulamayı ay sonlarında açman gerekir.`)}`;
 }
 const SOK_ESIK = -5; /* BIST100 günlük değişimi bu seviyeye eşit ya da altındaysa sakin not çıkar */
@@ -994,7 +997,7 @@ function sakinOnay(ek) {
 
 function ekranBugun() {
   const saat = trSimdi().getHours(), selam = saat < 11 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
-  let h = `<div class="head"><div><svg class="wm" viewBox="0 0 1874 745" role="img" aria-label="ivme"><use href="#ivme"/></svg><div class="subt">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}<button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button></div></div>`;
+  let h = `<div class="head"><div><svg class="wm" viewBox="0 0 1874 745" role="img" aria-label="ivme"><use href="#ivme"/></svg><div class="subt">${selam} · ${kisaTarih(D.dataDate)}</div></div><div class="hbtns">${tazelik()}${araDug()}${ayarDug()}</div></div>`;
   if (!D.decision) return h + `<div class="banner red">${ICON.warn}<span>Motor eski sürümde. GitHub'daki motor.py dosyasını güncelle.</span></div>`;
   const p = pfOku(), V = degerleme(p);
   anlikKaydet(p, V);
@@ -1047,7 +1050,7 @@ function ekranBugun() {
   h += tedbirliEldekiler(V);
 
   // 1) iş varsa her şeyden önce: sırayla girilecek emirler
-  if (kalan.length) h += islerKarti(P, V, B, p, biten, toplamIs);
+  if (kalan.length) h += islerKarti(P, V, B, p, biten, toplamIs) + yerKarti(V, P); // altında, işler bitince paranın nerede olacağı
 
   // 2) para: toplam, seyir, dağılım
   const H = aylikHarita(p), buAy = H[D.dataDate.slice(0, 7)];
@@ -1057,21 +1060,19 @@ function ekranBugun() {
   const dagYazi = dag.length === 1 ? (dag[0][0] === 'ppf' ? 'Tamamı PPF\'de' : dag[0][0] === 'altın' ? 'Tamamı altın fonunda' : 'Tamamı hissede') : `%${Math.round(V.hisse / (V.toplam || 1) * 100)} hisse`;
   const pay = (x) => `%${nf(0).format(x / (V.toplam || 1) * 100)}`, gunluk = ppfGunlukNet() * V.ppf;
   const dagIc = `${bks('Hisseler', tl(V.hisse), '', pay(V.hisse))}${bks(ppfEt(), tl(V.ppf), '', pay(V.ppf))}${bks(AltinEt(), tl(V.altin), '', pay(V.altin))}${V.ppf > 0.5 ? `<p>PPF'deki paran bugünkü faizle günde yaklaşık <b>${tl(gunluk)}</b> kazanıyor (vergi düşülmüş).</p>` : ''}`;
-  h += `<div class="hero"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <small>TL</small></div>
+  h += `<div class="hero" id="para"><div class="lbl">Toplam portföy</div><div class="big">${num(V.toplam)} <small>TL</small></div>
     <div class="he-s">${dok('dagilim', dagYazi, 'Paran nerede?', dagIc)}${V.hisseler.length ? '' : `<span><span class="up">+${tl(gunluk)}</span> / gün</span>`}${degisim}</div>${hero30(p)}</div>`;
 
-  // 3) sistem bu karara nasıl vardı; para yer değiştirecekse nereye
-  h += kararYolu(P, V, B);
-  if (kalan.length) h += yerKarti(V, P);
   const dd = dususDurumu(p), dususVar = dd && dd.dd <= -10;
   if (dususVar) h += dususKarti(dd.dd, p, V);
 
-  // 4) senden istenen tek şey: birden çok kart varsa sırayla, her gün en çok biri
+  // 3) senden istenen tek şey: birden çok kart varsa sırayla, her gün en çok biri
   const ipucu = (metin, act, id = '') => `<div class="card ipu">${ICON.tip}<div>${metin}<button class="btn xs ghost" data-act="${act}"${id ? ` data-id="${id}"` : ''}>Tamam</button></div></div>`;
   const tip = tavsiyeBul(p, V, P), tipKart = () => ipucu(tip.metin, 'tavsiyeTamam', tip.id), acil = tip && ['sat-gecikti', 'kotu-ay'].includes(tip.id);
   const sor = [
     () => (acil ? tipKart() : ''),
     () => (store.get('kutuTanit', false) ? '' : ipucu('<b>Altı noktalı yazılara, rakamlara ve (i) işaretine dokun.</b> Açıklaması ya da dökümü küçük bir kutuda açılır. Geri tuşu da kutuyu kapatır.', 'kutuTanit')),
+    () => (store.get('yerTanit', false) ? '' : ipucu('<b>Ekranların yerleşimi değişti, hiçbir bölüm kalkmadı.</b> Hane bütçen Portföy › Bütçe’de; Türkiye’nin düzeni ve krizler Piyasa › Nabız’da ayrı bölümlerde. Aradığını sağ üstteki büyüteçle bulursun.', 'yerTanit')),
     () => { const zn = zararNotuMetni(p); return zn ? ipucu(zn, 'zararTamam') : ''; },
     () => yedekHatirlatma(p),
     () => { const mt = mutabakatGerekli(p); return mt ? `<div class="card">${kb('Ay sonu mutabakatı', { sag: AYLAR[parseIso(mt + '-01').getMonth()] })}<div class="small sub" style="margin:-2px 0 12px">Aracı kurumdaki fon bakiyelerini girip uygulamadaki rakamlarla eşitle. Temettüler ve küçük farklar da böylece düzelir.</div><button class="btn ghost sm" data-act="mutabakat" data-ay="${mt}">Mutabakat yap</button></div>` : ''; },
@@ -1081,11 +1082,16 @@ function ekranBugun() {
     () => (tip ? tipKart() : '')
   ];
   for (const f of sor) { const x = f(); if (x) { h += x; break; } }
+  // 4) piyasada ne oluyor: her varlık bir satır, altında süren krizler
+  if (typeof nabizOzet === 'function') h += nabizOzet();
   if (typeof krzAlt === 'function') h += krzAlt(); // süren krizler: geçene kadar birer satır
-  if (typeof nabizOzet === 'function') h += nabizOzet(); // borsa, altın, konut: birer satır
 
-  // 5) takip: başlıktan özeti okunur, istenirse açılır
-  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', karneSatiri(p, V)); // öğrenme sorusu tek satır, iş varken çıkmaz
+  // 5) sistem bu karara nasıl vardı, ne olursa değişir
+  h += kararYolu(P, V, B);
+
+  // 6) takip: başlıktan özeti okunur, istenirse açılır; önce kendi sonucun ve tarihler, sonra öğrenme
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', // öğrenme sorusu tek satır, iş varken çıkmaz
+    '<button class="kr-git" data-act="bulAc"><span class="ct">Nerede ne var?</span><small>bütün bölümler</small></button>');
   return h;
 }
 function islerKarti(P, V, B, p, biten, toplamIs) { // yapılacaklar: emir satırı önde, gerekçe ve kurallar kutuda
@@ -1201,17 +1207,17 @@ function emirMetni(P) {
 
 function ekranPortfoy() {
   const p = pfOku(), V = degerleme(p);
-  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `<div class="hbtns"><button class="iconbtn" data-act="ayarlar" aria-label="Ayarlar">${ICON.gear}</button><button class="btn xs" style="min-height:40px" data-act="yeniIslem">+ İşlem</button></div>`);
+  let h = head('Portföy', `${trTarih(D.dataDate)} kapanışı`, `${ayarDug()}<button class="btn xs" style="min-height:40px" data-act="yeniIslem">+ İşlem</button>`);
   if (V.toplam <= 0 && !p.holdings.length) return h + kurulumKarti();
   const kzAcik = V.hisseler.reduce((a, x) => a + (x.eksik ? 0 : x.kz), 0);
   const yil = D.dataDate.slice(0, 4);
   const satislar = p.trades.filter((t) => t.side === 'SAT' && t.date.startsWith(yil));
   const kzGer = satislar.reduce((a, t) => a + (t.pl || 0), 0);
-  h += `<div class="hero"><div class="lbl">Portföy değeri</div><div class="big">${num(V.toplam)} <small>TL</small></div>
+  const bas = h; h = `<div class="hero"><div class="lbl">Portföy değeri</div><div class="big">${num(V.toplam)} <small>TL</small></div>
     <div class="he-a"><div><div class="lbl">${dok('acikkz', 'Açık kâr/zarar', 'Açık kâr/zarar', '<p>Elindeki hisselerin bugünkü değeri ile maliyeti arasındaki fark. Satmadığın için kesinleşmedi, her gün değişir. Alış masrafı maliyete dahildir.</p>')}</div><b class="${kzSinif(kzAcik)}">${kzTl(kzAcik)}</b></div>
     <div><div class="lbl">${dok('gerkz', `Gerçekleşen ${yil}`, `Gerçekleşen ${yil}`, `<p>Bu yıl sattığın hisselerin toplam kâr ya da zararı, masraf düşülmüş. Fon kazancı burada yok.</p>`)}</div><b class="${kzSinif(kzGer)}">${kzTl(kzGer)}</b>${satislar.length ? `<small>${satislar.length} satış, ${satislar.filter((t) => t.pl > 0).length} kârlı</small>` : ''}</div></div></div>`;
 
-  h += `<div class="card">${kb('Hisseler', { sag: V.hisseler.length ? `${V.hisseler.length} hisse` : '' })}${V.hisseler.length ? V.hisseler.map((x) => {
+  const hisse = `<div class="card">${kb('Hisseler', { sag: V.hisseler.length ? `${V.hisseler.length} hisse` : '' })}${V.hisseler.length ? V.hisseler.map((x) => {
     const s = x.s, pay = V.toplam ? x.deger / V.toplam * 100 : 0, tdb = tedbirEtiketi(x.code, true), t = tedbirBul(x.code);
     const durum = !s ? '<span class="chip tut">Veri yok</span>' : s.x ? '<span class="chip sat">SAT</span>' : '<span class="chip al">TUT</span>';
     let ic = x.eksik ? '' : `<div class="bk-v ${kzSinif(x.kz)}">${kzTl(x.kz)} <small>${pct(x.kzPct)}</small></div>`;
@@ -1231,15 +1237,12 @@ function ekranPortfoy() {
       <span class="hs-d"><b>${x.eksik ? '–' : tl(x.deger)}</b>${x.eksik ? '' : `<span class="small ${kzSinif(x.kz)}">${pct(x.kzPct)}</span>`}</span>${durum}</button>`;
   }).join('') + gsBirlikSatir(V.hisseler) : '<div class="note">Elinde hisse yok.</div>'}</div>`;
 
-  const f = altinFiyat();
-  h += `<div class="card">${kb('Boştaki para', { i: bi('bostanot', 'Boştaki para', `<p>Hisseye yatmayan para. Kurala göre şu an <b>${payYazi(altinSecimi())}</b> tarafında durmalı.</p><p>PPF tutarı günlük faizle tahmin edilir. Aracı kurumdaki rakamla fark oluşursa «Bakiyeyi düzelt» ile eşitle.</p>`), sag: `kural: ${payYazi(altinSecimi())}` })}
+  const f = altinFiyat(), bosta = `<div class="card">${kb('Boştaki para', { i: bi('bostanot', 'Boştaki para', `<p>Hisseye yatmayan para. Kurala göre şu an <b>${payYazi(altinSecimi())}</b> tarafında durmalı.</p><p>PPF tutarı günlük faizle tahmin edilir. Aracı kurumdaki rakamla fark oluşursa «Bakiyeyi düzelt» ile eşitle.</p>`), sag: `kural: ${payYazi(altinSecimi())}` })}
     <div class="row"><span><i class="nk" style="background:var(--plat);margin-right:10px"></i>${ppfEt()}</span><b>${tl(V.ppf)}</b></div>
     <div class="row"><span><i class="nk" style="background:var(--gold);margin-right:10px"></i>${AltinEt()}${p.cash.gold.units ? ` <span class="small muted">${num(p.cash.gold.units, 0)} adet${f ? ' × ' + num(f, 2) : ''}</span>` : ''}</span><b>${tl(V.altin)}</b></div>
     <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-act="mutabakat" data-ay="">Bakiyeyi düzelt</button><button class="btn ghost sm" data-act="akis">Para ekle / çek</button></div></div>`;
 
-  h += grKarKart(p, V);
-  if (typeof haneKarti === 'function') h += haneKarti(V);
-  h += '<div class="bolum"><h2>Geçmiş</h2></div>';
+  const varlik = h + (V.hisseler.length ? hisse + bosta : bosta + hisse); h = `${grKarKart(p, V)}<div class="bolum"><h2>Karne ve geçmiş</h2></div>`; // hisse yokken önce paranın durduğu yer
   // aylık getiri grafiği
   const H = aylikHarita(p);
   const ag = AY3.map((_, i) => { const k = `${yil}-${String(i + 1).padStart(2, '0')}`; return H[k] !== undefined ? H[k] : null; });
@@ -1258,9 +1261,9 @@ function ekranPortfoy() {
     } return '<div class="note">Grafik, uygulamayı kullandıkça dolacak: her gün açtığında o günün portföy değeri kaydedilir.</div>';
   })());
   const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t) => `<div class="row"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</div>`).join('')}</div>`);
-  h += grup(aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p));
-  h += `<div class="grid2"><button class="btn ghost sm" data-act="karne">Karnem</button><button class="btn ghost sm" data-act="csv">İşlemleri indir</button></div>`;
-  return h;
+  const git = (act, ad, oz) => `<button class="kr-git" data-act="${act}"><span class="ct">${ad}</span><small>${oz}</small></button>`;
+  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), git('csv', 'İşlemleri indir', 'Excel için dosya'));
+  return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V)]], 'varlik');
 }
 let KAPANAN_TUM = false;
 function kapananlar(p) {
@@ -1360,7 +1363,7 @@ function ekranListe() {
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
   const grafik = () => grSecili([['xu', 'BIST100', () => piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '')], ['dus', 'Düşüş', () => grDusKart('borsa')], ['sek', 'Sektörler', () => grHaritaKart()]]);
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
-  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => (typeof dzKart === 'function' ? dzKart() : '') + (typeof krzKart === 'function' ? krzKart() : '') + nabiz], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
+  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => bolumlu('nabiz', 'Nabız bölümleri', [['borsa', 'Borsa', () => nabiz], ['turkiye', 'Türkiye', () => (typeof dzKart === 'function' ? dzKart() : '')], ['krizler', 'Krizler', () => (typeof krzKart === 'function' ? krzKart() : '')]])], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir
 }
 
@@ -1421,6 +1424,9 @@ function ekranAltin() {
   h += `<div class="hero gold"><div class="lbl">${ay} kararı</div><div class="he-k">${sec === null ? 'PPF getirisini gir' : bostaKisa(B)}</div>
     <div class="small sub">${bostaNeden(B) ? `${buyukHarf(bostaNeden(B))}. ` : ''}${dok('karardet', 'Ayrıntı', `${ay} kararı`, karar)}</div>
     <div class="he-a"><div><div class="lbl">${ppfEt()}, 12 ay net</div><b>${B.ppf !== null ? pct(B.ppf) : '–'}</b></div><div><div class="lbl">Altın fonu, 12 ay net</div><b class="al">${pct(B.net)}</b></div></div></div>`;
+  const fon = G.funds || {}, af = fon[ayar.altinAd()];
+  h += `<div class="card">${kb('Sendeki tutar')}<div class="pr"><span class="av">${esc(ayar.ppfAd()).slice(0, 5)}</span><div>PPF<small>günlük faizle tahmini</small></div><b>${tl(V.ppf)}</b></div>
+    <div class="pr"><span class="av al">${esc(ayar.altinAd()).slice(0, 5)}</span><div>${altinSertifika() ? 'Altın sertifikası' : 'Altın fonu'}<small>${af ? `son fiyat ${num(af.p, 2)} TL` : ''}</small></div><b class="${V.altin > 0.5 ? '' : 'muted'}">${tl(V.altin)}</b></div></div>`;
   if (B.fark !== null) {
     const nas = `<p>Ayın son işlem günü altın fonunun 12 aylık <b>net</b> getirisi (yıllık gider %${virgul(cfg('goldFeePct', 0.35), 2)} ve stopaj %${virgul(ayar.altinStopaj(), 1)} düşülmüş; oranı Ayarlar'dan değiştirebilirsin) PPF'nin net getirisiyle karşılaştırılır.</p><p>Fark ${virgul(B.pay, 0)} puanı aşmazsa para yerinde kalır; aşarsa öndekine geçilir. Karar ay boyunca değişmez.</p><p>Ek kural: reel faiz eksiyse (faiz enflasyonun altında) para bu karşılaştırmaya bakılmadan altında durur.</p>`;
     h += `<div class="card">${kb('Hangisi önde?', { i: bi('n_kural', 'Kural nasıl işliyor?', nas), sag: B.fark > 0 ? 'Altın' : 'PPF' })}${cetvel(B.fark, B.pay, 'PPF önde', 'Altın önde', B.fark > 0 ? 'var(--goldt)' : 'var(--txt)')}</div>`;
@@ -1432,9 +1438,6 @@ function ekranAltin() {
       <div class="kutular" style="margin-top:0;padding-top:0;border-top:0"><div><div class="k1">PPF faizi</div><div class="k2">%${virgul(r.rate, 1)}</div></div><div><div class="k1">Enflasyon</div><div class="k2">%${virgul(r.infl12, 1)}</div></div><div><div class="k1">Fark</div><div class="k2 ${r.real < 0 ? 'dn' : 'up'}">${r.real >= 0 ? '+' : '−'}${virgul(Math.abs(r.real), 1)}</div></div></div>${gsBeklentiSatir()}</div>`;
   }
   h += aracKart(p);
-  const fon = G.funds || {}, af = fon[ayar.altinAd()];
-  h += `<div class="card">${kb('Sendeki tutar')}<div class="pr"><span class="av">${esc(ayar.ppfAd()).slice(0, 5)}</span><div>PPF<small>günlük faizle tahmini</small></div><b>${tl(V.ppf)}</b></div>
-    <div class="pr"><span class="av al">${esc(ayar.altinAd()).slice(0, 5)}</span><div>${altinSertifika() ? 'Altın sertifikası' : 'Altın fonu'}<small>${af ? `son fiyat ${num(af.p, 2)} TL` : ''}</small></div><b class="${V.altin > 0.5 ? '' : 'muted'}">${tl(V.altin)}</b></div></div>`;
   const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
   h += grup(katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="note" style="margin-top:8px">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div>`, P.kaynak === null)).replace('class="card grup"', 'class="card grup" id="ppf"');
@@ -1524,6 +1527,7 @@ function pencereCiz() {
     ic = `<h3>Yedeği yükle</h3><div class="small sub">Yedekteki portföy yüklenecek ve telefondaki mevcut portföyün yerini alacak.</div>`; dugme = 'Yükle';
   } else if (tip === 'sozluk') {
     ic = `<h3>Terimler sözlüğü</h3><dl class="sozluk">${Object.values(SOZLUK).map((x) => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`; kaydetYok = true;
+  } else if (tip === 'bul') { ic = bulHtml(); kaydetYok = true;
   } else if (tip === 'takvim') { ic = takvimHtml(); kaydetYok = true;
   } else if (tip === 'ayarlar') { ic = ayarlarHtml(); kaydetYok = true;
   } else if (tip === 'karne') { ic = karneHtml(veri.yil); kaydetYok = true;
@@ -1536,6 +1540,7 @@ function pencereCiz() {
     <div class="msg dn small" id="shMsg"></div>
     ${kaydetYok ? '<button class="btn ghost" data-act="kapat">Kapat</button>' : `<div class="grid2"><button class="btn ghost" data-act="kapat">Vazgeç</button><button class="btn" data-act="shKaydet">${dugme}</button></div>`}</div>`;
   if (kay) s.querySelector('.sheet').scrollTop = kay;
+  if (typeof bulGoster === 'function') bulGoster();
 }
 function pencereKaydet() {
   const { tip, veri } = SHEET; const p = pfOku();
@@ -1682,17 +1687,25 @@ function csvIndir() {
 /* ---------- üst sekmeler (Piyasa ve Altın): kartlar aynı, yalnız yerleri ayrıldı ---------- */
 window.addEventListener('scroll', () => document.body.classList.toggle('kay', window.scrollY > 60), { passive: true }); // sekme şeridi yalnız kaydırınca zemin alır
 const SEK = {}; // açık sekme; uygulama açıkken hatırlanır, yeniden açılınca ilkinden başlar
-const SEK_YER = { // bağlantıdaki ad (#altin/arac gibi) hangi sekmede? ikinci değer: karta kaydır
-  liste: { nabiz: ['nabiz'], ongoru: ['ongoru'], beklenti: ['ongoru'], grafik: ['grafik'], hisse: ['hisse'], hisseler: ['hisse', 1] },
-  altin: { karar: ['karar'], arac: ['karar', 1], ppf: ['karar', 1], nabiz: ['nabiz'], altinnabiz: ['nabiz'], dolar: ['dolar'], dolarnabiz: ['dolar'], gecmis: ['gecmis'] }
+const BOL = {}; // sekme içindeki açık bölüm: { nabiz: 'turkiye' }
+const bolAc = (id, k) => () => { BOL[id] = k; };
+const SEK_YER = { // bağlantıdaki ad (#altin/arac gibi) hangi sekmede? ikinci değer: karta kaydır, üçüncü: sekmenin içindeki bölümü aç
+  liste: { nabiz: ['nabiz', 0, bolAc('nabiz', 'borsa')], turkiye: ['nabiz', 0, bolAc('nabiz', 'turkiye')], krizler: ['nabiz', 0, bolAc('nabiz', 'krizler')], ongoru: ['ongoru'], beklenti: ['ongoru'], grafik: ['grafik'], bist: ['grafik', 0, () => grBolum('xu')], dusus: ['grafik', 0, () => grBolum('dus')], sektor: ['grafik', 0, () => grBolum('sek')], hisse: ['hisse'], hisseler: ['hisse', 1] },
+  altin: { karar: ['karar'], arac: ['karar', 1], ppf: ['karar', 1], nabiz: ['nabiz'], altinnabiz: ['nabiz'], dolar: ['dolar'], dolarnabiz: ['dolar'], gecmis: ['gecmis'] },
+  portfoy: { varlik: ['varlik'], kazanc: ['kazanc'], butce: ['butce'], hane: ['butce'] }
 };
 function sekmeli(ekran, ad, liste, ilk) { // liste: [[anahtar, ad, var mı, çizen]]
   const L = liste.filter((x) => x[2]), sec = L.find((x) => x[0] === SEK[ekran]) || L.find((x) => x[0] === ilk) || L[0]; SEK[ekran] = sec[0];
   return `<div class="ky-tabs" role="tablist" aria-label="${ad}">${L.map(([k, et]) => `<button role="tab" aria-selected="${k === sec[0]}" class="${k === sec[0] ? 'on' : ''}" data-act="sekme" data-e="${ekran}" data-v="${k}">${et}</button>`).join('')}</div>${sec[3]()}`;
 }
+function bolumlu(id, ad, liste) { // sekmenin içindeki bölümler; liste: [[anahtar, ad, çizen]], boş çizilen bölüm seçeneklere girmez
+  const V = liste.map(([k, et, f]) => [k, et, f()]).filter((x) => x[2]); if (!V.length) return ''; const s = V.find((x) => x[0] === BOL[id]) || V[0];
+  return (V.length > 1 ? `<div class="seg bol" data-bolum style="grid-template-columns:repeat(${V.length},minmax(0,1fr))" role="group" aria-label="${ad}">${V.map(([k, et]) => `<button class="${k === s[0] ? 'on' : ''}" aria-pressed="${k === s[0]}" data-act="bolum" data-b="${id}" data-v="${k}">${et}</button>`).join('')}</div>` : '') + s[2];
+}
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-act="sekme"]'); if (!b || SEK[b.dataset.e] === b.dataset.v) return;
-  SEK[b.dataset.e] = b.dataset.v; if (location.hash.includes('/')) history.replaceState(history.state, '', '#' + b.dataset.e);
+  const b = e.target.closest && e.target.closest('[data-act="sekme"],[data-act="bolum"]'); if (!b) return; const sk = b.dataset.act === 'sekme', K = sk ? SEK : BOL, k = sk ? b.dataset.e : b.dataset.b;
+  if (K[k] === b.dataset.v || (!sk && b.classList.contains('on'))) return basaDon(); // açık olana yeniden dokununca başa döner
+  K[k] = b.dataset.v; if (sk && location.hash.includes('/')) history.replaceState(history.state, '', '#' + b.dataset.e);
   ciz(); window.scrollTo(0, 0);
 });
 const EKRAN = { bugun: ekranBugun, portfoy: ekranPortfoy, liste: ekranListe, altin: ekranAltin };
@@ -1725,7 +1738,7 @@ function katAc() { KAT++; if (KAT > KAY) katDenk(); } // açılış hemen, kapan
 function katKapat() { if (KAT > 0) { KAT--; katPlan(); } }
 window.addEventListener('popstate', () => {
   if (GERI_YOK) { GERI_YOK = false; katPlan(); return; }
-  if (!KUTU_EL && !SHEET) return;
+  if (!KUTU_EL && !SHEET) { if (location.hash === SON_HASH) gyDon(); return; } // aynı ekranın önceki sekmesine dönüş: adres değişmediği için hashchange gelmez
   KAT = Math.max(0, KAT - 1); KAY = Math.max(0, KAY - 1);
   if (KUTU_EL) kutuKapat(true, false); else pencereKapat(false);
 });
@@ -1736,24 +1749,40 @@ document.addEventListener('touchstart', (e) => { const h = e.touches.length === 
 document.addEventListener('touchmove', (e) => { if (!CEK) return; CEK.d = Math.max(0, e.touches[0].clientY - CEK.y); if (CEK.d > 0 && e.cancelable) e.preventDefault(); CEK.s.style.transition = 'none'; CEK.s.style.transform = CEK.d ? `translateY(${CEK.d}px)` : ''; }, { passive: false });
 const cekBirak = () => { if (!CEK) return; const { s, d } = CEK; CEK = null; if (d > 90) return pencereKapat(); s.style.transition = 'transform .18s ease'; s.style.transform = ''; };
 document.addEventListener('touchend', cekBirak); document.addEventListener('touchcancel', cekBirak);
-document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.tabbar a.on'); if (a && window.scrollY > 0 && a.getAttribute('href') === (location.hash || '#bugun')) window.scrollTo({ top: 0, behavior: AZ_HAREKET() ? 'auto' : 'smooth' }); });
+const basaDon = () => { if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: AZ_HAREKET() ? 'auto' : 'smooth' }); };
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.tabbar a.on'); if (a && a.getAttribute('href') === (location.hash || '#bugun')) basaDon(); });
 
 function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   kutuKapat(false);
   document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (!D) { $app.innerHTML = head('İvme', '') + `<div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
+  if (!D) { $app.innerHTML = `<div class="head"><div><h1>İvme</h1></div></div><div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
-  const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) SEK[tab] = yer[0];
+  const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) { SEK[tab] = yer[0]; if (yer[2]) yer[2](); }
   const gecis = tab !== SON_EKRAN; SON_EKRAN = tab;
   $app.innerHTML = (EKRAN[tab] || ekranBugun)();
   if (gecis && !AZ_HAREKET()) { document.body.classList.add('gecis'); clearTimeout(GECIS_ZAMAN); GECIS_ZAMAN = setTimeout(() => document.body.classList.remove('gecis'), 1100); sayiSay(); }
   if (alt && (!yer || yer[1])) { const el = document.getElementById(alt); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 60); }
+  if (yer) history.replaceState(history.state, '', '#' + tab); // yoksa sonraki her çizimde aynı sekmeye geri dönerdi
+  SON_HASH = location.hash;
+  if (typeof bulGoster === 'function') bulGoster();
   if (tab0 === 'islem' && !SHEET) { history.replaceState(null, '', '#bugun'); pencereAc('islem', { tur: 'AL' }); }
 }
 window.BM_CIZ = () => { if (!SHEET) ciz(); };
-window.addEventListener('hashchange', () => { KAT = KAY = 0; window.scrollTo(0, 0); ciz(); }); // yeni ekran yeni kayıttır, katman sayacı sıfırlanır
+/* geri tuşu kaldığın yere döndürür: her geçmiş kaydının açık sekmeleri ve kaydırma yeri hatırlanır. Tarayıcı kaydı tanıyamıyorsa ekran baştan açılır. */
+const GY = {}; let GY_TUR = '', SON_HASH = '';
+const gyHal = () => ({ y: window.scrollY, sek: { ...SEK }, bol: { ...BOL }, ky: [KY.sekme, KY.ev], ot: OT_G, gr: GR_BOL });
+function gyKur(g) { for (const [k, v] of [[SEK, g.sek], [BOL, g.bol]]) { Object.keys(k).forEach((x) => delete k[x]); Object.assign(k, v); } [KY.sekme, KY.ev] = g.ky; OT_G = g.ot; GR_BOL = g.gr; }
+if (window.navigation && navigation.addEventListener) navigation.addEventListener('navigate', (e) => { const c = navigation.currentEntry; try { if (c) GY[c.key] = gyHal(); } catch (er) { /* dosyalar daha yüklenmedi */ } GY_TUR = e.navigationType; });
+function gyDon() { // geri ya da ileri gelindiyse o kaydın hâlini kurar
+  const g = GY_TUR === 'traverse' && navigation.currentEntry && GY[navigation.currentEntry.key]; GY_TUR = ''; if (!g) return false;
+  gyKur(g); ciz(); window.scrollTo(0, g.y); return true;
+}
+window.addEventListener('hashchange', () => { KAT = KAY = 0; if (!gyDon()) { window.scrollTo(0, 0); ciz(); } }); // yeni ekran yeni kayıttır, katman sayacı sıfırlanır
+document.addEventListener('click', (e) => { // alt ekranların geri düğmesi: uygulamanın içinden gelindiyse telefonun geri tuşuyla aynı; bildirimden açıldıysa bağlantısı çalışır
+  const a = e.target.closest && e.target.closest('[data-act="geri"]'); if (a && window.navigation && navigation.canGoBack) { e.preventDefault(); history.back(); }
+});
 document.addEventListener('click', (e) => { // kutunun ya da pencerenin içindeki ekran bağlantısı: katmanın kaydının yerine geçer, geri tuşu şaşmaz
   const a = e.target.closest && e.target.closest('#bk a[href^="#"], #sheet a[href^="#"]'); if (!a) return;
   e.preventDefault(); const h = a.getAttribute('href'), burada = h === (location.hash || '#bugun') || h === (location.hash || '#bugun').split('/')[0];
@@ -1821,7 +1850,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'kutu') { const k = KUTU[b.dataset.k]; if (!k) return; return KUTU_EL === b ? kutuKapat() : kutuAc(b, k[0], k[1]); }
   if (act === 'bilgi') { const x = SOZLUK[b.dataset.k]; if (!x) return; return KUTU_EL === b ? kutuKapat() : kutuAc(b, esc(x[0]), `<p>${esc(x[1])}</p><button class="lnk" data-act="sozluk">Bütün terimler</button>`); }
   if (KUTU_EL && b.closest('#bk')) kutuKapat(false); // kutudaki düğme: önce kutu kapanır, sonra işi yapılır
-  if (act === 'kutuTanit') { store.set('kutuTanit', true, true); return ciz(); }
+  if (act === 'kutuTanit') { store.set('kutuTanit', true, true); store.set('yerTanit', true, true); return ciz(); } // yeni başlayana yerleşim değişikliği anlatılmaz
+  if (act === 'yerTanit') { store.set('yerTanit', true, true); return ciz(); }
   if (act === 'kaydet') return alanKaydet(b.dataset.id);
   if (act === 'kapat') return pencereKapat();
   if (act === 'shKaydet') return pencereKaydet();
@@ -1842,6 +1872,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'gecmis') { gecmisYukle().then(() => { if (SHEET && SHEET.tip === 'gecmis') pencereCiz(); }); return pencereAc('gecmis', {}); }
   if (act === 'gecmisMod') { store.set('gecmisReel', b.dataset.v === 'reel', true); return pencereCiz(); }
   if (act === 'ayarlar') return pencereAc('ayarlar', {});
+  if (act === 'bulAc') return pencereAc('bul', {});
   if (act === 'listeMod') { LISTE_MOD = b.dataset.v; return ciz(); }
   if (act === 'csv') return csvIndir();
   if (act === 'sozluk') return pencereAc('sozluk', {});

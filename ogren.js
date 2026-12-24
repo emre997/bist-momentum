@@ -361,19 +361,20 @@ const ogPiyasaSatir = () => ogSatir(OG_Z.find((z) => z.id === 'abd').yon.some((y
 /* ---------- ekran ---------- */
 function ekranOgren() {
   const alt = (location.hash || '').split('/')[1], z = OG_Z.find((q) => q.id === alt), sk = z ? 'zincir' : OG.sekme;
-  const geri = `<a class="iconbtn" ${z ? 'href="#ogren" data-act="ogGeri" aria-label="Bütün zincirlere dön"' : 'href="#bugun" aria-label="Bugün ekranına dön"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>`;
+  const geri = `<a class="iconbtn" ${z ? 'href="#ogren" data-act="ogGeri" aria-label="Bütün zincirlere dön"' : 'href="#bugun" data-act="geri" aria-label="Geri dön"'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>`;
   if (sk === 'tahmin' && KIYAS) { const O = ogOku(), g = ogSonuclar(O).filter((x) => !x.g); if (g.length) { g.forEach((x) => { O.t[x.ay].g = 1; }); ogYaz(O); } }
   const govde = z ? ogZincirDetay(z) : sk === 'zaman' ? ogZaman() : sk === 'tahmin' ? ogTahmin() : sk === 'dogru' ? ogDogru() : ogZincirListe();
-  return `${head('Öğren', OG_ALT[sk], geri)}${z ? '' : ogIlerleme()}<div class="ky-tabs" role="tablist" aria-label="Öğren bölümleri">${OG_SEK.map(([k, a]) => `<button role="tab" class="${k === sk ? 'on' : ''}" aria-selected="${k === sk}" data-act="ogSekme" data-v="${k}">${a}</button>`).join('')}</div>${govde}
+  return `${head('Öğren', OG_ALT[sk], geri)}<div class="ky-tabs" role="tablist" aria-label="Öğren bölümleri">${OG_SEK.map(([k, a]) => `<button role="tab" class="${k === sk ? 'on' : ''}" aria-selected="${k === sk}" data-act="ogSekme" data-v="${k}">${a}</button>`).join('')}</div>${z ? '' : ogIlerleme()}${govde}
     <div class="note ky-alt-not">Geçmişi anlatır, geleceği söylemez. Hiçbir şey alım satım kararını değiştirmez; yatırım tavsiyesi değildir.</div>`;
 }
 EKRAN.ogren = ekranOgren;
+SEK_YER.ogren = Object.fromEntries(OG_SEK.map(([k]) => [k, [null, 0, () => { OG.sekme = k; store.set('ogSekme', k, true); }]])); // #ogren/tahmin gibi bağlantılar; zincirlerin adıyla çakışmaz
 
 let OG_DEN = false; // zincire listeden mi girildi: öyleyse geri düğmesi telefonun geri tuşuyla aynı işi yapar
 document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('.og-z')) OG_DEN = true; else if (e.target.closest && e.target.closest('a[href^="#"]:not([data-act])')) OG_DEN = false;
   const b = e.target.closest && e.target.closest('[data-act^="og"]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v, O = ogOku();
-  if (a === 'ogSekme') { OG.sekme = v; OG.son = null; OG.tk = null; store.set('ogSekme', v, true); if ((location.hash || '').includes('/')) return location.replace('#ogren'); if (window.BM_CIZ) window.BM_CIZ(); return window.scrollTo(0, 0); }
+  if (a === 'ogSekme') { if (b.classList.contains('on') && !(location.hash || '').includes('/')) return basaDon(); OG.sekme = v; OG.son = null; OG.tk = null; store.set('ogSekme', v, true); if ((location.hash || '').includes('/')) return location.replace('#ogren'); if (window.BM_CIZ) window.BM_CIZ(); return window.scrollTo(0, 0); }
   if (a === 'ogGeri') { e.preventDefault(); OG.son = null; if (OG_DEN) { OG_DEN = false; return history.back(); } return location.replace('#ogren'); }
   if (a === 'ogGit') { OG.sekme = v; store.set('ogSekme', v, true); location.hash = '#ogren'; return; }
   if (a === 'ogYon') { OG.yon[b.dataset.z] = v; OG.son = null; return ogCizDurarak(); }

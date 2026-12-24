@@ -609,6 +609,9 @@ function kyBenKart(C) {
     <div style="height:12px"></div>${kyDetay('ben', bosMu ? 'Bilgilerimi gir' : 'Bilgilerimi gir ya da değiştir', ayar)}</div>`;
 }
 
+const kyAc = (sekme, ek) => () => { KY.sekme = sekme; store.set('kySekme', sekme, true); if (ek) ek(); }; // #kiyas/evim, #kiyas/fiyat gibi bağlantılar
+SEK_YER.kiyas = { getiri: [null, 0, kyAc('getiri')], risk: [null, 0, kyAc('risk')], birikim: [null, 0, kyAc('birikim')], evim: [null, 0, kyAc('evim', () => evBolum('al'))], fiyat: [null, 0, kyAc('evim', () => evBolum('fiyat'))], benim: [null, 0, kyAc('evim', () => evBolum('benim'))],
+  ihtimal: [null, 0, kyAc('senaryo', bolAc('senaryo', 'ihtimal'))], hesap: [null, 0, kyAc('senaryo', bolAc('senaryo', 'hesap'))], prova: [null, 0, kyAc('senaryo', bolAc('senaryo', 'kriz'))] };
 const kyEkKart = (ad, C) => { try { return typeof window[ad] === 'function' ? window[ad](C) : ''; } catch (e) { console.warn(ad, e); return ''; } }; // gecmisten.js'teki kartlar; biri çizilemezse ekran yine açılır
 function ekranKiyas() {
   let h = head('Kıyas', 'Hangisi alım gücünü korudu?');
@@ -622,11 +625,11 @@ function ekranKiyas() {
   if (C.eksik.length) h += `<div class="banner warn">${ICON.warn}<span>${C.eksik.map((k) => KY_AD[k]).join(', ')} verisi şu an alınamadı; ekranda yok. Motor bir sonraki çalışmada yeniden dener.</span></div>`;
   if (sk === 'getiri') {
     const oz = kyOzet(C, b, reel);
-    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIvmeSatiri() + kyEkKart('gcYilKart', C);
+    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyEkKart('gcYilKart', C) + kyIvmeSatiri();
   } else if (sk === 'risk') h += kySiklikKart(C) + kyEkKart('gcKorumaKart', C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}</div>` + kyBirKart(C);
   else if (sk === 'evim') h += evEkrani(C);
-  else h += (typeof nbCetvel === 'function' ? nbCetvel(C) : '') + kySenKart(C) + kyEkKart('gcKrizKart', C) + kyEkKart('gcSiklikKart', C);
+  else h += bolumlu('senaryo', 'Senaryo bölümleri', [['ihtimal', 'İhtimal', () => (typeof nbCetvel === 'function' ? nbCetvel(C) : '')], ['hesap', 'Hesapla', () => kySenKart(C)], ['kriz', 'Kriz provası', () => kyEkKart('gcKrizKart', C) + kyEkKart('gcSiklikKart', C)]]);
   h += `<div class="note ky-alt-not">${sk === 'senaryo' ? '' : kyNotlar(C) + '<br>'}Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;
 }
@@ -634,7 +637,7 @@ function ekranKiyas() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act^="ky"]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'kySekme') { if (KY.sekme === b.dataset.v) return; KY.sekme = b.dataset.v; store.set('kySekme', KY.sekme, true); if (window.BM_CIZ) window.BM_CIZ(); window.scrollTo(0, 0); return; }
+  if (act === 'kySekme') { if (KY.sekme === b.dataset.v) return basaDon(); KY.sekme = b.dataset.v; store.set('kySekme', KY.sekme, true); if (window.BM_CIZ) window.BM_CIZ(); window.scrollTo(0, 0); return; }
   if (act === 'kyHedef') { KY.hedef = b.dataset.v === 'tr' ? 'tr' : 'ist'; store.set('kyHedef', KY.hedef, true); if (window.BM_CIZ) window.BM_CIZ(); return; }
   if (act === 'kyGSon') { kyGoster(null); return; }
   if (act === 'kyDonem') { KY.donem = b.dataset.v; store.set('kyDonem', KY.donem, true); }

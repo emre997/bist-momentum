@@ -229,4 +229,4 @@ function grSecili(L) { // L: [[anahtar, ad, çizen]]; boş çizilen kart seçene
   const V = L.map(([k, ad, f]) => [k, ad, f()]).filter((x) => x[2]); if (!V.length) return ''; const s = V.find((x) => x[0] === GR_BOL) || V[0];
   return (V.length > 1 ? `<div class="seg ky-seg2 gr-sec" data-bolum style="grid-template-columns:repeat(${V.length},minmax(0,1fr))" role="group" aria-label="Grafik">${V.map(([k, ad]) => `<button class="${k === s[0] ? 'on' : ''}" aria-pressed="${k === s[0]}" data-act="grBolum" data-v="${k}">${ad}</button>`).join('')}</div>` : '') + s[2];
 }
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-act="grBolum"]'); if (!b) return; grBolum(b.dataset.v); window.BM_CIZ(); window.scrollTo(0, 0); });
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-act="grBolum"]'); if (!b) return; if (b.classList.contains('on')) return basaDon(); grBolum(b.dataset.v); window.BM_CIZ(); window.scrollTo(0, 0); });

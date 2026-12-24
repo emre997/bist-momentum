@@ -255,7 +255,7 @@ function krzDurum(K) {
   const nas = `<p><b>1 ay, 1 yıl:</b> o krizin bu süre içinde yeniden başlama sıklığı. Sağdaki çubukta çizgi normali gösterir; dolu kısım çizgiyi geçtiyse şimdi olağandan yüksektir.</p><p><b>Seviye</b> ise şu an başlayıp başlamadığını söyler:</p>${bks('İzle', 'hafif işaret')}${bks('Dikkat', 'sert hareket ya da çok yüksek ihtimal')}${bks('Alarm', 'çok sert hareket ya da kriz koşulu oluştu')}${bks('Kırmızı kod', '30 günde en az 4 türde sert hareket')}<div class="yol-k">Süren kriz, 30 gün boyunca yeni sert hareket olmayıp koşulu da kalkınca «geçti» sayılır. Genel seviye yalnız yeni alarmla yükselir.</div><div class="yol-k">Hiçbiri «sat» demek değildir. Yatırım tavsiyesi değildir.</div>`;
   const gr = (ad, L, cip, c = '') => (L.length ? `<h3 class="nb-h${c}">${ad}</h3>${L.map((i) => krzSatir(i, K.T[i], cip)).join('')}` : '');
   return `<div class="card">${kb('Şu an', { i: bi('krznas', 'Nasıl okunur?', nas), sag: kisaTarih(K.t) })}${krzOlcer(K.g)}${ucSatir(krzSoz(K), neden, ben)}</div>
-    <div class="card krz-ls"><div class="krz-r h"><span>Kriz türü</span><span>1 ay</span><span>1 yıl</span></div>${gr('Yeni alarm', Y, false, ' krz-hk')}${gr('Sürüyor', S, false, ' krz-hk')}${gr('Öne çıkan', I, true)}${gr('Sakin', N, false)}</div>
+    <div class="card krz-ls">${kb('Ne kadar olası?')}<div class="krz-r h"><span>Kriz türü</span><span>1 ay</span><span>1 yıl</span></div>${gr('Yeni alarm', Y, false, ' krz-hk')}${gr('Sürüyor', S, false, ' krz-hk')}${gr('Öne çıkan', I, true)}${gr('Sakin', N, false)}</div>
     ${R.length || el.length ? `<div class="card krz-ls">${kb('Taramada çıkan yeni riskler', { i: bi('krzonem', 'Önem puanı', KRZ_ONOT) })}<div class="krz-r ek h"><span>Önemine göre sıralı</span><span>önem</span></div>${R.length ? R.map((i) => krzSatir(i, K.T[i])).join('') : '<div class="small sub">Son taramada listeye girecek yeni bir risk çıkmadı.</div>'}${el.length ? `<details class="nb-dn" data-kat="krzel"${ACIK.krzel ? ' open' : ''}><summary>Bakıldı, önemi 5'in altında kaldı: ${el.length}</summary><div>${el.map((x) => `<div class="krz-e"><span>${esc(x[0])}<small>${esc(x[2])}</small></span><b>${Number(x[1])}</b></div>`).join('')}</div></details>` : ''}</div>` : ''}
     <div class="note ky-alt-not">Türe dokun: neden, sana etkisi, ne yapmalı, geçmişte ne oldu. Savaş, salgın, fon ve siyaset haberlerden ayda iki kez güncellenir${K.hbt ? `, son ${kisaTarih(K.hbt)}` : ''}.${K.tara && K.tara.t ? ` Yeni riskler de aynı gün aranır, son ${kisaTarih(K.tara.t)}.` : ''}</div>`;
 }
@@ -284,7 +284,7 @@ function krzKarne() {
     <div class="card">${kb('Son ikazlar')}${R.slice(0, 5).map(satir).join('')}<details class="nb-dn" data-kat="krzikaz"${ACIK.krzikaz ? ' open' : ''}><summary>Önceki ${R.length - 5} ikaz</summary><div>${R.slice(5).map(satir).join('')}</div></details></div>`;
 }
 function krzAyrinti(id) {
-  const K = KRZ(), q = K.T[id], [, c] = krzEt(id, q), geri = '<a class="iconbtn" href="#kriz" aria-label="Kriz nöbetine dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>', sur = q.s === 3, O = krzOlcekler(id, q), haber = q.ek || ['savas', 'fon', 'salgin', 'siyasi', 'deprem'].includes(id);
+  const K = KRZ(), q = K.T[id], [, c] = krzEt(id, q), geri = '<a class="iconbtn" href="#kriz" data-act="geri" aria-label="Geri dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>', sur = q.s === 3, O = krzOlcekler(id, q), haber = q.ek || ['savas', 'fon', 'salgin', 'siyasi', 'deprem'].includes(id);
   const alt = sur ? `${krzDen(q.bas)} beri${q.b ? `, ${kisaTarih(q.b)} günü yeniden sertleşti` : ''}` : q.bit ? `Son kriz ${kisaTarih(q.bit)} günü geçti` : q.ek ? `Önemi ${q.puan}/10, ${kisaTarih(q.ilk)} günü listeye girdi` : q.yuk ? '1 yıllık ihtimali olağanın çok üstünde' : id === 'deprem' ? 'Önceden işareti yok' : q.s === 2 ? 'Son 30 günde sert hareket oldu' : q.s === 1 ? 'Hafif işaret var' : 'İşaret yok';
   const bos = sur && q.bos !== undefined && q.bos !== null ? `<div class="krz-bt"><span>Geçti sayılması için 30 gün sakin geçmeli</span><b>${q.bos}/30</b><span class="krz-b"><i style="width:${Math.max(1, q.bos / 30 * 100)}%"></i></span></div>` : sur && q.h && q.h.e ? `<div class="krz-bt"><span>${esc(q.h.e)}</span></div>` : '';
   return `${head(KRZ_T[id][0], alt, geri)}<div class="card krz-u ${c}">${kb('Şu an', { sag: krzCip(id, q) })}<div class="small krz-nd">${krzNeden(id, q)}</div>${bos}${O ? `<h4 class="krz-h">Eşiğe ne kadar yakın?</h4>${O}` : ''}<div class="note" style="margin-top:12px"><b>Kriz ne demek?</b> ${KRZ_T[id][2]}${haber && id !== 'deprem' ? ` Haberlerden ayda iki kez bakılır${q.ek ? `, son ${kisaTarih(q.son)}` : K.hbt ? `, son ${krzHaberTarih()}` : ''}.` : ''}${q.esk ? ' Bu akşam veri alınamadı, son bilinen durum yazıyor.' : ''}${q.ek ? `<span class="krz-ky">Kaynak: ${q.u.map((u) => `<a class="dn-l" href="${esc(u)}" target="_blank" rel="noopener">${esc(u.split('/')[2].replace(/^www\./, ''))}</a>`).join(' ')}</span>` : ''}${q.h && q.h.u ? ` <a class="dn-l" href="${esc(q.h.u)}" target="_blank" rel="noopener">Haberin kaynağı</a>` : ''}</div></div>
@@ -292,7 +292,7 @@ function krzAyrinti(id) {
 }
 SEK_YER.kriz = { durum: ['durum'], hazirlik: ['hazirlik'], karne: ['karne'] };
 function ekranKriz() {
-  const alt = (location.hash || '').split('/')[1], K = KRZ(), geri = '<a class="iconbtn" href="#bugun" aria-label="Bugün ekranına dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>';
+  const alt = (location.hash || '').split('/')[1], K = KRZ(), geri = '<a class="iconbtn" href="#bugun" data-act="geri" aria-label="Geri dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>';
   if (!K) return `${head('Kriz nöbeti', '', geri)}<div class="card"><div class="small sub">Bu ekranın verisi motorun bu akşamki çalışmasıyla gelecek (18.45, 19.30 ve 21.00).</div></div>`;
   if (KRZ_T[alt] && K.T[alt]) return krzAyrinti(alt);
   return head('Kriz nöbeti', 'Ne geliyor, bana etkisi ne, hazır mıyım?', geri) + sekmeli('kriz', 'Kriz nöbeti bölümleri', [['durum', 'Durum', true, () => krzDurum(K)], ['hazirlik', 'Hazırlık', true, () => krzHazirlik(K)], ['karne', 'Karne', true, krzKarne]], 'durum');
@@ -319,7 +319,7 @@ function krzUst() { // Bugün'ün başında: henüz «Gördüm» denmemiş alarm
       <h4 class="krz-h">${a ? 'Şimdi yap' : 'Şimdiden güvenceye al'}</h4>${a ? krzLi(KRZ_L[id].b) : krzTik(id)}${a ? `<h4 class="krz-h">Kaçın</h4><div class="krz-kc">${krzLi(KRZ_L[id].k)}</div>${M.length ? `<div class="note" style="margin-top:10px">Eksik hazırlığın ${M.length}: ${M.map((m) => m.t.charAt(0).toLocaleLowerCase('tr') + m.t.slice(1)).join('; ')}.</div>` : ''}` : ''}
       <div class="grid2" style="margin-top:14px"><a class="btn sm" href="#kriz/${id}">Ayrıntı</a><button class="btn ghost sm" data-act="krzGor" data-v="${id}">Gördüm</button></div><div class="note" style="margin-top:9px">«Gördüm» deyince küçülür ama ${a ? 'kriz geçene' : 'ihtimal normale dönene'} kadar bu ekranda kalır.</div></div>`; }).join('');
 }
-function krzAlt() { // Bugün'de, Piyasa nabzının üstünde: süren krizler, ihtimali yüksek olanlar, geçenler
+function krzAlt() { // Bugün'de, Piyasa nabzının altında: süren krizler, ihtimali yüksek olanlar, geçenler
   const K = KRZ(); if (!K) return ''; const F = krzDefter(K), ust = krzBuyuk(K, F), hep = krzListe(K, (q) => krzAnahtar(q)).sort((a, b) => K.T[b].s - K.T[a].s || (krzBas(K.T[a]) < krzBas(K.T[b]) ? 1 : -1)), aktif = hep.filter((i) => !ust.includes(i)), gecti = Object.keys(F.s).filter((i) => KRZ_T[i] && !hep.includes(i)), O = krzOncelik(K), [a, n] = krzSayim(O.length ? O : KRZ_ID);
   if (!aktif.length && !gecti.length) return grup(`<a class="kr-git" href="#kriz"><span class="ct">Kriz nöbeti</span><small>${ust.length ? 'bütün türler' : `${KRZ_SV[K.g].toLocaleLowerCase('tr')}, süren kriz yok`}</small></a>`);
   const satir = (i) => { const q = K.T[i]; return `<a class="krz-s" href="#kriz/${i}"><i class="${q.s === 3 ? (q.yeni ? 'sv3' : 'sv4') : 'sv2'}" aria-hidden="true"></i><span>${KRZ_T[i][0]}</span><small>${q.s === 3 ? `${q.yeni ? 'alarm, ' : ''}${krzDen(q.bas)} beri` : `1 yılda ${krzP(q.i[0])}, normali %${q.i[2]}`}</small></a>`; };
@@ -336,7 +336,7 @@ function krzKodTam(is) { // kırmızı kodun ilk günü: Bugün'ün yerine tam e
     <button class="btn" data-act="krzKod">Gördüm, Bugün'e geç</button><a class="lnk" href="#kriz">Kriz nöbetini aç</a><p class="krz-kn">Kriz geçene kadar Bugün'de kırmızı şerit kalır. Yatırım tavsiyesi değildir.</p></div>`;
 }
 
-/* ---------- Piyasa › Nabız: on iki tür ve taramada bulunanlar bir bakışta ---------- */
+/* ---------- Piyasa › Nabız › Krizler: on iki tür ve taramada bulunanlar bir bakışta ---------- */
 const KRZ_IZ = [['kur', 'Kur'], ['borsa', 'Borsa'], ['enf', 'Enflasyon'], ['konut', 'Konut'], ['fon', 'Banka, fon'], ['petrol', 'Petrol'], ['dunya', 'Dünya'], ['yz', 'Yapay zekâ'], ['savas', 'Savaş'], ['siyasi', 'Siyaset'], ['salgin', 'Salgın'], ['deprem', 'Deprem']]; // yeri değişmez: göz alışır
 function krzKart() {
   const K = KRZ(); if (!K) return '';
@@ -346,7 +346,7 @@ function krzKart() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="krzHaz"],[data-act="krzGor"],[data-act="krzGecti"],[data-act="krzKod"],[data-act="krzProva"]'); if (!b) return;
   const K = KRZ(), v = b.dataset.v, F = K && krzDefter(K), y = window.scrollY; if (!K) return;
-  if (b.dataset.act === 'krzProva') { KY.sekme = 'senaryo'; store.set('kySekme', 'senaryo', true); GC_KT = v; store.set('gcKrizTur', v, true); location.hash = '#kiyas'; setTimeout(() => { const el = document.getElementById('kriz'); if (el) el.scrollIntoView({ block: 'start' }); }, 120); return; } // Kıyas › Senaryo'daki kart, aynı kriz türüyle
+  if (b.dataset.act === 'krzProva') { GC_KT = v; store.set('gcKrizTur', v, true); location.hash = '#kiyas/prova'; return; } // Kıyas › Senaryo'daki kart, aynı kriz türüyle
   if (b.dataset.act === 'krzHaz') { const h = krzHaz(), k = b.dataset.k, sinir = kyAyEkle(bugunIso(), -12); if (h[k] && h[k] >= sinir) delete h[k]; else { h[k] = bugunIso(); titret(); } store.set('krzHaz', h, true); }
   else if (b.dataset.act === 'krzGor') { F.g[v] = krzAnahtar(K.T[v]); store.set('krzGor', F, true); }
   else if (b.dataset.act === 'krzGecti') { delete F.s[v]; delete F.g[v]; store.set('krzGor', F, true); }
