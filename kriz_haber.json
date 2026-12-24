@@ -1,0 +1,43 @@
+{
+ "t": "2026-12-24",
+ "sinir": {
+  "tmsf": {
+   "2026": 1200000,
+   "2027": 1600000
+  },
+  "dask": 2552268,
+  "t": "2026-12-24"
+ },
+ "L": [
+  {
+   "id": "savas",
+   "k": "ABD–İran savaşı",
+   "sev": 3,
+   "bas": "2026-02-28",
+   "bit": null,
+   "m": "ABD ve İsrail 28 Şubat'ta İran'ı vurdu. Haziranda imzalanan anlaşma temmuzda bozuldu. Hürmüz Boğazı'nda tankerlere saldırılar aralıkta da sürüyor.",
+   "e": "Kalıcı ateşkes olur ve 30 gün yeni saldırı haberi gelmezse geçti sayılır.",
+   "u": "https://www.cfr.org/global-conflict-tracker/conflict/confrontation-between-united-states-and-iran"
+  },
+  {
+   "id": "fon",
+   "k": "7 şirketin 131 fonu kapandı",
+   "sev": 3,
+   "bas": "2026-09-17",
+   "bit": null,
+   "m": "SPK 17 Eylül'de 7 portföy şirketinin 131 fonunu alım satıma kapatıp tasfiyeye aldı. Ara ödemeler 27 Kasım'da bitti; kalan para fonların varlıkları satıldıkça ödenecek.",
+   "e": "Tasfiye biter ve 30 gün yeni kurum kapanmazsa geçti sayılır.",
+   "u": "https://spk.gov.tr/duyurular/basin-duyurulari/2026/tasfiye-konusu-fonlardaki-yatirimci-sayisina-iliskin-aciklama"
+  },
+  {
+   "id": "salgin",
+   "k": "Kongo'da Ebola için uluslararası acil durum",
+   "sev": 1,
+   "bas": "2026-05-17",
+   "bit": null,
+   "m": "Dünya Sağlık Örgütü, Kongo'daki Ebola salgını için mayısta uluslararası acil durum ilan etti, kasımda uzattı. Kenya ve Nijerya'ya sıçrayan vakalar sona erdi. Dünya çapında bir salgın ilanı yok.",
+   "e": "Acil durum kalkınca bu not silinir.",
+   "u": "https://www.who.int/news/item/27-11-2026-who-issues-updated-ebola-response-recommendations--calling-for-improved-security-and-accelerated-research"
+  }
+ ]
+}

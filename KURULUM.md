@@ -1,8 +1,9 @@
 # İvme kurulum notları
 
-Uygulama bu adımlar olmadan da çalışır. Aşağıdaki kurulum iki şeyi açar:
+Uygulama bu adımlar olmadan da çalışır. Aşağıdaki kurulum üç şeyi açar:
 
 - **Akşam bildirimi:** satış emri çıktığında ve sen "Yaptım" diyene kadar her iş günü akşamı.
+- **Kriz bildirimi:** yeni bir kriz alarmı ya da kırmızı kod çıktığında, her ikaz için bir kez.
 - **Otomatik yedek:** portföyün kendi Google hesabına bağlı olarak buluta kaydolur.
 
 Yaklaşık 10-15 dakika sürer. Bilgisayardan yapmak daha kolaydır.

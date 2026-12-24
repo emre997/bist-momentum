@@ -1,9 +1,10 @@
-"""Telefon bildirimleri (isteğe bağlı), sürüm 5.
+"""Telefon bildirimleri (isteğe bağlı), sürüm 6.
 
 Motor çalıştıktan sonra GitHub Actions tarafından çalıştırılır. Firebase'deki portföyünü okur,
 data.json'daki kararlara göre kısa bir mesaj hazırlar ve telefonuna gönderir.
 Aynı veri günü için ikinci kez bildirim göndermez. Uygulamada «Yaptım» denmeyen satış her akşam yeniden hatırlatılır.
 Motor günün son denemesinde de çalışmazsa «--hata» ile çağrılır ve yalnız bunu haber verir.
+Yeni kriz alarmı ve kırmızı kod ayrı bildirim olarak gider; her ikaz bir kez, süren kriz yeniden yazılmaz.
 
 Gerekli gizli değişken: FIREBASE_SA (Firebase hizmet hesabı anahtarının JSON içeriği)
 İsteğe bağlı: BILDIRIM_EPOSTA (virgülle ayrılmış e-posta listesi; sadece bu kullanıcılara gönderilir)
@@ -299,6 +300,43 @@ def mesaj_olustur(D, u, simdi):
     return {"key": f"ozet-{veri_gunu}", "title": "Bekle: karar verilmedi" if D.get("bekle") else "İşlem yok", "body": govde, "url": "./#bugun"}
 
 
+KRIZ_AD = {"yz": "yapay zekâ balonu", "kur": "kur şoku", "borsa": "borsa çöküşü", "petrol": "petrol şoku", "siyasi": "siyasi şok", "savas": "savaş", "enf": "enflasyon krizi",
+           "dunya": "dünya borsası çöküşü", "konut": "konut krizi", "fon": "fon krizi", "salgin": "salgın", "deprem": "deprem"}
+KRIZ_YAP = {"kur": "Dolar ya da altın peşinden koşma, ay sonu kuralını bekle", "borsa": "Panikle satma, düşerken ek alım yapma", "dunya": "Ay sonu kararını bekle", "yz": "Ay sonu kararını bekle",
+            "petrol": "Yakıt ve ısınma bütçeni yeniden hesapla", "savas": "AFAD ve valilik duyurularını izle", "enf": "PPF faizini enflasyonla karşılaştır", "konut": "Zorunlu değilsen ev satma",
+            "fon": "SPK ve KAP duyurularını izle", "siyasi": "İlk gün kural dışı işlem yapma", "salgin": "Sağlık Bakanlığı önerilerini izle", "deprem": "Hasarlı binaya girme, AFAD'ı izle"}
+
+
+def kriz_mesaji(D, u, simdi):
+    """(mesaj ya da None, kaydedilecek anahtarlar). Yalnız yeni alarm ve kırmızı kod; ilk kurulumda eskiler sessizce görülmüş sayılır."""
+    K = D.get("kriz") or {}
+    if not K.get("T") or (simdi.date() - date.fromisoformat(K["t"])).days > 1:
+        return None, None
+    ilk, gor = u.get("sonKriz") is None, list(u.get("sonKriz") or [])
+    gun = lambda t: (simdi.date() - date.fromisoformat(t)).days
+    yeni, kayit = [], list(gor)
+    for id_, q in K["T"].items():
+        t = q.get("b") or q.get("bas")
+        a = f"{id_}-{t}"
+        if q.get("s") != 3 or not t or a in gor:
+            continue
+        kayit.append(a)
+        if gun(t) <= (3 if ilk or not q.get("hb") else 20):                    # haberden gelen kriz ayda iki kez işlenir, başlangıcı daha eski olabilir
+            yeni.append(id_)
+    kod = K.get("kod")
+    kod_yeni = bool(kod) and f"kod-{kod['bas']}" not in gor
+    if kod_yeni:
+        kayit.append(f"kod-{kod['bas']}")
+    if not yeni and not kod_yeni:
+        return None, (kayit[-40:] if kayit != gor or ilk else None)
+    ad = lambda L: ", ".join(L[:-1]) + (" ve " if len(L) > 1 else "") + L[-1] if L else ""
+    if kod_yeni:
+        m = {"title": "Kırmızı kod: birden çok krizin işareti", "body": f"Son 30 günde {len(kod['tur'])} ayrı yerde sert hareket oldu: {ad([KRIZ_AD[i] for i in kod['tur']])}. Kural dışı işlem yapma. Yapılacaklar uygulamada."}
+    else:
+        m = {"title": "Alarm: " + ad([KRIZ_AD[i] for i in yeni]), "body": ". ".join(dict.fromkeys(KRIZ_YAP[i] for i in yeni[:3])) + ". Sana etkisi ve yapılacaklar uygulamada."}
+    return {**m, "key": f"kriz-{K['t']}", "url": "./#bugun"}, kayit[-40:]
+
+
 def main():
     sa = os.environ.get("FIREBASE_SA", "").strip()
     if not sa:
@@ -325,23 +363,35 @@ def main():
             continue
         if izinli and (u.get("email") or "").lower() not in izinli:
             continue
-        m = hata_mesaji(simdi) if "--hata" in sys.argv else mesaj_olustur(D, u, simdi)
+        def gonder(m, guncelle):
+            mesajlar = [messaging.Message(
+                token=t,
+                data={"title": m["title"], "body": m["body"][:330], "tag": "bm-" + m["key"].split("-")[0], "url": m.get("url", "./#bugun")},
+                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "43200"}),
+            ) for t in tokenlar]
+            sonuc = messaging.send_each(mesajlar)
+            gecersiz = [t for t, r in zip(tokenlar, sonuc.responses)
+                        if not r.success and isinstance(r.exception, (messaging.UnregisteredError, messaging.SenderIdMismatchError))]
+            if gecersiz:
+                guncelle["tokens"] = firestore.ArrayRemove(gecersiz)
+            belge.reference.update(guncelle)
+            print(f"{m['title']}: {sonuc.success_count} cihaza gönderildi, {len(gecersiz)} geçersiz anahtar silindi")
+            return sonuc.success_count
+
+        hata = "--hata" in sys.argv
+        if not hata:                                                          # kriz ikazı günlük mesajdan ayrı gider; hatası günlük mesajı engellemez
+            try:
+                km, kayit = kriz_mesaji(D, u, simdi)
+                if km:
+                    gonderilen += gonder(km, {"sonKriz": kayit})
+                elif kayit is not None:
+                    belge.reference.update({"sonKriz": kayit})
+            except Exception as e:
+                print("Kriz bildirimi hatası:", type(e).__name__, e)
+        m = hata_mesaji(simdi) if hata else mesaj_olustur(D, u, simdi)
         if not m or u.get("sonBildirim") == m["key"]:
             continue
-        mesajlar = [messaging.Message(
-            token=t,
-            data={"title": m["title"], "body": m["body"][:330], "tag": "bm-" + m["key"].split("-")[0], "url": m.get("url", "./#bugun")},
-            webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "43200"}),
-        ) for t in tokenlar]
-        sonuc = messaging.send_each(mesajlar)
-        gecersiz = [t for t, r in zip(tokenlar, sonuc.responses)
-                    if not r.success and isinstance(r.exception, (messaging.UnregisteredError, messaging.SenderIdMismatchError))]
-        guncelle = {"sonBildirim": m["key"], "sonBildirimZaman": simdi.isoformat(timespec="minutes")}
-        if gecersiz:
-            guncelle["tokens"] = firestore.ArrayRemove(gecersiz)
-        belge.reference.update(guncelle)
-        gonderilen += sonuc.success_count
-        print(f"{m['title']}: {sonuc.success_count} cihaza gönderildi, {len(gecersiz)} geçersiz anahtar silindi")
+        gonderilen += gonder(m, {"sonBildirim": m["key"], "sonBildirimZaman": simdi.isoformat(timespec="minutes")})
     print("Toplam gönderilen:", gonderilen)
 
 

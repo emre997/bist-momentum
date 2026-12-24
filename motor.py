@@ -56,6 +56,7 @@ import sektor_beklenti
 import beklenti
 import tahmin
 import duzen
+import kriz
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1395,6 +1396,25 @@ def main():
     except Exception as e:
         print("Düzen hesaplanamadı:", type(e).__name__, e)
         kaynaklar["duzen"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- kriz nöbeti: on iki tür, ikaz seviyesi, süren krizler, ikaz karnesi (yalnız bilgi; hiçbir karara girmez, hata ana akışı bozmaz)
+    kriz_cikti = json_oku(CIKTI, {}).get("kriz")
+    try:
+        def abd(ticker, kod=None, period="5y"):                               # ABD piyasası akşam açıktır: bugünün yarım günü kullanılmaz
+            s = tek_seri(ticker, period=period, zorunlu=False)
+            if s is None and not kod:
+                raise RuntimeError("alınamadı")
+            s = ongoru.fred(kod) if s is None else s
+            return s[s.index < pd.Timestamp(bugun)]
+        kriz_cikti, kg, kaynaklar["kriz"] = kriz.uret(
+            bugun, {"usd": lambda: usdtry, "usd_resmi": lambda: evds(["TP.DK.USD.A.YTL"], bugun - timedelta(days=21), bugun)[0]["TP.DK.USD.A.YTL"].dropna(),
+                    "dunya": lambda: abd("^GSPC", "SP500"), "yz": lambda: abd("^IXIC", "NASDAQCOM"), "petrol": lambda: ongoru.fred("DCOILBRENTEU"), "vade": lambda: abd("BZ=F"),
+                    "gpr": lambda: kriz.gpr_oku(http_al(kriz.GPR_URL, zaman=90)), "egri": lambda: ongoru.fred("T10Y3M"), "baa": lambda: ongoru.fred("BAA10Y"), "nfci": lambda: ongoru.fred("NFCI")},
+            xu, json_oku("kiyas.json", {}), duzen_cikti, json_oku("kriz_haber.json", {}), json_oku("kriz_gecmis.json", None), kriz_cikti)
+        json_yaz("kriz_gecmis.json", kg)
+        print("Kriz nöbeti:", {k: v for k, v in kriz_cikti.items() if k not in ("T", "sinir")}, {k: {a: b for a, b in v.items() if a != "h"} for k, v in kriz_cikti["T"].items()}, "|", kaynaklar["kriz"])
+    except Exception as e:
+        print("Kriz nöbeti hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["kriz"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- nabız kartlarının «önümüzdeki dönem» bölümü: borsa, altın, konut (yalnız bilgi, hata ana akışı bozmaz)
     try:
         eski_on = (json_oku(CIKTI, {}).get("nabiz") or {}).get("on")
@@ -1514,7 +1534,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti, "duzen": duzen_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
+        "nabiz": nabiz_cikti, "duzen": duzen_cikti, "kriz": kriz_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,

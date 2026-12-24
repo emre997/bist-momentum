@@ -1,4 +1,4 @@
-"""kurum_tahmin.json ve olaylar.json yayımlanmadan önce denetlenir: python3 kurum_denetle.py [--uygula]
+"""kurum_tahmin.json, olaylar.json ve kriz_haber.json yayımlanmadan önce denetlenir: python3 kurum_denetle.py [--uygula]
 --uygula: denetim temizse data.json'daki «tahmin» bölümünü de yeniler (başka hiçbir alana dokunmaz).
 Bir önceki sürümle (git HEAD) karşılaştırır; HATA varsa 1 ile çıkar, DİKKAT satırları kaynaktan bir kez daha bakılması gerekenlerdir.
 Uygulamaya girmez, motor çağırmaz; 15 günlük yenileme görevi kullanır."""
@@ -132,6 +132,60 @@ def olay_denetle(Y, E, bugun):
     return H, U, G
 
 
+KRIZ = {"savas": "savaş", "salgin": "salgın", "fon": "banka, fon krizi", "siyasi": "siyasi şok", "deprem": "deprem"}
+
+
+def kriz_denetle(Y, E, bugun):
+    """kriz_haber.json: haberden izlenen krizler. Süren kriz sessizce silinemez; önce «bit» yazılır, 40 gün sonra satır kalkar."""
+    H, U, G = [], [], []
+    gun = lambda x: (bugun - date.fromisoformat(str(x))).days
+    try:
+        if gun(Y.get("t")) != 0 and Y != E:
+            H.append(f"kriz: en üstteki t bugünün tarihi olmalı: {bugun.isoformat()}")
+    except ValueError:
+        H.append("kriz: t yanlış")
+    L, eski = Y.get("L") or [], {(q["id"], q["bas"]): q for q in E.get("L") or []}
+    acik = [q.get("id") for q in L if not q.get("bit")]
+    H += [f"kriz {i}: aynı türde iki açık satır var" for i in sorted({i for i in acik if acik.count(i) > 1}, key=str)]
+    for q in L:
+        ad = f"kriz {KRIZ.get(q.get('id'), q.get('id'))}"
+        if q.get("id") not in KRIZ or q.get("sev") not in (1, 2, 3):
+            H.append(f"{ad}: id {', '.join(KRIZ)} olabilir; sev 1 izle, 2 dikkat, 3 kriz"); continue
+        try:
+            b = gun(q["bas"])
+            if b < 0 or (q.get("bit") and not 0 <= gun(q["bit"]) <= b) or (q.get("b") and not 0 <= gun(q["b"]) <= b):
+                H.append(f"{ad}: tarih gelecekte ya da başlangıçtan önce")
+            if q.get("bit") and gun(q["bit"]) > 40:
+                U.append(f"{ad}: {gun(q['bit'])} gün önce bitti, satır artık silinebilir")
+        except (KeyError, ValueError, TypeError):
+            H.append(f"{ad}: bas, b ya da bit tarihi yanlış"); continue
+        if not 5 <= len(str(q.get("k") or "")) <= 48 or not 20 <= len(str(q.get("m") or "")) <= 260 or not 10 <= len(str(q.get("e") or "")) <= 140:
+            H.append(f"{ad}: k en çok 48, m 20-260, e 10-140 karakter")
+        if not str(q.get("u", "")).startswith("https://"):
+            H.append(f"{ad}: https kaynağı yok")
+        if set(q) - {"id", "k", "sev", "bas", "b", "bit", "m", "e", "u"}:
+            H.append(f"{ad}: bilinmeyen alan")
+        o = eski.get((q["id"], q["bas"]))
+        if o is None:
+            G.append(f"{ad}: yeni, seviye {q['sev']}, {q['bas']}")
+            if q["sev"] == 3:
+                U.append(f"{ad}: Bugün ekranında kırmızı kart ve telefona bildirim çıkar; en az iki güvenilir kaynakla doğrula")
+        elif o != q:
+            G.append(f"{ad}: güncellendi" + (f", BİTTİ {q['bit']}" if q.get("bit") and not o.get("bit") else f", seviye {o['sev']} → {q['sev']}" if o["sev"] != q["sev"] else ""))
+            if q.get("b") and q.get("b") != o.get("b"):
+                U.append(f"{ad}: b yazıldı, kırmızı kart yeniden büyür; yalnız belirgin kötüleşmede kullan")
+    for (i, b), o in eski.items():
+        if not any(q.get("id") == i and q.get("bas") == b for q in L) and not (o.get("bit") and gun(o["bit"]) > 40):
+            H.append(f"kriz {KRIZ[i]}: {b} satırı silinmiş; bittiyse önce bit yaz, 40 gün sonra sil")
+    S, o = Y.get("sinir") or {}, E.get("sinir") or {}
+    T = S.get("tmsf") or {}
+    if str(bugun.year) not in T or any(not isinstance(v, int) or not 1_000_000 <= v <= 50_000_000 for v in T.values()) or not isinstance(S.get("dask"), int) or not 2_000_000 <= S["dask"] <= 50_000_000:
+        H.append(f"kriz sinir: tmsf içinde {bugun.year} olmalı, tutarlar TL ve tam sayı")
+    if S != o:
+        G.append(f"kriz sınırları: {S}")
+    return H, U, G
+
+
 def uygula(K, D, bugun):
     """Yeni tahminlerle data.json'daki «tahmin» bölümünü yeniden hesaplar (fiyat ve anket aynı kalır), böylece ekran motorun akşamını beklemez."""
     import tahmin
@@ -151,6 +205,9 @@ if __name__ == "__main__":
     H, U, G = denetle(yeni, eski, data, date.today())
     o_eski = json.loads(subprocess.run(["git", "show", "HEAD:olaylar.json"], capture_output=True, text=True, check=True).stdout)
     H, U, G = [a + b for a, b in zip((H, U, G), olay_denetle(json.load(open("olaylar.json", encoding="utf8")), o_eski, date.today()))]
+    k_eski = subprocess.run(["git", "show", "HEAD:kriz_haber.json"], capture_output=True, text=True)
+    k_yeni = json.load(open("kriz_haber.json", encoding="utf8"))
+    H, U, G = [a + b for a, b in zip((H, U, G), kriz_denetle(k_yeni, json.loads(k_eski.stdout) if k_eski.returncode == 0 else {}, date.today()))]
     print("\n".join(["Değişen: " + (str(len(G)) if G else "yok")] + ["  " + q for q in G] + ["DİKKAT " + q for q in U] + ["HATA " + q for q in H]))
     for i, L in yeni["L"].items():
         h = max((q["h"] for q in L), key=lambda a: sum(q["h"] == a for q in L), default=None)
