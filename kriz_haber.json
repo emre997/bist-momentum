@@ -39,5 +39,170 @@
    "e": "Acil durum kalkınca bu not silinir.",
    "u": "https://www.who.int/news/item/27-11-2026-who-issues-updated-ebola-response-recommendations--calling-for-improved-security-and-accelerated-research"
   }
+ ],
+ "Y": [
+  {
+   "id": "siber",
+   "ad": "Siber saldırı, banka kesintisi",
+   "kisa": "Siber",
+   "p": [
+    3,
+    2,
+    3
+   ],
+   "ilk": "2026-12-24",
+   "son": "2026-12-24",
+   "ol": null,
+   "bit": null,
+   "k": "Bankalara yapay zekâlı saldırılar artıyor",
+   "m": "Ağustostan beri dünyada 54 finans kurumunda yapay zekâlı sızma izi bulundu. Avrupa bankalarının bildirdiği siber olay bir yılda 45'ten 90'a çıktı. Bangladeş'te 21 Aralık'ta, izinsiz para çekildiği şikâyetleri üzerine en az 25 banka dijital hizmetini durdurdu ya da kısıtladı. Taramada Türkiye'den böyle bir banka haberi çıkmadı.",
+   "kr": "Türkiye'de birden çok bankada ödeme ya da para çekme bir günden uzun durursa.",
+   "e": "Hizmetler normale döner ve 30 gün yeni kesinti olmazsa geçti sayılır.",
+   "et": "Kart, havale ve para çekme birkaç gün durabilir. Bankana giremezsen aracı kuruma para gönderemezsin, ay sonu işlemin gecikebilir. Avrupa Merkez Bankası yetkilisi, birikimlerin kaybolmasından korkmaya gerek olmadığını söylüyor.",
+   "g": [
+    "Birkaç günlük nakit evde dursun",
+    "Paran en az iki bankada olsun, birinin uygulaması hep açık kalsın",
+    "Her bankada ayrı şifre kullan, işlem bildirimlerini aç",
+    "Hesap, fon ve hisse dökümünü ayda bir indirip sakla"
+   ],
+   "b": [
+    "Yalnız bankanın kendi uygulamasını ve resmî duyuruları izle",
+    "Tanımadığın işlemi bankaya hemen yazılı bildir"
+   ],
+   "x": [
+    "Arayan kimseye şifre ya da kod verme",
+    "Mesajla gelen bağlantıdan bankaya girme"
+   ],
+   "u": [
+    "https://www.aa.com.tr/tr/dunya/bangladeste-cok-sayida-banka-siber-saldiri-endisesiyle-dijital-hizmetlerini-kisitladi/4166504",
+    "https://cointelegraph.com/news/bank-cyber-incidents-double-europe-ecb-flags-ai-crypto-risks",
+    "https://pasqualepillitteri.it/tr/news/42559/yapay-zeka-ajani-finans-sirketini-54-saat-hackledi"
+   ]
+  },
+  {
+   "id": "odeme",
+   "ad": "Ödeme krizi",
+   "kisa": "Ödeme",
+   "p": [
+    2,
+    3,
+    3
+   ],
+   "ilk": "2026-12-24",
+   "son": "2026-12-24",
+   "ol": null,
+   "bit": null,
+   "k": "Ödenmeyen borçlar 1 trilyon TL'yi geçti",
+   "m": "Bankaların takibe aldığı borçlar 18 Aralık haftasında 1 trilyon 68 milyar TL oldu. Kasımda karşılıksız çıkan çekler bir yılda %166 artıp 36 milyar TL'yi geçti; 11 ayda 278 iflas kararı verildi. BDDK 17 Aralık'ta kart ve ihtiyaç kredisi borcuna 48 aya kadar yapılandırma getirdi.",
+   "kr": "Şirket iflasları zincirleme yayılır ya da bankalar yeni kredi vermeyi keserse.",
+   "e": "Takibe düşen borç ve karşılıksız çek üç ay üst üste azalırsa geçti sayılır.",
+   "et": "Listendeki bir şirket zora girerse hissesi sert düşebilir. Kredi bulmak zorlaşır, yaptığın işin ödemesi gecikebilir.",
+   "g": [
+    "Kart borcunun tamamını her ay öde",
+    "İş yapıyorsan ön ödeme al, vadeyi kısa tut",
+    "Hisse parasını tek şirkette toplama"
+   ],
+   "b": [
+    "Önce kart ve ek hesap borcunu kapat",
+    "Alacağını yazılı iste, yeni vadeli iş alma"
+   ],
+   "x": [
+    "Kimsenin kredisine kefil olma",
+    "Borcu yeni borçla çevirme"
+   ],
+   "u": [
+    "https://www.endeks24.com/kredi-karti-borcunda-iki-ayin-en-buyuk-dususu-bir-haftada-70-milyar-lira",
+    "https://www.kuzeyegehaber.com/2026/12/15/fon-krizi-domino-etkisi-yapti-344-milyar-liralik-cek-karsiliksiz-cikti/",
+    "https://haber.doviz.com/gundem-haberleri/ihtiyac-kredisi-ve-kredi-karti-borclari-nasil-yapilandirilacak/971572"
+   ]
+  },
+  {
+   "id": "abmal",
+   "ad": "AB'nin yerli malı kuralı",
+   "kisa": "AB kuralı",
+   "p": [
+    2,
+    2,
+    3
+   ],
+   "ilk": "2026-12-24",
+   "son": "2026-12-24",
+   "ol": null,
+   "bit": null,
+   "k": "Taslakta Türkiye'de üretilen araçlar dışarıda",
+   "m": "Avrupa Parlamentosu 17 Aralık'ta, Avrupa malına öncelik veren kuralın pazarlık metnini kabul etti. Metin Türkiye'de üretilen araçlara bu önceliği tanımıyor. Henüz yasa değil; Ticaret Bakanlığı'na göre son karar en erken 2027'nin ilk yarısında çıkabilir.",
+   "kr": "Kural, Türkiye'yi dışarıda bırakarak yasalaşırsa.",
+   "e": "Türkiye kapsama alınır ya da kural geri çekilirse geçti sayılır.",
+   "et": "Hisselerin arasında otomotiv ya da yan sanayi varsa en çok onlar etkilenir. İhracat düşerse ülkeye daha az döviz girer, bu da doları yukarı itebilir.",
+   "g": [
+    "Hisselerinin kaçı otomotiv ve yan sanayi, bil",
+    "Araç alacaksan kararı bu habere bağlama"
+   ],
+   "b": [
+    "Ay sonu kararını bekle"
+   ],
+   "x": [
+    "Haber günü otomotiv hissesini panikle satma"
+   ],
+   "u": [
+    "https://www.iha.com.tr/haber-turk-otomotiv-sektorunu-yakindan-ilgilendiren-made-in-europeda-yeni-asama-1000014442",
+    "https://gazeteoksijen.com/ekonomi/ticaret-bakanligindan-made-in-eu-aciklamasi-henuz-yasalasmadi-tum-tedbirler-alinacak-300009"
+   ]
+  },
+  {
+   "id": "tahvil",
+   "ad": "Dünyada devlet borcu krizi",
+   "kisa": "Borç krizi",
+   "p": [
+    3,
+    1,
+    2
+   ],
+   "ilk": "2026-12-24",
+   "son": "2026-12-24",
+   "ol": null,
+   "bit": null,
+   "k": "IMF uyarıyor, henüz başlamış bir kriz yok",
+   "m": "IMF ekim raporunda, büyük ülkelerin borçlanma faizlerinin kontrolsüz sıçrayabileceği uyarısını yaptı. Deutsche Bank'ın aralık anketinde katılanların %19'u bunu 2027'nin büyük riskleri arasında saydı. Şu an yaşanan bir kriz yok.",
+   "kr": "Büyük bir ülkenin borçlanma faizi birkaç haftada fırlar ve piyasalar kilitlenirse.",
+   "e": "Faizler sakinleşir ve 30 gün yeni sıçrama olmazsa geçti sayılır.",
+   "et": "Türkiye'nin dışarıdan borçlanması pahalılaşır: dolar yükselebilir, borsa düşebilir, kredi faizi geç iner.",
+   "g": [
+    "Gelirin TL ise döviz borcu taşıma",
+    "5 yıl içinde lazım olacak parayı borsaya koyma"
+   ],
+   "b": [
+    "Ay sonu kararını bekle"
+   ],
+   "x": [
+    "Borçla hisse, altın ya da döviz alma"
+   ],
+   "u": [
+    "https://www.imf.org/-/media/files/publications/gfsr/2026/october/english/text.pdf",
+    "https://www.benzinga.com/markets/economic-data/26/12/64327282/wall-streets-biggest-2027-fears-cyberattacks-sticky-inflation-and-geopolitical-risks"
+   ]
+  }
+ ],
+ "el": [
+  [
+   "Gıda fiyatı şoku",
+   4,
+   "Dünya gıda fiyatları ekimde ve kasımda düştü."
+  ],
+  [
+   "ABD'de özel kredi fonları",
+   4,
+   "Parasını çekmek isteyenlerin sayısı azalıyor."
+  ],
+  [
+   "Tayvan savaşı",
+   3,
+   "Şimdilik uzman senaryosu. Başlarsa «Savaş» türünde görünür."
+  ],
+  [
+   "İstanbul'da susuzluk",
+   2,
+   "Barajlar 24 Aralık'ta %74 dolu."
+  ]
  ]
 }

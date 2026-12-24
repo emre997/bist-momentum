@@ -1,5 +1,5 @@
 """kurum_tahmin.json, olaylar.json ve kriz_haber.json yayımlanmadan önce denetlenir: python3 kurum_denetle.py [--uygula]
---uygula: denetim temizse data.json'daki «tahmin» bölümünü de yeniler (başka hiçbir alana dokunmaz).
+--uygula: denetim temizse data.json'daki «tahmin» bölümünü ve taramada bulunan riskleri de yeniler (başka hiçbir alana dokunmaz).
 Bir önceki sürümle (git HEAD) karşılaştırır; HATA varsa 1 ile çıkar, DİKKAT satırları kaynaktan bir kez daha bakılması gerekenlerdir.
 Uygulamaya girmez, motor çağırmaz; 15 günlük yenileme görevi kullanır."""
 import json
@@ -186,9 +186,72 @@ def kriz_denetle(Y, E, bugun):
     return H, U, G
 
 
-def uygula(K, D, bugun):
-    """Yeni tahminlerle data.json'daki «tahmin» bölümünü yeniden hesaplar (fiyat ve anket aynı kalır), böylece ekran motorun akşamını beklemez."""
+RISK = {"id", "ad", "kisa", "p", "ilk", "son", "ol", "b2", "bit", "k", "m", "kr", "e", "et", "g", "b", "x", "u"}
+UZUN = {"ad": (5, 34), "kisa": (3, 11), "k": (10, 60), "m": (40, 400), "kr": (20, 140), "e": (10, 140), "et": (20, 300)}
+
+
+def risk_denetle(Y, E, bugun):
+    """kriz_haber.json → Y: taramanın kendi bulduğu riskler. Puan ve seviye kriz.py'de hesaplanır; burada yalnız kaydın doğruluğuna bakılır."""
+    import kriz
+    H, U, G = [], [], []
+    L, eski = Y.get("Y") or [], {q["id"]: q for q in E.get("Y") or []}
+    gun = lambda x: (bugun - date.fromisoformat(str(x))).days
+    idler = [q.get("id") for q in L]
+    if len(set(map(str, idler))) != len(L) or len(L) > 8:
+        H.append("risk: aynı id iki kez yazılmış ya da 8'den çok risk var")
+    for q in L:
+        ad = f"risk {q.get('ad') or q.get('id')}"
+        if not re.fullmatch("[a-z]{3,12}", str(q.get("id"))) or q["id"] in kriz.TURLER:
+            H.append(f"{ad}: id 3-12 küçük harf olmalı, on iki türden biri olamaz ({', '.join(kriz.TURLER)})"); continue
+        if set(q) - RISK or RISK - {"b2"} - set(q):
+            H.append(f"{ad}: fazla ya da eksik alan {sorted(set(q) ^ (RISK - {'b2'}))}"); continue
+        p = q["p"]
+        if not (isinstance(p, list) and len(p) == 3 and all(x in (1, 2, 3) for x in p)):
+            H.append(f"{ad}: p üç not olmalı [etki, yakınlık, kanıt], her biri 1-3"); continue
+        try:
+            if any(q.get(a) and gun(q[a]) < 0 for a in ("ilk", "son", "ol", "b2", "bit")) or gun(q["ilk"]) < gun(q["son"]) or (q.get("bit") and q.get("ol") and q["bit"] < q["ol"]):
+                H.append(f"{ad}: tarih gelecekte ya da sırası yanlış")
+        except (ValueError, TypeError):
+            H.append(f"{ad}: ilk, son, ol ya da bit tarihi yanlış"); continue
+        H += [f"{ad}: {a} {x}-{y} karakter olmalı, şimdi {len(str(q[a]))}" for a, (x, y) in UZUN.items() if not x <= len(str(q[a])) <= y]
+        for a, x, y in (("g", 2, 4), ("b", 1, 3), ("x", 1, 3)):
+            if not isinstance(q[a], list) or not x <= len(q[a]) <= y or any(not 8 <= len(str(z)) <= 90 for z in q[a]):
+                H.append(f"{ad}: {a} listesi {x}-{y} madde, her madde 8-90 karakter")
+        if not isinstance(q["u"], list) or len({str(u).split("/")[2] for u in q["u"] if str(u).startswith("https://") and str(u).count("/") > 2}) < 2 or not all(str(u).startswith("https://") for u in q["u"]):
+            H.append(f"{ad}: en az iki ayrı siteden https kaynak gerekir")
+        n, o = kriz.onem(p), eski.get(q["id"])
+        if n < kriz.EN_AZ and not q.get("ol") and not q.get("bit"):
+            H.append(f"{ad}: önemi {n}/10, listeye girmek için en az {kriz.EN_AZ} gerekir; satırı kaldır, el listesine yaz")
+        if o and q["g"][:len(o["g"])] != o["g"]:
+            H.append(f"{ad}: hazırlık maddelerinin sırası ya da yazısı değişmiş; kullanıcının işaretleri kayar. Yeni maddeyi yalnız sona ekle")
+        if o and q["ilk"] != o["ilk"]:
+            H.append(f"{ad}: ilk değişmez, {o['ilk']} kalmalı")
+        if q.get("ol") and not (o and o.get("ol") == q["ol"]):
+            U.append(f"{ad}: ALARM. Bugün ekranında kırmızı kart ve telefona bildirim çıkar; Türkiye'de gerçekleştiğini en az iki güvenilir kaynakla doğrula")
+        if o is None:
+            G.append(f"{ad}: listeye girdi, önem {n}/10")
+        elif o != q:
+            m = kriz.onem(o["p"])
+            G.append(f"{ad}: " + (f"önem {m} → {n}" if m != n else "güncellendi") + (f", BİTTİ {q['bit']}" if q.get("bit") and not o.get("bit") else ""))
+    for i, o in eski.items():
+        if i not in idler:
+            if o.get("ol") and not (o.get("bit") and gun(o["bit"]) > 40):
+                H.append(f"risk {o['ad']}: süren kriz silinmiş; önce bit yaz, 40 gün sonra sil")
+            else:
+                G.append(f"risk {o['ad']}: listeden çıktı")
+    el = Y.get("el") or []
+    if len(el) > 6 or any(not (isinstance(x, list) and len(x) == 3 and 3 <= len(str(x[0])) <= 34 and isinstance(x[1], int) and 0 <= x[1] <= 10 and 10 <= len(str(x[2])) <= 110) for x in el):
+        H.append("risk el: en çok 6 satır, her biri [ad (3-34), önem 0-10, neden (10-110 karakter)]")
+    return H, U, G
+
+
+def uygula(K, D, bugun, haber=None):
+    """Yeni tahminlerle data.json'daki «tahmin» bölümünü yeniden hesaplar (fiyat ve anket aynı kalır), böylece ekran motorun akşamını beklemez.
+    Taramada bulunan riskler de aynı nedenle hemen yazılır (kriz.risk_yaz); on iki türün seviyesini akşam motor hesaplar."""
     import tahmin
+    if haber and (D.get("kriz") or {}).get("T"):
+        import kriz, pandas as pd
+        kriz.risk_yaz(D["kriz"], haber, pd.Timestamp(bugun))
     t, o = D["gold"]["today"]["gram"], D["nabiz"]["on"]["dolar"]["p"]
     simdi = {"ons": t * tahmin.GRAM / o, "usd": float(o), "bist": float(D["market"]["xu100"])}
     S = json.load(open("tahmin_seri.json", encoding="utf8"))["S"]
@@ -208,6 +271,7 @@ if __name__ == "__main__":
     k_eski = subprocess.run(["git", "show", "HEAD:kriz_haber.json"], capture_output=True, text=True)
     k_yeni = json.load(open("kriz_haber.json", encoding="utf8"))
     H, U, G = [a + b for a, b in zip((H, U, G), kriz_denetle(k_yeni, json.loads(k_eski.stdout) if k_eski.returncode == 0 else {}, date.today()))]
+    H, U, G = [a + b for a, b in zip((H, U, G), risk_denetle(k_yeni, json.loads(k_eski.stdout) if k_eski.returncode == 0 else {}, date.today()))]
     print("\n".join(["Değişen: " + (str(len(G)) if G else "yok")] + ["  " + q for q in G] + ["DİKKAT " + q for q in U] + ["HATA " + q for q in H]))
     for i, L in yeni["L"].items():
         h = max((q["h"] for q in L), key=lambda a: sum(q["h"] == a for q in L), default=None)
@@ -215,6 +279,6 @@ if __name__ == "__main__":
         print(f"{AD[i]} {h}: {len(v)} kurum, ortalama {sum(v) / max(1, len(v)):.1f}")
     if not H and "--uygula" in sys.argv:
         with open("data.json", "w", encoding="utf8") as f:
-            json.dump(uygula(yeni, data, date.today()), f, ensure_ascii=False, separators=(",", ":"))
+            json.dump(uygula(yeni, data, date.today(), k_yeni), f, ensure_ascii=False, separators=(",", ":"))
         print("data.json yenilendi:", {k: [(h["h"], h["o"], h["g"]["p"]) for h in v["H"]] for k, v in data["tahmin"]["L"].items()})
     print("HATALI, yayımlama" if H else "TAMAM"); sys.exit(1 if H else 0)
