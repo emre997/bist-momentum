@@ -552,25 +552,60 @@ def tedbir_durumu(bilgi, gun):
 TUFE_TAM = {}  # TCMB tablosundaki tüm aylık % değişimler (2005'ten); yalnız bellekte, Kıyas sekmesi için
 
 
+def tufe_tablo():
+    """TCMB sitesindeki TÜFE tablosu: {ay: aylık % değişim}."""
+    b = http_al("https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari",
+                basliklar={"Accept": "text/html"}, zaman=40)
+    t = html_mod.unescape(re.sub(r"<[^>]+>", " ", b.decode("utf-8", "replace")))
+    t = re.sub(r"\s+", " ", t)
+    m = re.findall(r"(\d{2})-(\d{4})\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)", t)
+    return {f"{y}-{a}": float(ay.replace(",", ".")) for a, y, yil, ay in m}
+
+
+def tufe_evds(eski):
+    """Yedek kaynak: EVDS'teki TÜİK endeksinden aylık değişim. Saklanan aylarla tutmuyorsa kullanılmaz."""
+    x, hata = evds(["TP.GENENDEKS.T1"], date(2004, 12, 1), date.today())
+    if hata:
+        raise ValueError(hata)
+    s = x["TP.GENENDEKS.T1"].dropna()
+    s.index = s.index.to_period("M")
+    d = ((s / s.shift(1) - 1) * 100).dropna()
+    if len(d) and len(pd.period_range(d.index[0], d.index[-1], freq="M")) != len(d):
+        raise ValueError("EVDS TÜFE serisinde eksik ay var")
+    aylik = {str(k): round(float(v), 2) for k, v in d.items()}
+    ortak = sorted(set(aylik) & set(eski))[-24:]
+    fark = [k for k in ortak if abs(aylik[k] - eski[k]) > 0.05]
+    if fark:
+        raise ValueError(f"EVDS TÜFE saklanan aylarla tutmuyor: {fark[-1]}")
+    return aylik
+
+
+def tufe_guncel_mi(eski, bugun):
+    """Açıklanmış olması gereken son ay elimizde mi? TÜFE ayın 3'ünde açıklanır; hafta sonu ve tatil payıyla 6'sına kadar beklenir."""
+    return bool(eski) and max(eski) >= str(pd.Period(bugun, "M") - (1 if bugun.day > 6 else 2))
+
+
 def tufe_oku(bilgi):
-    """TCMB sitesindeki TÜFE tablosu: aylık % değişimler (enflasyondan arındırılmış getiri için)."""
-    try:
-        b = http_al("https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari",
-                    basliklar={"Accept": "text/html"}, zaman=40)
-        t = html_mod.unescape(re.sub(r"<[^>]+>", " ", b.decode("utf-8", "replace")))
-        t = re.sub(r"\s+", " ", t)
-        m = re.findall(r"(\d{2})-(\d{4})\s+(-?\d+[.,]\d+)\s+(-?\d+[.,]\d+)", t)
-        aylik = {f"{y}-{a}": float(ay.replace(",", ".")) for a, y, yil, ay in m}
-        if len(aylik) < 24:
-            raise ValueError("tablo okunamadı")
-        TUFE_TAM.clear()
-        TUFE_TAM.update(aylik)
-        anahtar = sorted(aylik)[-72:]
-        bilgi["tufe"] = {"son": anahtar[-1], "aylik": {k: aylik[k] for k in anahtar},
-                         "alindi": datetime.now(TR).date().isoformat()}
-        return None
-    except Exception as ex:
-        return f"{type(ex).__name__}: {ex}"[:120]
+    """Aylık TÜFE (enflasyondan arındırılmış getiri ve reel faiz için): önce TCMB tablosu, olmazsa EVDS, o da olmazsa saklanan aylar."""
+    eski, hata = (bilgi.get("tufe") or {}).get("aylik") or {}, []
+    for ad, al in (("TCMB sitesi", tufe_tablo), ("EVDS", lambda: tufe_evds(eski))):
+        try:
+            aylik = al()
+            if len(aylik) < 24:
+                raise ValueError("tablo okunamadı")
+            if eski and max(aylik) < max(eski):
+                raise ValueError(f"son ay {max(aylik)}, elimizdeki {max(eski)}")
+            TUFE_TAM.clear()
+            TUFE_TAM.update(aylik)
+            anahtar = sorted(aylik)[-72:]
+            bilgi["tufe"] = {"son": anahtar[-1], "aylik": {k: aylik[k] for k in anahtar},
+                             "alindi": datetime.now(TR).date().isoformat(), "kaynak": ad}
+            print("TÜFE:", ad, anahtar[-1], aylik[anahtar[-1]], "|", "; ".join(hata) or "sorunsuz")
+            return True, "; ".join(hata) or None
+        except Exception as ex:
+            hata.append(f"{ad}: {type(ex).__name__}: {ex}"[:110])
+    print("TÜFE alınamadı:", "; ".join(hata))
+    return tufe_guncel_mi(eski, datetime.now(TR).date()), "; ".join(hata)      # son açıklanan ay zaten elimizdeyse uyarı gerekmez
 
 
 # ---------------------------------------------------------------- EVDS
@@ -596,7 +631,8 @@ def evds(seriler, bas, son):
         for it in js["items"]:
             x = it.get(kol)
             if x not in (None, ""):
-                v[pd.to_datetime(it["Tarih"], format="%d-%m-%Y")] = float(x)
+                t = it["Tarih"]                                               # günlük seri 24-12-2026, aylık seri 2026-12
+                v[pd.to_datetime(t, format="%Y-%m" if t.count("-") == 1 else "%d-%m-%Y")] = float(x)
         out[s] = pd.Series(v, dtype=float).sort_index()
     return out, None
 
@@ -1013,8 +1049,8 @@ def main():
     gecmis[veri_tarihi.isoformat()] = {k: v["lv"] for k, v in tedbir_simdi.items()}
     for k in sorted(gecmis)[:-300]:
         del gecmis[k]
-    hata_tufe = tufe_oku(bilgi)
-    kaynaklar["tufe"] = {"ok": hata_tufe is None, "msg": hata_tufe}
+    tufe_ok, tufe_msg = tufe_oku(bilgi)
+    kaynaklar["tufe"] = {"ok": tufe_ok, "msg": tufe_msg, "date": (bilgi.get("tufe") or {}).get("son")}
     hata_bek = beklenti.oku(bilgi, bugun, http_al)
     kaynaklar["beklenti"] = {"ok": hata_bek is None and bool(bilgi.get("bek", {}).get("son")), "msg": hata_bek, "date": (bilgi.get("bek", {}).get("son") or {}).get("ay")}
     json_yaz(BILGI_DOSYASI, bilgi)
