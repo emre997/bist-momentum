@@ -6,6 +6,8 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - `fikirler.py` sınanacak fikirlerin tanımı. Tanım sonuç görülmeden yazılır ve GitHub'a gönderilir.
 - `sinav.py` fikirleri mevcut kuralla yan yana sınar; ölçütler dosyanın başında yazılıdır ve değiştirilmez.
 - `kontrol.py` 15 günde bir: canlı liste ayrı bir hesapla karşılaştırılır, motorun ve verilerin aksayıp aksamadığına bakılır.
+- `denetle.py` fikir.json yayımlanabilir mi? (`kontrol.py --denetle`): biçim, uzunluk, silinen ya da elle değiştirilen kayıt.
+- `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 
 Çalıştırma (depo klasöründe, internet gerekir, birkaç dakika sürer):
