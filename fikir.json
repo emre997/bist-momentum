@@ -1,0 +1,100 @@
+{
+ "t": "2026-12-24",
+ "L": [
+  {
+   "id": "taban-sat",
+   "ad": "Tabanda kapananı ertesi gün satmak",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Hisse günlük sınırdan tabanda kapanırsa satış işareti beklenmez, ertesi gün satılır.",
+   "n": "Kilitlenen hisse günlerce satılamıyor. İlk gün çıkılabilirse kayıp sınırlı kalır.",
+   "u": "https://www.princeton.edu/~wxiong/papers/PriceLimit.pdf"
+  },
+  {
+   "id": "temiz-60",
+   "ad": "Hiç tavan ya da taban yapmamış hisse",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Son 60 günde bir kez bile tavan ya da taban yapan hisse alınmaz. Şimdi bir kez serbest.",
+   "n": "Sınıra dayanan hisse çoğu zaman az kişinin elindedir, kilitlenmesi kolaydır."
+  },
+  {
+   "id": "kovalama",
+   "ad": "Alış günü çok yükseleni almamak",
+   "a": "emir",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Alış günü %5’ten çok yükselen hisse alınmaz, parası PPF’de bekler.",
+   "n": "Günlük fiyat sınırı olan borsalarda, sınıra doğru koşan hisselerin sonraki günlerde geri döndüğünü yazan araştırmalar var.",
+   "u": "https://www.cfrn.com.cn/uploads/master/paper/20250709/686e72d8373a5.pdf"
+  },
+  {
+   "id": "iki-gun",
+   "ad": "Alışı iki güne bölmek",
+   "a": "emir",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Her hissenin yarısı ilk gün, yarısı ertesi gün alınır.",
+   "n": "Alış fiyatı tek günün kapanışına bağlı kalmaz."
+  },
+  {
+   "id": "az-islem-yarim",
+   "ad": "Az işlem görene yarım pay",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "İşlem tutarında ilk 100’ün dışında kalan hisseye %10 yerine %5 konur.",
+   "n": "Az işlem gören hisse daha kolay kilitlenir; payı küçükse kaybı da küçük olur."
+  },
+  {
+   "id": "acilista-sat",
+   "ad": "Satışı açılışta yapmak",
+   "a": "emir",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Satış ertesi gün açılış fiyatından yapılır. Şimdi %0,5 yukarıdan limitli, dolmazsa kapanıştan.",
+   "n": "BIST100 hisselerinde 2026’da yayımlanan bir çalışma, hacim artışından sonraki kazancın gecede toplandığını, gün içinin eksi olduğunu buldu.",
+   "u": "https://www.isarder.org/index.php/isarder/article/download/2695/2619"
+  },
+  {
+   "id": "uc-parca",
+   "ad": "Parayı üç karar gününe bölmek",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Para üç eşit parçaya bölünür. Her parça, yedi iş günü arayla kendi listesini alır.",
+   "n": "Bütün para tek günün listesine bağlı kalınca sonuçta şansın payı büyüyor.",
+   "u": "https://concretumgroup.com/wp-content/uploads/2026/02/The-Tranching-Dilemma.pdf"
+  },
+  {
+   "id": "oynak-ceza",
+   "ad": "Çok oynayanı geriye atmak",
+   "a": "sira",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Sıralama yalnız getiriye değil, hissenin ne kadar oynadığına da bakar; çok oynayan geriye düşer.",
+   "n": "ABD hisselerinde yapılan 2026 tarihli bir çalışmada bu ceza, getiriyi azaltmadan sert düşüşleri yumuşatmış.",
+   "u": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7714378"
+  },
+  {
+   "id": "ppf-20",
+   "ad": "PPF’yi en az 20 puan geçen hisse",
+   "a": "sira",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Hissenin son bir yıllık getirisi PPF’yi geçmekle kalmaz, en az 20 puan geçer.",
+   "n": "Borsa kararsızken daha az hisse tutulur, kalan para PPF’de bekler."
+  },
+  {
+   "id": "kademeli",
+   "ad": "Önce yarım, sonra tam almak",
+   "a": "risk",
+   "d": "bekliyor",
+   "ilk": "2026-12-24",
+   "f": "Önce yarım pay alınır. 10 iş günü sonra hisse hâlâ şartları sağlıyorsa öbür yarısı da alınır.",
+   "n": "Alımdan hemen sonra bozulan hissede kayıp yarıya iner."
+  }
+ ]
+}

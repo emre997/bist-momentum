@@ -1,0 +1,19 @@
+# Kural sınavı
+
+Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçbir dosya canlı listeyi ya da kararları değiştirmez.
+
+- `motor_sinav.py` geçmiş fiyatları indirir, ölçüleri hesaplar, kuralı gerçekçi emirle geçmişte çalıştırır. Canlı motordan ayrı yazılmıştır.
+- `fikirler.py` sınanacak fikirlerin tanımı. Tanım sonuç görülmeden yazılır ve GitHub'a gönderilir.
+- `sinav.py` fikirleri mevcut kuralla yan yana sınar; ölçütler dosyanın başında yazılıdır ve değiştirilmez.
+- `kontrol.py` 15 günde bir: canlı liste ayrı bir hesapla karşılaştırılır, motorun ve verilerin aksayıp aksamadığına bakılır.
+- `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
+
+Çalıştırma (depo klasöründe, internet gerekir, birkaç dakika sürer):
+
+    pip install -r requirements.txt
+    python3 sinav/sinav.py            # bekleyen fikirler, yalnız ekrana
+    python3 sinav/sinav.py --yaz      # sonucu fikir.json'a yazar; tanımlar gönderilmiş olmalı
+    python3 sinav/kontrol.py          # 15 günlük kontrol
+
+Sonuçlar uygulamada «Fikir defteri» ekranında görünür. Bir fikir sınavı geçse bile önce en az 12 ay parasız denenir;
+canlı kural yalnız kullanıcının onayıyla değişir. Yatırım tavsiyesi değildir.
