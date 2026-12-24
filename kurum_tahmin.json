@@ -1,0 +1,441 @@
+{
+ "not": "Kurumların tarihli tahminleri; elle güncellenir. 120 günden eski olan ortalamaya girmez. h: hedef ay, t: tahminin tarihi, v: yıl sonu değeri (Garanti BBVA aralığının ortası).",
+ "t": "2026-12-24",
+ "L": {
+  "enf": [
+   {
+    "ad": "Merkez Bankası",
+    "v": 21,
+    "h": "2027-12",
+    "t": "2026-11-12",
+    "u": "https://www.memurlar.net/haber/1183250/merkez-bankasi-yil-sonu-enflasyon-tahminini-yuzde-29-5-e-cikardi.html"
+   },
+   {
+    "ad": "Merkez Bankası",
+    "v": 29.5,
+    "h": "2026-12",
+    "t": "2026-11-12",
+    "u": "https://www.memurlar.net/haber/1183250/merkez-bankasi-yil-sonu-enflasyon-tahminini-yuzde-29-5-e-cikardi.html"
+   },
+   {
+    "ad": "HSBC",
+    "v": 20.3,
+    "h": "2027-12",
+    "t": "2026-12-17",
+    "u": "https://paraajansi.com.tr/ekonomi/hsbc-turkiye-tahminlerini-guncelledi-2027-sonunda-dolartl-62-politika-faizi-yuzde-25-22232783h"
+   },
+   {
+    "ad": "ING",
+    "v": 26,
+    "h": "2027-12",
+    "t": "2026-12-16",
+    "u": "https://www.ekonomim.com/ekonomi/asgari-ucreti-23-lira-farkla-bildi-secim-hesabi-gundemde-jpmorgan-hangi-tarihi-isaret-etti-haberi-939210"
+   },
+   {
+    "ad": "JPMorgan",
+    "v": 27,
+    "h": "2027-12",
+    "t": "2026-12-10",
+    "u": "https://www.ekonomim.com/ekonomi/asgari-ucreti-23-lira-farkla-bildi-secim-hesabi-gundemde-jpmorgan-hangi-tarihi-isaret-etti-haberi-939210"
+   },
+   {
+    "ad": "Deutsche Bank",
+    "v": 25.6,
+    "h": "2027-12",
+    "t": "2026-11-30",
+    "u": "https://www.ekonomim.com/ekonomi/asgari-ucreti-23-lira-farkla-bildi-secim-hesabi-gundemde-jpmorgan-hangi-tarihi-isaret-etti-haberi-939210"
+   },
+   {
+    "ad": "Garanti BBVA (25-30)",
+    "v": 27.5,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "İnfo Yatırım",
+    "v": 24.2,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "Kuveyt Türk Yatırım",
+    "v": 24.8,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "Gedik Yatırım",
+    "v": 23,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "İş Yatırım",
+    "v": 23,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "Tacirler Yatırım",
+    "v": 23,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   }
+  ],
+  "faiz": [
+   {
+    "ad": "HSBC",
+    "v": 25,
+    "h": "2027-12",
+    "t": "2026-12-17",
+    "u": "https://paraajansi.com.tr/ekonomi/hsbc-turkiye-tahminlerini-guncelledi-2027-sonunda-dolartl-62-politika-faizi-yuzde-25-22232783h"
+   },
+   {
+    "ad": "ING",
+    "v": 30,
+    "h": "2027-12",
+    "t": "2026-12-16",
+    "u": "https://www.ekonomim.com/ekonomi/asgari-ucreti-23-lira-farkla-bildi-secim-hesabi-gundemde-jpmorgan-hangi-tarihi-isaret-etti-haberi-939210"
+   },
+   {
+    "ad": "JPMorgan",
+    "v": 32,
+    "h": "2027-12",
+    "t": "2026-12-10",
+    "u": "https://www.ekonomim.com/ekonomi/asgari-ucreti-23-lira-farkla-bildi-secim-hesabi-gundemde-jpmorgan-hangi-tarihi-isaret-etti-haberi-939210"
+   },
+   {
+    "ad": "Morgan Stanley",
+    "v": 27.5,
+    "h": "2027-12",
+    "t": "2026-12-08",
+    "u": "https://www.yatirimx.com.tr/ekonomi/gozler-10-aralik-tcmb-faiz-kararinda-5-dev-bankadan-yeni-faiz-ve-2027-tahminleri/29413"
+   },
+   {
+    "ad": "Deutsche Bank",
+    "v": 30,
+    "h": "2027-12",
+    "t": "2026-11-14",
+    "u": "https://www.bolgegundemi.com/ekonomi/dev-bankalardan-turkiye-ekonomisi-icin-yeni-faiz-ve-kur-tahminleri-234641.html"
+   },
+   {
+    "ad": "Capital Economics",
+    "v": 30,
+    "h": "2027-12",
+    "t": "2026-12-21",
+    "u": "https://www.dunya.com/kose-yazisi/yatirim-araclarinin-2027-yili-rotasi/851646"
+   },
+   {
+    "ad": "Gedik Yatırım",
+    "v": 29,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "İş Yatırım",
+    "v": 29,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "İnfo Yatırım",
+    "v": 29,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "Tacirler Yatırım",
+    "v": 27,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   },
+   {
+    "ad": "Kuveyt Türk Yatırım",
+    "v": 30,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.ekoturk.com/borsa/araci-kurumlarin-borsa-faiz-ve-enflasyon-beklentileri-belli-oldu"
+   }
+  ],
+  "dolar": [
+   {
+    "ad": "HSBC",
+    "v": 62,
+    "h": "2027-12",
+    "t": "2026-12-17",
+    "u": "https://paraajansi.com.tr/ekonomi/hsbc-turkiye-tahminlerini-guncelledi-2027-sonunda-dolartl-62-politika-faizi-yuzde-25-22232783h"
+   },
+   {
+    "ad": "JPMorgan",
+    "v": 61.7,
+    "h": "2027-12",
+    "t": "2026-12-04",
+    "u": "https://www.gazetebirlik.com/ekonomi/yabanci-kurumlardan-2026-yil-sonu-ve-2027-dolartl-kuru-tahminleri/1126346"
+   },
+   {
+    "ad": "ING",
+    "v": 62.5,
+    "h": "2027-12",
+    "t": "2026-12-16",
+    "u": "https://paraajansi.com.tr/amp/piyasalar/ing-dolartl-yil-sonunda-5160-2027-ortasinda-5713-22232739"
+   },
+   {
+    "ad": "MUFG",
+    "v": 61.5,
+    "h": "2027-12",
+    "t": "2026-12-04",
+    "u": "https://www.gazetebirlik.com/ekonomi/yabanci-kurumlardan-2026-yil-sonu-ve-2027-dolartl-kuru-tahminleri/1126346"
+   },
+   {
+    "ad": "Commerzbank",
+    "v": 60,
+    "h": "2027-12",
+    "t": "2026-11-24",
+    "u": "https://www.foreks.com/haber/detay/6b053c5495131d72027e2ec4/PICNEWS/tr/commerzbank-tan-dolar-tl-icin-60-tahmini-goldman-sachs-tan-dolarizasyon-uyarisi-24-11-26/"
+   },
+   {
+    "ad": "Kuveyt Türk Yatırım",
+    "v": 62.5,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.turkiyegazetesi.com.tr/tasarruf-ortagim/dolar-2027de-kac-tl-olacak-7-kurumdan-yil-sonu-tahmini-1837527"
+   }
+  ],
+  "altin": [
+   {
+    "ad": "Morgan Stanley",
+    "v": 5250,
+    "h": "2027-12",
+    "t": "2026-11-15",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "UBS",
+    "v": 5000,
+    "h": "2027-12",
+    "t": "2026-11-18",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "Société Générale",
+    "v": 5000,
+    "h": "2027-12",
+    "t": "2026-12-01",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "Bank of America",
+    "v": 5000,
+    "h": "2027-12",
+    "t": "2026-12-03",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "TD Securities",
+    "v": 5000,
+    "h": "2027-12",
+    "t": "2026-12-08",
+    "u": "https://www.bbntimes.com/financial/gold-price-forecast-2027-what-goldman-ubs-jpmorgan-and-hsbc-expect"
+   },
+   {
+    "ad": "LBBW",
+    "v": 4800,
+    "h": "2027-12",
+    "t": "2026-12-01",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "Goldman Sachs",
+    "v": 4650,
+    "h": "2027-12",
+    "t": "2026-11-17",
+    "u": "https://www.bbntimes.com/financial/gold-price-forecast-2027-what-goldman-ubs-jpmorgan-and-hsbc-expect"
+   },
+   {
+    "ad": "JPMorgan",
+    "v": 4500,
+    "h": "2027-12",
+    "t": "2026-11-24",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "Deutsche Bank",
+    "v": 4500,
+    "h": "2027-12",
+    "t": "2026-12-01",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   },
+   {
+    "ad": "ING",
+    "v": 4500,
+    "h": "2027-12",
+    "t": "2026-12-09",
+    "u": "https://www.bbntimes.com/financial/gold-price-forecast-2027-what-goldman-ubs-jpmorgan-and-hsbc-expect"
+   },
+   {
+    "ad": "Citi",
+    "v": 4500,
+    "h": "2027-12",
+    "t": "2026-12-03",
+    "u": "https://www.bbntimes.com/financial/gold-price-forecast-2027-what-goldman-ubs-jpmorgan-and-hsbc-expect"
+   },
+   {
+    "ad": "Commerzbank",
+    "v": 4100,
+    "h": "2027-12",
+    "t": "2026-11-24",
+    "u": "https://aktiencheck.de/en/artikel/goldpreis-prognose-2027"
+   }
+  ],
+  "bist": [
+   {
+    "ad": "İnfo Yatırım",
+    "v": 17500,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.dunya.com/finans/haberler/borsada-2027-beklentileri-sekillendi-alti-kurum-ayni-hissede-bulustu-haberi-851943"
+   },
+   {
+    "ad": "Gedik Yatırım",
+    "v": 17326,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.dunya.com/finans/haberler/borsada-2027-beklentileri-sekillendi-alti-kurum-ayni-hissede-bulustu-haberi-851943"
+   },
+   {
+    "ad": "Garanti BBVA Yatırım",
+    "v": 17200,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.dunya.com/finans/haberler/borsada-2027-beklentileri-sekillendi-alti-kurum-ayni-hissede-bulustu-haberi-851943"
+   },
+   {
+    "ad": "Tacirler Yatırım",
+    "v": 16300,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.dunya.com/finans/haberler/borsada-2027-beklentileri-sekillendi-alti-kurum-ayni-hissede-bulustu-haberi-851943"
+   },
+   {
+    "ad": "Kuveyt Türk Yatırım",
+    "v": 16100,
+    "h": "2027-12",
+    "t": "2026-12-22",
+    "u": "https://www.dunya.com/finans/haberler/borsada-2027-beklentileri-sekillendi-alti-kurum-ayni-hissede-bulustu-haberi-851943"
+   }
+  ]
+ },
+ "gec": {
+  "altin": [
+   [
+    2011,
+    1457
+   ],
+   [
+    2012,
+    1766
+   ],
+   [
+    2013,
+    1753
+   ],
+   [
+    2014,
+    1219
+   ],
+   [
+    2015,
+    1211
+   ],
+   [
+    2016,
+    1103
+   ],
+   [
+    2018,
+    1318
+   ],
+   [
+    2019,
+    1312
+   ],
+   [
+    2020,
+    1558.8
+   ],
+   [
+    2021,
+    1973.8
+   ],
+   [
+    2022,
+    1801.9
+   ],
+   [
+    2023,
+    1859
+   ],
+   [
+    2024,
+    2059
+   ],
+   [
+    2025,
+    2735.3
+   ],
+   [
+    2026,
+    4742
+   ]
+  ],
+  "bist": [
+   [
+    2021,
+    1830
+   ],
+   [
+    2022,
+    2652
+   ],
+   [
+    2023,
+    6800
+   ],
+   [
+    2024,
+    11800
+   ],
+   [
+    2025,
+    14067
+   ],
+   [
+    2026,
+    16043
+   ]
+  ]
+ },
+ "gecNot": {
+  "altin": "Londra altın piyasası birliğinin (LBMA) her ocakta yayımladığı, 25-35 uzmanın ortalaması. Uzmanlar yılın ortalamasını tahmin eder; burada yılın son fiyatıyla karşılaştırıldı. 2017 bulunamadı.",
+  "bist": "Aralık ve ocak aylarında yayımlanan strateji raporlarındaki 12 aylık hedeflerin ortancası (yılda 3-5 kurum), 2026'da 13 kurumun ortalaması."
+ },
+ "memur": {
+  "2024-07": 10,
+  "2025-01": 6,
+  "2025-07": 5,
+  "2026-01": 11,
+  "2026-07": 7,
+  "2027-01": 5,
+  "2027-07": 4
+ }
+}
