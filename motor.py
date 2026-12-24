@@ -85,8 +85,8 @@ TEDBIR_ADI = {1: "Açığa satış ve kredili işlem yasağı", 2: "Brüt takas"
 PAZAR_ADI = {"Z": "Yıldız Pazar", "N": "Ana Pazar", "T": "Alt Pazar", "W": "Yakın İzleme Pazarı",
              "S": "Piyasa Öncesi İşlem Platformu"}
 
-# Borsa İstanbul'un tam gün kapalı olduğu günler (hafta içi). 2027 dini bayramları Diyanet'in takvimiyle karşılaştırıldı (23 Aralık 2026);
-# Borsa İstanbul 2027 tablosunu yayımlayınca bir kez daha bakılmalı. Aynı liste app.js'te de var.
+# Borsa İstanbul'un tam gün kapalı olduğu günler (hafta içi). 2027 listesi, Borsa İstanbul'un 22 Aralık 2026'da duyurduğu
+# tabloyla aynı (24 Aralık 2026'da bakıldı). Aynı liste app.js'te de var.
 TATILLER = {
     "2026-01-01", "2026-03-20", "2026-04-23", "2026-05-01", "2026-05-19",
     "2026-05-27", "2026-05-28", "2026-05-29", "2026-07-15", "2026-10-29",

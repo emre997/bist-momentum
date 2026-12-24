@@ -1037,6 +1037,7 @@ function ekranBugun() {
   if (typeof krzKodTam === 'function') { const kod = krzKodTam(kalan.length); if (kod) return h + kod; } // kırmızı kodun ilk açılışı tam ekrandır; «Gördüm» deyince Bugün gelir
   if (typeof krzUst === 'function') h += krzUst(); // yeni kriz alarmı ya da ihtimali çok yüksek tür; kararı değiştirmez
   h += krBekle();
+  if (typeof fkUst === 'function') h += fkUst(); // 15 günlük kontrolde sorun çıktıysa
   if (typeof dzUyari === 'function') h += dzUyari(); // rezerv erirken para ucuzlarsa bir kez söyler; kararı değiştirmez
   if (typeof evUyari === 'function') h += evUyari(); // kredi faizi enflasyona yaklaşınca bir kez
   h += bolunmeKartlari(p);
@@ -1090,7 +1091,7 @@ function ekranBugun() {
   h += kararYolu(P, V, B);
 
   // 6) takip: başlıktan özeti okunur, istenirse açılır; önce kendi sonucun ve tarihler, sonra öğrenme
-  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', // öğrenme sorusu tek satır, iş varken çıkmaz
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V), typeof rpSatir === 'function' ? rpSatir() : '', typeof fkBugun === 'function' ? fkBugun() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', // öğrenme sorusu tek satır, iş varken çıkmaz
     '<button class="kr-git" data-act="bulAc"><span class="ct">Nerede ne var?</span><small>bütün bölümler</small></button>');
   return h;
 }
@@ -1262,7 +1263,7 @@ function ekranPortfoy() {
   })());
   const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t) => `<div class="row"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</div>`).join('')}</div>`);
   const git = (act, ad, oz) => `<button class="kr-git" data-act="${act}"><span class="ct">${ad}</span><small>${oz}</small></button>`;
-  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), git('csv', 'İşlemleri indir', 'Excel için dosya'));
+  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
   return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V)]], 'varlik');
 }
 let KAPANAN_TUM = false;
@@ -1659,6 +1660,7 @@ function saglikHtml() {
   const sorun = Object.keys(k).filter((x) => k[x] && k[x].ok === false).length, eski = D.dataDate < beklenenVeriTarihi();
   return `<h3>Sistem durumu</h3>
     <div class="ky-kutu"><b>${eski ? 'Bugünün verisi henüz gelmedi.' : sorun ? `${sorun} veri kaynağı bu akşam alınamadı.` : 'Her şey çalışıyor.'}</b> Son güncelleme ${kisaTarih(D.updated.slice(0, 10))} ${D.updated.slice(11, 16)}, veri tarihi ${trTarih(D.dataDate)}.</div>
+    ${typeof fkSaglik === 'function' ? fkSaglik() : ''}
     <div class="kr-b"><h4>Veri kaynakları</h4><div class="card tight">
       ${sat('Hisse verisi (Yahoo)', !k.yahoo ? '–' : k.yahoo.ok === false ? '<span class="dn">✕ gelmedi, arşivle tamamlandı</span>' : `<span class="up">✓ ${k.yahoo.n} hisse</span>`)}${k.endeks ? sat('BIST100 kapanışı', k.endeks.ok ? `<span class="up">✓ ${(k.endeks.eklenen || []).length ? `${kisaTarih(k.endeks.eklenen[k.endeks.eklenen.length - 1])}, ${esc(k.endeks.kaynak)}` : 'tam'}</span>` : `<span class="dn">✕ ${D.bekle ? 'yok, karar bekliyor' : 'yok, sonucu değiştirmez'}</span>`) : ''}${k.arsiv ? sat('Kendi fiyat arşivimiz', k.arsiv.date ? `<span class="up">✓ ${kisaTarih(k.arsiv.date)}</span>` : durum(k.arsiv)) : ''}
       ${k.bulten ? sat('Resmi bülten kontrolü', k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ', ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`) : ''}
@@ -1756,7 +1758,7 @@ function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   kutuKapat(false);
-  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz', 'fikir'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!D) { $app.innerHTML = `<div class="head"><div><h1>İvme</h1></div></div><div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
   const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) { SEK[tab] = yer[0]; if (yer[2]) yer[2](); }

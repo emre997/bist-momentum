@@ -24,6 +24,12 @@ warnings.filterwarnings("ignore")
 DEFTER, KURAL = os.path.join(M.DEPO, "fikir.json"), os.path.join(M.BURASI, "kural.json")
 SITE = "https://emre997.github.io/bist-momentum/"
 ELLE = {"vergi": "Vergi ve komisyon", "borsa": "Borsa kuralları"}
+AYLAR = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
+
+
+def tr(g, yil=False):
+    g = date.fromisoformat(g) if isinstance(g, str) else g
+    return f"{g.day} {AYLAR[g.month - 1]}" + (f" {g.year}" if yil else "")
 
 
 def metin(ad):
@@ -52,10 +58,12 @@ def k_motor(D, gun=15):
     geldi = {(datetime.fromisoformat(x) + timedelta(hours=3 - datetime.fromisoformat(x).utcoffset().total_seconds() / 3600)) for x in L}
     son, ilk = date.fromisoformat(D["dataDate"]), git("log", "--reverse", "--format=%cs", "--", "data.json").split()[0]
     G = [g for g in is_gunleri(son - timedelta(days=gun), son) if g > ilk]                      # motor kurulmadan önceki günler sayılmaz
+    if not G:
+        return 1, "Çalışma kaydı okunamadı (depo eksik kopyalanmış olabilir)."
     eksik = [g for g in G if not any(x.date().isoformat() == g and x.hour >= 18 or x.date().isoformat() == (date.fromisoformat(g) + timedelta(days=1)).isoformat() for x in geldi)]
     bekle = is_gunleri(son + timedelta(days=1), date.today() - timedelta(days=1))
     if bekle:
-        return 2, f"Son veri {son:%d.%m}. {len(bekle)} iş günüdür yeni veri gelmiyor."
+        return 2, f"Son veri {tr(son)} gününden; {len(bekle)} iş günüdür yenisi gelmiyor."
     if eksik or D["health"].get("missingDays"):
         return 1, f"Son {len(G)} iş gününün {len(eksik or D['health']['missingDays'])} tanesinde veri zamanında gelmedi, sonradan tamamlandı."
     return 0, f"Son {len(G)} iş gününün hepsinde veri akşam geldi."
@@ -126,8 +134,7 @@ def k_kural():
     with open(KURAL, encoding="utf-8") as f:
         E = json.load(f)
     fark = [k for k in simdi if E["imza"].get(k) != simdi[k]]
-    t = date.fromisoformat(E["t"])
-    return (2, f"Onaysız değişiklik var: {', '.join(fark)[:80]}.") if fark else (0, f"Al sat kuralı {t:%d.%m.%Y} gününden beri değişmedi.")
+    return (2, f"Onaysız değişiklik var: {', '.join(fark)[:80]}.") if fark else (0, f"{tr(E['t'], True)} gününden beri değişmedi.")
 
 
 def k_deneme(D):
@@ -135,8 +142,7 @@ def k_deneme(D):
     if S.get("error"):
         return 1, "Parasız denemenin hesabı son akşam yapılamadı."
     if not S.get("started"):
-        g = date.fromisoformat(S["start"])
-        return (2, "Başlangıç günü geçti ama deneme başlamadı.") if D["dataDate"] > S["start"] else (0, f"{g:%d.%m.%Y} akşamı başlıyor.")
+        return (2, "Başlangıç günü geçti ama deneme başlamadı.") if D["dataDate"] > S["start"] else (0, f"{tr(S['start'])} akşamı başlıyor.")
     K = json.loads(metin("golge_durum.json"))["kural"]
     G = [g for g in is_gunleri(S["start"], D["dataDate"])]
     eksik = {k: [g for g in G if g not in v["deger"]] for k, v in K.items()}

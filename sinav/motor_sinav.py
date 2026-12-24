@@ -19,7 +19,6 @@ BURASI = os.path.dirname(os.path.abspath(__file__))
 DEPO = os.path.dirname(BURASI)
 BAS = "2007-01-01"
 YIL0 = 2010
-EK_KODLAR = ["KOZAL", "KOZAA", "IPEKE"]                          # adı değişen ya da çıkan, Yahoo'da geçmişi kalabilenler
 SICRAMA = 0.28                                                   # bundan büyük günlük hareket: düzeltilmemiş bölünme ya da veri hatası
 STOPAJ, FON_GIDER, PPF_GIDER, YER_DEGIS = 0.175, 0.0035, 0.005, 0.001
 # 1 aya kadar vadeli TL mevduat faizi, yıl ortalaması (%); 2010 öncesi gecelik faiz + 2 puan
@@ -79,7 +78,7 @@ def tek(sembol, bas, son=None):
 
 
 def ham_indir(bas=BAS, son=None, kodlar=None):
-    kodlar = kodlar or sorted({s.replace(".IS", "") for s in oku("semboller.json")} | set(EK_KODLAR))
+    kodlar = kodlar or sorted({s.replace(".IS", "") for s in oku("semboller.json")})
     H = indir(kodlar, bas, son)
     H["xu"], H["usd"], H["ons"] = tek("XU100.IS", bas, son), tek("TRY=X", "2005-01-03" if bas == BAS else bas, son), tek("GC=F", "2004-01-02" if bas == BAS else bas, son)
     return H
@@ -266,7 +265,7 @@ def _yil_enf(e, y, son):
     p = e.index[-1]                                                # süren yıl: açıklanan aylar + kalan günler son ayın hızıyla
     if p.year < y:
         return (e.iloc[-1] / e.iloc[-2]) ** (12 * (son - pd.Timestamp(f"{y}-01-01")).days / 365.25) - 1
-    kalan = max(0.0, (son - p.end_time).days / 30.4)
+    kalan = max(0.0, (min(son, pd.Timestamp(f"{y}-12-31")) - p.end_time).days / 30.4)
     return e.iloc[-1] / a * (e.iloc[-1] / e.iloc[-2]) ** kalan - 1
 
 

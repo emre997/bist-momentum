@@ -80,10 +80,11 @@ function krBakimlar() { // bu yıl ve gelecek yılın işleri, tarih sırasıyla
     O.push({ id: `test${v}`, t: `${v}-07-01`, ad: 'Geçmiş testini yenile', ne: 'Sistem geçmişi sayfası sabit bir tarihte biter. Yılda bir yeni verilerle baştan hesaplanmalı. Claude’a “geçmiş testini yenile” yaz.' });
     if (v > tY) O.push({ id: `tatil${v}`, t: `${v - 1}-12-01`, ad: `${v} borsa tatilleri`, ne: `Uygulamanın tatil listesi ${tY} sonunda bitiyor. Eksik tatil karar gününü kaydırır. Borsa İstanbul tabloyu yayımlayınca Claude’a “${v} tatillerini ekle” yaz.` });
   }
-  if (y <= 2027) O.push({ id: 'tablo2027', t: '2027-02-15', ad: '2027 tatil tablosu', ne: 'Bayram günleri Diyanet’in takvimiyle karşılaştırıldı, aynı çıktı. Borsa İstanbul’un kendi 2027 tablosu henüz yayımlanmamıştı; ilk bayramdan (9 Mart) önce bir kez daha bakılmalı. Claude’a “2027 tatil tablosunu kontrol et” yaz.' });
+  if (y <= 2027) O.push({ id: 'tablo2027', t: '2027-02-15', ad: '2027 tatil tablosu', ne: 'Borsa İstanbul 2027 tablosunu 22 Aralık 2026’da duyurdu. Uygulamadaki listeyle karşılaştırıldı, aynı çıktı: hafta içi 11 gün kapalı, 8 Mart ve 28 Ekim yarım gün. Yapman gereken bir şey yok.' });
   return O.filter((x) => x.t >= '2027-01-01').sort((a, b) => (a.t < b.t ? -1 : 1)); // liste Aralık 2026'da başladı
 }
-const krYapilan = () => store.get('bakim', {}) || {};
+const KR_BITTI = { tablo2027: '2026-12-24' }; // Claude'un baktığı işler; telefonda ayrıca işaretlemek gerekmez
+const krYapilan = () => Object.assign({}, KR_BITTI, store.get('bakim', {}));
 const krBakimGelen = () => { const Y = krYapilan(), b = bugunIso(); return krBakimlar().filter((x) => !Y[x.id] && x.t <= b && Math.round((parseIso(b) - parseIso(x.t)) / 864e5) < 200); };
 function krBakimKart() {
   const x = krBakimGelen()[0]; if (!x || store.get('bakimErtele', '') > bugunIso()) return '';

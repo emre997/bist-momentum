@@ -9,7 +9,7 @@ const BUL_HARITA = [
   ['Altın ve PPF', [['Karar', '#altin/karar', 'altın mı PPF mi, sendeki tutar, altını neyle alayım'], ['Nabız', '#altin/nabiz', 'altında önümüzdeki dönem ve göstergeler'], ['Dolar', '#altin/dolar', 'dolar için iki yol, sıçrama riski'], ['Geçmiş', '#altin/gecmis', 'gram altın grafiği, benzer dönemler']]],
   ['Kıyas', [['Getiri', '#kiyas/getiri', 'hangisi alım gücünü korudu, yıl yıl kim kazandı'], ['Risk', '#kiyas/risk', 'ne sıklıkla kazandırdı, en kötüsü, kim kimi korur'], ['Birikim', '#kiyas/birikim', 'her ay koysaydın'], ['Evim', '#kiyas/evim', 'alsam mı, fiyatlar, benim evim, kira'], ['Senaryo', '#kiyas/ihtimal', 'ihtimal, hesapla, kriz provası']]],
   ['Portföy', [['Varlıklar', '#portfoy/varlik', 'hisselerin, boştaki para'], ['Kazanç', '#portfoy/kazanc', 'kârın nereden geldi, aylık getiri, kapanan pozisyonlar'], ['Bütçe', '#portfoy/butce', 'hane bütçen, artan para nereye']]],
-  ['Öbür ekranlar', [['Kriz nöbeti', '#kriz/durum', 'durum, hazırlık, karne'], ['Öğren', '#ogren/zincir', 'zincir, geçmiş, tahmin, doğru mu?'], ['Rapor', '#rapor/ay', 'ayın ve yılın özeti'], ['Karnem', 'karne', 'kazandırıyor mu, kurala uyuyor muyum'], ['Sistem geçmişi', 'gecmis', '2010’dan bugüne simülasyon'], ['Sistem durumu', 'saglik', 'veri kaynakları ve yıllık bakım'], ['Takvim', 'takvim', 'karar günlerini takvimime ekle'], ['Sözlük', 'sozluk', 'terimlerin anlamı'], ['Ayarlar', 'ayarlar', 'fon kodları, masraf, yedek, bildirim']]]
+  ['Öbür ekranlar', [['Kriz nöbeti', '#kriz/durum', 'durum, hazırlık, karne'], ['Fikir defteri', '#fikir/fikirler', 'kuralı iyileştirecek fikirler, sınav sonuçları, 15 günlük kontrol'], ['Öğren', '#ogren/zincir', 'zincir, geçmiş, tahmin, doğru mu?'], ['Rapor', '#rapor/ay', 'ayın ve yılın özeti'], ['Karnem', 'karne', 'kazandırıyor mu, kurala uyuyor muyum'], ['Sistem geçmişi', 'gecmis', '2010’dan bugüne simülasyon'], ['Sistem durumu', 'saglik', 'veri kaynakları ve yıllık bakım'], ['Takvim', 'takvim', 'karar günlerini takvimime ekle'], ['Sözlük', 'sozluk', 'terimlerin anlamı'], ['Ayarlar', 'ayarlar', 'fon kodları, masraf, yedek, bildirim']]]
 ];
 
 /* arama: [yer, bağlantı ya da pencere, [[başlık, aranacak öbür sözler, ekrandaki yeri]]]; üçüncü yoksa başlığın kendisi aranır, | birden çok olasılık demek */
@@ -45,6 +45,9 @@ const BUL = [
   ['Kriz nöbeti › Durum', '#kriz/durum', [['Şu an hangi krizler var?', 'uyarı alarm düzey', 'Şu an'], ['Krizler ne kadar olası?', 'ihtimal 1 ay 1 yıl sürüyor sakin', 'Ne kadar olası?'], ['Taramada çıkan yeni riskler', 'siber saldırı banka ödeme önem 15 gün']]],
   ['Kriz nöbeti › Hazırlık', '#kriz/hazirlik', [['Hazırlık listesi', 'krize karşı güvence yapılacak kaçınılacak', 'Hazırlık']]],
   ['Kriz nöbeti › Karne', '#kriz/karne', [['İkazlar ne kadar tuttu?', 'isabet boşa çıktı'], ['İkaz «sat» demek mi?', 'satmalı mıyım'], ['Kırmızı kod', 'en üst alarm'], ['Son ikazlar', 'geçmiş uyarılar']]],
+  ['Fikir defteri › Fikirler', '#fikir/fikirler', [['Bir fikir nasıl kural olur?', 'yeni yöntem al sat kuralını değiştirme aşama onay'], ['Karar sende', 'sıfır komisyon komisyonsuz aracı kurum enpara midas üç karar günü bölmek'], ['Sırada', 'bekleyen fikir sınav ne zaman'], ['Parasız denemede', '3 kat önlemi en iyi model gölge']]],
+  ['Fikir defteri › Sınananlar', '#fikir/sinanan', [['Fikir haritası', 'getiri düşüş nokta karşılaştırma'], ['Son sınav', 'kural sınavı sonuç geçti kaldı']]],
+  ['Fikir defteri › Kontrol', '#fikir/kontrol', [['Sistem kontrolü', '15 günde bir çalışıyor mu doğru mu hata ayrı hesap'], ['Değişen kurallar', 'vergi stopaj takas t+1 tatil borsa spk yıldız pazar']]],
   ['Öğren › Zincir', '#ogren/zincir', [['Haftanın zinciri', 'bu hafta ne neyi tetikledi'], ['Şu an çalışan zincirler', 'neden sonuç']]],
   ['Öğren › Geçmiş', '#ogren/zaman', [['Gizli bir aydasın', 'zaman makinesi oyun sen karar ver', '.og-il + *']]],
   ['Öğren › Tahmin', '#ogren/tahmin', [['Gelecek ay için tahminin', 'önce sen söyle 5 tahmin', '.og-il + *']]],
@@ -67,6 +70,7 @@ let BUL_L = null; // aranacak satırlar; ilk aramada hazırlanır
 function bulListe() {
   const L = BUL.flatMap(([yer, git, S]) => S.map(([ad, soz, hedef]) => ({ ad, yer: yer === ad ? '' : yer, git, hedef: hedef === undefined ? ad : hedef, soz })));
   const K = typeof KRZ === 'function' ? KRZ() : null; if (K) Object.keys(K.T).forEach((i) => L.push({ ad: K.T[i].ek ? K.T[i].ad : KRZ_T[i][0], yer: 'Kriz nöbeti', git: `#kriz/${i}`, hedef: '', soz: 'kriz ihtimal ne yapmalı hazırlık' }));
+  if (typeof FK !== 'undefined' && FK) { FK.E.forEach((g) => g[1].forEach((r) => L.push({ ad: r[0], yer: 'Fikir defteri › Sınananlar', git: '#fikir/sinanan', hedef: r[0], soz: `fikir sınandı ${r[4]}` }))); FK.L.forEach((r) => L.push({ ad: r.ad, yer: `Fikir defteri › ${r.s ? 'Sınananlar' : 'Fikirler'}`, git: `#fikir/${r.s ? 'sinanan' : 'fikirler'}`, hedef: r.ad, soz: `fikir ${r.f}` })); }
   if (typeof OG_Z !== 'undefined') OG_Z.forEach((z) => L.push({ ad: z.ad, yer: 'Öğren › Zincir', git: `#ogren/${z.id}`, hedef: '', soz: `neden zinciri ${z.kisa || ''}` }));
   Object.entries(SOZLUK).forEach(([k, [ad, ne]]) => L.push({ ad, yer: 'Terim', terim: k, soz: ne.slice(0, 90) }));
   return L.map((x) => ({ ...x, a: bulDuz(x.ad), h: bulDuz(`${x.ad} ${x.yer} ${x.soz}`) }));
@@ -87,7 +91,7 @@ let BUL_H = null;
 document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('#sheet[data-tip="bul"] [data-hedef]'); if (a) BUL_H = a.dataset.hedef; }, true); // yakalama evresinde: ekran değişmeden önce yazılır
 function bulYer(kok, hedef) {
   if (/^[#.[]/.test(hedef)) return kok.querySelector(hedef) || (hedef.startsWith('.screen ') ? kok.querySelector(hedef.slice(8)) : null);
-  const E = [...kok.querySelectorAll('.ct,.nb-s,.lbl,.sh-g,.ay>span,label.f,.hn-a b,.sk-h h3,summary,.tk-b')];
+  const E = [...kok.querySelectorAll('.ct,.nb-s,.lbl,.sh-g,.ay>span,label.f,.hn-a b,.sk-h h3,summary,.tk-b,.fk-r b,.fk-w b')];
   const t = E.map((el) => bulDuz(el.textContent)); // önce aynısı, sonra onunla başlayan, sonra içinde geçen
   for (const h of hedef.split('|')) { const q = bulDuz(h), j = [t.indexOf(q), t.findIndex((x) => x.startsWith(q)), t.findIndex((x) => x.includes(q))].find((i) => i >= 0); if (j !== undefined) return E[j]; }
   return null;
@@ -97,7 +101,7 @@ function bulGoster() {
   setTimeout(() => {
     const pen = document.querySelector('#sheet .sheet'), kok = pen || $app; let el = bulYer(kok, hedef); if (!el) { if (!pen) toast('Bu bölüm şu an boş'); return; }
     for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-    const kb_ = el.closest('.kb'), kat = el.closest('summary'); el = kb_ ? kb_.closest('.card') || kb_ : kat ? kat.parentElement : el.closest('.nb-on,.nb,.hero,.hn-a,.ay,label.f') || el;
+    const kb_ = el.closest('.kb'), kat = el.closest('summary'); el = kb_ ? kb_.closest('.card') || kb_ : kat ? kat.parentElement : el.closest('.nb-on,.nb,.hero,.hn-a,.ay,.fk-r,.fk-w,label.f') || el;
     if (pen) el.scrollIntoView({ block: 'center' });
     else { const s = kok.querySelector('.ky-tabs'), pay = s ? s.offsetHeight + 12 : 12; window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - pay)); }
     el.classList.add('bul-p'); setTimeout(() => el.classList.remove('bul-p'), 1900);

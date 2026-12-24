@@ -39,7 +39,7 @@ warnings.filterwarnings("ignore")
 KG, MASRAF, ZOR = 22, 0.002, 0.004
 ONCEKI = 40                                                       # bu programdan önce sınanan fikir ailesi (K6 düzeltmesi buradan başlar)
 DEFTER = os.path.join(M.DEPO, "fikir.json")
-REF = {"reel": 25.7, "dusus": -34.4, "kat3": [0.7, 11.5]}          # 11 Aralık 2026 verisiyle bilinen sonuçlar; program bozulursa buradan anlaşılır
+REF = {"gun": "2026-12-24", "yil": 52.51, "dusus": -34.38, "kat3": [0.78, 11.48]}        # bu güne kadarki bilinen sonuç; program ya da veri bozulursa buradan anlaşılır
 
 
 # ---------------------------------------------------------------- ölçüm
@@ -116,6 +116,18 @@ def koruma_say(V, a, b):
     y = V.yil[V.s0 + B[0][2]]
     sil = lambda q: np.array([M.olc(V, np.where(V.yil == y, 0.0, g))["dusus"] for g in q["G"]])
     return sum((e[t:u + 1].min() / e[t] - 1) > d for d, t, u in B), float((sil(a) - sil(b)).mean())
+
+
+def bilinen(V, a, b):
+    """REF gününe kadar yıllık TL getiri (%) ve en derin düşüş, a'nın b'ye farkıyla. Sonraki veriden etkilenmez."""
+    z = int(V.cal.searchsorted(np.datetime64(REF["gun"]), side="right"))
+    sure = (V.cal[z - 1] - V.cal[V.s0]).days / 365.25
+
+    def o(q):
+        e = np.cumprod(1 + q["G"][:, V.s0:z], axis=1)
+        return ((e[:, -1] ** (1 / sure) - 1).mean() * 100, (e / np.maximum.accumulate(e, axis=1) - 1).min(1).mean() * 100)
+    (ga, da), (gb, db) = o(a), o(b)
+    return ga, da, ga - gb, da - db
 
 
 def sina(V, kimlik, taban, sayi):
@@ -203,11 +215,13 @@ def main():
     print(f"Veri: {V.m} hisse, {V.cal[0].date()} – {V.cal[-1].date()} ({time.time() - t0:.0f} sn)")
     taban = {MASRAF: kos(V, M.Kural(V)), ZOR: kos(V, M.Kural(V), ZOR), "gec": kos(V, M.Kural(V).geciktir())}
     b = fark(V, taban[MASRAF], taban[MASRAF])
-    k3 = fark(V, kos(V, fikirler.kat3(V)), taban[MASRAF])
-    print(f"Mevcut kural: yılda reel %{b['reel']:.1f}, en derin düşüş %{b['dus']:.1f}  |  denetim, 3 kat önlemi: {k3['g']:+.1f} / {k3['d']:+.1f}")
-    sapma = max(abs(b["reel"] - REF["reel"]) - 1.5, abs(b["dus"] - REF["dusus"]) - 3, abs(k3["g"] - REF["kat3"][0]) - 1.0, abs(k3["d"] - REF["kat3"][1]) - 3.0)
-    if V.cal[-1].year == 2026 and sapma > 0:
-        sys.exit("DUR: bilinen sonuçlar tutmuyor, veri ya da program bozulmuş olabilir.")
+    k3 = kos(V, fikirler.kat3(V))
+    g, d, _, _ = bilinen(V, taban[MASRAF], taban[MASRAF])
+    _, _, kg, kd = bilinen(V, k3, taban[MASRAF])
+    print(f"Mevcut kural: yılda reel %{b['reel']:.1f}, en derin düşüş %{b['dus']:.1f}")
+    print(f"Denetim, {REF['gun']} gününe kadar: yılda TL %{g:.2f} / {d:.2f}; 3 kat önlemi {kg:+.2f} / {kd:+.2f}")
+    if max(abs(g - REF["yil"]) - 2.0, abs(d - REF["dusus"]) - 3.0, abs(kg - REF["kat3"][0]) - 1.0, abs(kd - REF["kat3"][1]) - 3.0) > 0:
+        sys.exit("DUR: bilinen sonuçlar tutmuyor; veri ya da program bozulmuş olabilir. Ölçütü değil, nedeni ara.")
     onceki = ONCEKI + sum(1 for r in D["L"] if r.get("s"))
     S = {}
     for q, kim in enumerate(L):
