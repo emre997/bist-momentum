@@ -8,7 +8,7 @@ function grUygula(g) {
   if (!(g && typeof g.t === 'string' && s(g.xu) && s(g.gram) && Array.isArray(g.acik))) return false; GRF = g; return true;
 }
 grUygula(store.get('grafik', null));
-fetch('grafik.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((g) => { if (g && (!GRF || g.t !== GRF.t || !GRF.yan !== !g.yan || JSON.stringify(g.ol) !== JSON.stringify(GRF.ol)) && grUygula(g)) { store.set('grafik', g, true); if (window.BM_CIZ && !document.querySelector('#bk') && /^#(liste|altin)/.test(location.hash)) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
+fetch('grafik.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((g) => { if (g && (!GRF || g.t !== GRF.t || !GRF.yan !== !g.yan || JSON.stringify(g.ol) !== JSON.stringify(GRF.ol)) && grUygula(g)) { store.set('grafik', g, true); if (window.BM_CIZ && !document.querySelector("#bk") && /^#(liste|altin|rapor)/.test(location.hash)) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
 
 const grGun = (t) => Date.parse(t + 'T00:00:00Z') / 864e5, grIso = (g) => new Date(g * 864e5).toISOString().slice(0, 10);
 const grNw = (x) => `<span class="nw">${x}</span>`, grTarih = (t) => `${kisaTarih(t)} ${t.slice(0, 4)}`, grP = (x, d = 0) => `${x > 0.049 ? '+' : x < -0.049 ? '−' : ''}%${nf(d).format(Math.abs(x))}`;

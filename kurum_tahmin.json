@@ -1,5 +1,5 @@
 {
- "not": "Kurumların tarihli tahminleri; elle güncellenir. 120 günden eski olan ortalamaya girmez. h: hedef ay, t: tahminin tarihi, v: yıl sonu değeri (Garanti BBVA aralığının ortası).",
+ "not": "Kurumların tarihli tahminleri; ayın 1'i ve 16'sındaki görev yeniler (kurum_denetle.py ile denetlenir). 120 günden eski olan ortalamaya girmez. h: hedef ay, t: tahminin tarihi, v: yıl sonu değeri (Garanti BBVA aralığının ortası).",
  "t": "2026-12-24",
  "L": {
   "enf": [

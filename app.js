@@ -1080,7 +1080,7 @@ function ekranBugun() {
   if (typeof ogBugun === 'function') h += ogBugun(kalan.length > 0); // öğrenme sorusu: iş varken çıkmaz
 
   // 5) takip: başlıktan özeti okunur, istenirse açılır
-  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), hzSatir(), karneSatiri(p, V));
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), karneSatiri(p, V));
   return h;
 }
 function islerKarti(P, V, B, p, biten, toplamIs) { // yapılacaklar: emir satırı önde, gerekçe ve kurallar kutuda
@@ -1355,7 +1355,7 @@ function ekranListe() {
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
   const grafik = () => grDusKart('borsa') + piyasaGrafigi() + grHaritaKart() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '');
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
-  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['beklenti', 'Beklenti', typeof beklentiEkrani === 'function' && THV(), () => beklentiEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
+  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir
 }
 
@@ -1678,7 +1678,7 @@ function csvIndir() {
 window.addEventListener('scroll', () => document.body.classList.toggle('kay', window.scrollY > 60), { passive: true }); // sekme şeridi yalnız kaydırınca zemin alır
 const SEK = {}; // açık sekme; uygulama açıkken hatırlanır, yeniden açılınca ilkinden başlar
 const SEK_YER = { // bağlantıdaki ad (#altin/arac gibi) hangi sekmede? ikinci değer: karta kaydır
-  liste: { nabiz: ['nabiz'], beklenti: ['beklenti'], grafik: ['grafik'], hisse: ['hisse'], hisseler: ['hisse', 1] },
+  liste: { nabiz: ['nabiz'], ongoru: ['ongoru'], beklenti: ['ongoru'], grafik: ['grafik'], hisse: ['hisse'], hisseler: ['hisse', 1] },
   altin: { karar: ['karar'], arac: ['karar', 1], ppf: ['karar', 1], nabiz: ['nabiz'], altinnabiz: ['nabiz'], dolar: ['dolar'], dolarnabiz: ['dolar'], gecmis: ['gecmis'] }
 };
 function sekmeli(ekran, ad, liste, ilk) { // liste: [[anahtar, ad, var mı, çizen]]
@@ -1737,7 +1737,7 @@ function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   kutuKapat(false);
-  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && tab !== 'ogren' ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && tab !== 'ogren' && tab !== 'rapor' ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!D) { $app.innerHTML = head('İvme', '') + `<div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
   const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) SEK[tab] = yer[0];

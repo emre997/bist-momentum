@@ -594,6 +594,7 @@ function kyBenKart(C) {
     <div style="height:12px"></div>${kyDetay('ben', bosMu ? 'Bilgilerimi gir' : 'Bilgilerimi gir ya da değiştir', ayar)}</div>`;
 }
 
+const kyEkKart = (ad, C) => { try { return typeof window[ad] === 'function' ? window[ad](C) : ''; } catch (e) { console.warn(ad, e); return ''; } }; // gecmisten.js'teki kartlar; biri çizilemezse ekran yine açılır
 function ekranKiyas() {
   let h = head('Kıyas', 'Hangisi alım gücünü korudu?');
   const C = kyBaglam();
@@ -606,11 +607,11 @@ function ekranKiyas() {
   if (C.eksik.length) h += `<div class="banner warn">${ICON.warn}<span>${C.eksik.map((k) => KY_AD[k]).join(', ')} verisi şu an alınamadı; ekranda yok. Motor bir sonraki çalışmada yeniden dener.</span></div>`;
   if (sk === 'getiri') {
     const oz = kyOzet(C, b, reel);
-    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIvmeSatiri();
-  } else if (sk === 'risk') h += kySiklikKart(C);
+    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyIvmeSatiri() + kyEkKart('gcYilKart', C);
+  } else if (sk === 'risk') h += kySiklikKart(C) + kyEkKart('gcKorumaKart', C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}</div>` + kyBirKart(C);
-  else if (sk === 'evim') h += `<div class="seg ky-seg2" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${KY.hedef === k ? 'on' : ''}" aria-pressed="${KY.hedef === k}" data-act="kyHedef" data-v="${k}">${ad}</button>`).join('')}</div>` + (typeof konutNabzi === 'function' ? konutNabzi(C) : '') + (typeof konutGrafik === 'function' ? konutGrafik() : '') + kyBozKart(C) + kyBenKart(C) + kyKiraKart();
-  else h += (typeof nbCetvel === 'function' ? nbCetvel(C) : '') + kySenKart(C);
+  else if (sk === 'evim') h += `<div class="seg ky-seg2" role="group" aria-label="Konut endeksi">${[['ist', 'İstanbul'], ['tr', 'Türkiye']].map(([k, ad]) => `<button class="${KY.hedef === k ? 'on' : ''}" aria-pressed="${KY.hedef === k}" data-act="kyHedef" data-v="${k}">${ad}</button>`).join('')}</div>` + (typeof konutNabzi === 'function' ? konutNabzi(C) : '') + kyEkKart('gcEvKart', C) + (typeof konutGrafik === 'function' ? konutGrafik() : '') + kyBozKart(C) + kyBenKart(C) + kyKiraKart();
+  else h += (typeof nbCetvel === 'function' ? nbCetvel(C) : '') + kySenKart(C) + kyEkKart('gcKrizKart', C);
   h += `<div class="note ky-alt-not">${sk === 'senaryo' ? '' : kyNotlar(C) + '<br>'}Veri sonu ${kyAy(C.K.ay[C.iT])}, güncelleme ${Number(String(C.K.uretim).slice(8, 10))} ${kyAy(String(C.K.uretim).slice(0, 7))}. ${sk === 'senaryo' ? 'Senaryo hesabıdır' : 'Geçmişi gösterir'}, yatırım tavsiyesi değildir.</div>`;
   return h;
 }
