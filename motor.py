@@ -69,6 +69,7 @@ BOLUNME_ESIK = 0.11        # ±%10 fiyat limiti varken bundan büyük günlük f
 CIKTI = "data.json"
 ADET_DOSYASI = "hisse_adet.json"
 BILGI_DOSYASI = "borsa_bilgi.json"
+SONFIYAT_DOSYASI = "sonfiyat.json"
 TR = timezone(timedelta(hours=3))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 VARSAYILAN_AYAR = {
@@ -225,6 +226,7 @@ def bist_listesi():
 
 
 TEMETTU = {}               # hisse -> {gün: brüt TL/pay}; indir() doldurur
+BOLUNME = {}               # hisse -> {gün: bir pay kaç pay oldu}; Yahoo'nun bölünme kaydı, indir() doldurur
 
 
 def indir(semboller, period="2y"):
@@ -254,6 +256,9 @@ def indir(semboller, period="2y"):
                     if "Dividends" in x.columns:
                         t = x.Dividends
                         TEMETTU[kod] = {g.date().isoformat(): round(float(a), 4) for g, a in t[t > 0].items()}
+                    if "Stock Splits" in x.columns:
+                        b = x["Stock Splits"]
+                        BOLUNME[kod] = {g.date().isoformat(): round(float(a), 4) for g, a in b[b > 0].items()}
             except Exception:
                 pass
     return pd.DataFrame(kapanis), pd.DataFrame(hacim), pd.DataFrame(yuksek), pd.DataFrame(acilis)
@@ -278,6 +283,69 @@ def bolunme_olaylari(ham_c, gun_sayisi=60):
         for t, v in s[(s - 1).abs() > BOLUNME_ESIK].items():
             olaylar.append({"code": kod, "date": t.date().isoformat(), "ratio": r2(1 / v, 3)})
     return sorted(olaylar, key=lambda x: x["date"], reverse=True)
+
+
+OZ_TUR = {"03": "bedelsiz", "01": "bedelli"}     # bültendeki özsermaye işareti; ikisi aynı gün olursa «ikisi». 06 temettüdür, ayrı izlenir
+
+
+def ozsermaye_kaydi(bilgi, gun, en_fazla=12, sakla=110):
+    """Resmi bültendeki bedelsiz (03) ve bedelli (01) işaretleri: bilgi["ozs"] = {bas, son, gun: {gün: {kod: [işaret, ham fiyat oranı, kesin oran]}}}.
+    Okunamayan gün sonraki çalışmada yeniden denenir. Kesin oran Yahoo'nun bölünme kaydından gelir ve bir kez bulununca saklanır."""
+    oz = bilgi.setdefault("ozs", {"bas": None, "son": None, "gun": {}})
+    g, bekleyen = pd.Timestamp(gun).date(), []
+    while len(bekleyen) < en_fazla and (oz["son"] is None or g.isoformat() > oz["son"]):
+        if is_gunu(g):
+            bekleyen.append(g)
+        g -= timedelta(days=1)
+    for g in reversed(bekleyen):
+        try:
+            b = bulten_oku(g)
+        except Exception:
+            if (pd.Timestamp(gun).date() - g).days > 4:                       # eski günün bülteni yoksa bekleme, geç
+                continue
+            break
+        x = {k: [r.oz, r2(r.once / r.c, 3) if r.once and r.once == r.once else None, None]
+             for k, r in b[b.oz.isin(["01", "03", "01&03", "03&01"])].iterrows()}
+        if x:
+            oz["gun"][g.isoformat()] = x
+        oz["bas"], oz["son"] = oz["bas"] or g.isoformat(), g.isoformat()
+    sinir = (pd.Timestamp(gun).date() - timedelta(days=sakla)).isoformat()
+    oz["gun"] = {t: x for t, x in sorted(oz["gun"].items()) if t >= sinir}
+    if oz["bas"] and oz["bas"] < sinir:
+        oz["bas"] = sinir
+    for t, X in oz["gun"].items():
+        for k, x in X.items():
+            if x[2] is None and "03" in x[0]:
+                y = BOLUNME.get(k) or {}
+                yakin = sorted((abs((date.fromisoformat(d) - date.fromisoformat(t)).days), r) for d, r in y.items())
+                if yakin and yakin[0][0] <= 3:
+                    x[2] = yakin[0][1]
+    return oz
+
+
+def bolunme_cikti(ham_c, oz, gun_sayisi=60):
+    """Uygulamaya giden bedelsiz ve bedelli olayları. Gün ve tür resmi bültenden, oran Yahoo'nun bölünme kaydından; orada yoksa
+    fiyat farkından yaklaşık (yak). Bültenin kapsamadığı günlerde önceki yöntem geçerli: kayıt ya da limiti aşan fiyat farkı."""
+    sinir, out = ham_c.index[-min(gun_sayisi, len(ham_c))].date().isoformat(), {}
+    bas, son = oz.get("bas") or "9999", oz.get("son") or ""
+    for g, X in oz.get("gun", {}).items():
+        for k, (hal, fark, kesin) in X.items():
+            if g < sinir or k not in ham_c.columns:
+                continue
+            e = {"code": k, "date": g, "tur": OZ_TUR.get(hal, "ikisi"), "fark": fark}
+            if "03" in hal and (kesin or fark):
+                e["ratio"] = kesin or fark
+                if not kesin:
+                    e["yak"] = True
+            out[k, g] = e
+    for k, X in BOLUNME.items():
+        for g, r in X.items():
+            if g >= sinir and not bas <= g <= son and k in ham_c.columns:
+                out.setdefault((k, g), {"code": k, "date": g, "tur": "bedelsiz", "ratio": r})
+    for e in bolunme_olaylari(ham_c, gun_sayisi):
+        if not bas <= e["date"] <= son and not any(k == e["code"] and abs((date.fromisoformat(g) - date.fromisoformat(e["date"])).days) <= 4 for k, g in out):
+            out[e["code"], e["date"]] = {**e, "tur": "bedelsiz", "yak": True}
+    return sorted(out.values(), key=lambda e: (e["date"], e["code"]), reverse=True)
 
 
 def temettu_olaylari(gun, gun_sayisi=75):
@@ -827,9 +895,35 @@ def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar,
             "ranked": sirali, "top": gecen[:HISSE_SAYISI], "reserve": gecen[HISSE_SAYISI:HISSE_SAYISI + YEDEK_SAYISI]}
 
 
+def son_fiyatlar(C, H, O, kodlar, pay_pct, n=10):
+    """Son n günün kapanışı (c) ve kapanıştan farklıysa limitli satışın gerçekleşme fiyatı (l). Uygulama, plan fiyatıyla kaydedilen
+    işlemi akşam bununla düzeltir. Limit: önceki kapanışın %pay_pct üstü; açılış limitin üstündeyse açılıştan, gün içinde değdiyse limitten."""
+    gunler = list(C.index[-n:])
+    yer = [C.index.get_loc(g) for g in gunler]
+    out = {"g": [g.date().isoformat() for g in gunler], "c": {}, "l": {}}
+    for k in kodlar:
+        c = C[k].values
+        h, o = (t[k].values if k in t.columns else np.full(len(c), np.nan) for t in (H, O))
+        out["c"][k] = [r2(float(c[i])) if c[i] == c[i] else None for i in yer]
+        for j, i in enumerate(yer):
+            p0 = c[i - 1] if i else np.nan
+            if p0 != p0 or c[i] != c[i]:
+                continue
+            lim = limit_fiyat(float(p0), pay_pct)
+            f = float(o[i]) if o[i] == o[i] and o[i] >= lim and abs(o[i] - p0) > 1e-9 else lim if h[i] == h[i] and h[i] >= lim else None
+            if f is not None and abs(f - c[i]) > 0.004:
+                out["l"].setdefault(k, {})[str(j)] = r2(f)
+    return out
+
+
 # ---------------------------------------------------------------- ana akış
+_BULTEN = {}               # aynı çalışmada bir günün bülteni bir kez indirilir; main() başında boşaltılır
+
+
 def bulten_oku(g):
-    """Borsa İstanbul'un resmi günlük bülteni (thb): her payın kapanış, açılış, en yüksek fiyatı ve işlem adedi."""
+    """Borsa İstanbul'un resmi günlük bülteni (thb): her payın kapanış, açılış, en yüksek ve önceki kapanış fiyatı, işlem adedi, özsermaye işareti."""
+    if g in _BULTEN:
+        return _BULTEN[g]
     url = f"https://borsaistanbul.com/data/thb/{g:%Y}/{g:%m}/thb{g:%Y%m%d}1.zip"
     z = zipfile.ZipFile(io.BytesIO(http_al(url, zaman=40)))
     s = z.read(z.namelist()[0]).decode("latin-1")
@@ -839,11 +933,58 @@ def bulten_oku(g):
     e = df[df[kod_s].astype(str).str.endswith(".E")]
     sayi = lambda c: pd.to_numeric(e[c], errors="coerce").values
     out = pd.DataFrame({"c": sayi("KAPANIS FIYATI"), "o": sayi("ACILIS FIYATI"), "h": sayi("EN YUKSEK FIYAT"),
-                        "v": sayi("TOPLAM ISLEM ADEDI")}, index=e[kod_s].astype(str).str[:-2].values)
+                        "v": sayi("TOPLAM ISLEM ADEDI"), "once": sayi("ONCEKI KAPANIS FIYATI") if "ONCEKI KAPANIS FIYATI" in e.columns else np.nan,
+                        "oz": e["OZSERMAYE HALI"].fillna("").astype(str).str.strip().values if "OZSERMAYE HALI" in e.columns else ""},
+                       index=e[kod_s].astype(str).str[:-2].values)
     out = out[out.c > 0]
     if len(out) < 300:
         raise ValueError(f"beklenmeyen içerik ({len(out)} pay)")
+    _BULTEN[g] = out
     return out
+
+
+def eksik_tamamla(tablolar, onceki, simdi):
+    """Yahoo hisselerin bir bölümünü göndermezse liste sessizce değişmesin: eksikler yeniden istenir; yine gelmeyen ve resmi bültende
+    işlem görmüş olanlar kendi arşivimizden ve bültenlerden tamamlanır. (tablolar, arşivden gelenler, hâlâ eksik olanlar) döner."""
+    c = tablolar[0]
+    eksik = [k for k in dict.fromkeys([*onceki, *fiyat_yedek.kodlar()]) if k not in c.columns]
+    if not eksik:
+        return tablolar, [], []
+    ek = indir([k + ".IS" for k in eksik])
+    if ek[0].shape[1]:
+        tablolar = tuple(pd.concat([t, e], axis=1).sort_index() for t, e in zip(tablolar, ek))
+        eksik = [k for k in eksik if k not in ek[0].columns]
+    son, bakilan = simdi.date() if simdi.hour * 60 + simdi.minute >= 18 * 60 + 10 else simdi.date() - timedelta(days=1), 0
+    b = None
+    while b is None and bakilan < 6:                 # işlem görmüş mü? (kottan çıkan ya da durdurulan hisse eksik sayılmaz)
+        if is_gunu(son):
+            try:
+                b = bulten_oku(son)
+                break
+            except Exception:
+                pass
+        son -= timedelta(days=1)
+        bakilan += 1
+    if b is None:
+        return tablolar, [], eksik if len(eksik) > 5 else []
+    eksik = [k for k in eksik if k in b.index]
+    a = fiyat_yedek.oku() if eksik else None
+    if a is None:
+        return tablolar, [], eksik
+    var = [k for k in eksik if k in a["c"].columns and a["c"][k].notna().sum() > 30]
+    gunler = [g.date() for g in pd.bdate_range(a["c"].index[-1] + pd.Timedelta(days=1), pd.Timestamp(son)) if is_gunu(g.date())]
+    if not var or len(gunler) > fiyat_yedek.EN_FAZLA_GUN:
+        return tablolar, [], eksik
+    ekler = [a[k][var].copy() for k in ("c", "v", "h", "o")]
+    for g in gunler:
+        try:
+            x = bulten_oku(g).reindex(var)
+        except Exception:
+            continue
+        for e, k in zip(ekler, ("c", "v", "h", "o")):
+            e.loc[pd.Timestamp(g)] = x[k].values
+    tablolar = tuple(pd.concat([t, e[e.index.isin(t.index) | (e.index > t.index[-1])]], axis=1).sort_index() for t, e in zip(tablolar, ekler))
+    return tablolar, var, [k for k in eksik if k not in var]
 
 
 def bulten_ile_tamamla(ham_c, v, ham_h, ham_o, simdi, gun_say=7):
@@ -907,6 +1048,8 @@ def main():
     print("Başladı:", simdi.isoformat())
     ayar = ayarlari_oku()
     kaynaklar, uyarilar = {}, []
+    _BULTEN.clear()
+    onceki_veri = json_oku(CIKTI, {})
 
     yedek = None                                     # Yahoo gelmezse: kendi fiyat arşivimiz
     try:
@@ -923,6 +1066,11 @@ def main():
             raise RuntimeError(f"Çok az hisse indirildi ({n_yahoo}) ve fiyat arşivi yok")
         ham_c, v, ham_h, ham_o = (yedek[k] for k in ("c", "v", "h", "o"))
         print("Yahoo yerine fiyat arşivi kullanılıyor, son gün:", ham_c.index[-1].date())
+    arsivden, hala_eksik = [], []                    # Yahoo'nun göndermediği hisseler
+    if yedek is None:
+        (ham_c, v, ham_h, ham_o), arsivden, hala_eksik = eksik_tamamla((ham_c, v, ham_h, ham_o), list(onceki_veri.get("stocks") or {}), simdi)
+        if arsivden or hala_eksik:
+            print("Yahoo'nun göndermediği hisseler | arşivden:", ", ".join(arsivden) or "yok", "| eksik:", ", ".join(hala_eksik) or "yok")
     # Seans içinde elle çalıştırılırsa bugünün yarım mumu kullanılmaz
     if simdi.hour * 60 + simdi.minute < 18 * 60 + 10:
         bugun_ts = pd.Timestamp(simdi.date())
@@ -945,6 +1093,17 @@ def main():
     if yedek is not None:
         uyarilar.append("Yahoo bugün fiyat vermedi. Hisse fiyatları kendi arşivimizden ve resmi bültenden tamamlandı; liste ve satış sinyalleri geçerli.")
     kaynaklar["bulten"] = bulten
+    hala_eksik += [k for k in arsivden if pd.isna(ham_c[k].iloc[-1])]       # arşivden geldi ama bugünün resmi kapanışı henüz yok
+    if arsivden:
+        kaynaklar["yahoo"]["arsivden"] = len(arsivden)
+    if hala_eksik:
+        kaynaklar["yahoo"]["eksik"] = sorted(hala_eksik)[:30]
+        onemli = {x["code"] for x in ((onceki_veri.get("list") or {}).get("ranked") or [])[:HISSE_SAYISI + YEDEK_SAYISI]}
+        if len(hala_eksik) >= 5 or onemli & set(hala_eksik):
+            kaynaklar["yahoo"]["ok"] = False
+            kaynaklar["yahoo"]["msg"] = f"{len(hala_eksik)} hissenin fiyatı gelmedi"
+            uyarilar.append(f"{len(hala_eksik)} hissenin fiyatı hiçbir kaynaktan gelmedi ({', '.join(sorted(hala_eksik)[:6])}{'…' if len(hala_eksik) > 6 else ''}). "
+                            "Liste eksik olabilir; motorun sonraki çalışmasını bekle, o zamana kadar yeni hisse alma.")
     C = ham_c.apply(bolunme_duzelt)
     # yüksek/açılış fiyatları da aynı bölünme düzeltmesiyle (gölge portföydeki limitli satış için)
     oran = (C / ham_c).reindex(columns=C.columns)
@@ -971,7 +1130,7 @@ def main():
     if kaynaklar["endeks"]["eklenen"]:
         print("BIST100 eksik kapanışı tamamlandı:", kaynaklar["endeks"])
     try:                                             # haftada bir: Yahoo'suz da çalışabilmek için fiyatların kopyası
-        if yedek is None and fiyat_yedek.yaz(ham_c, v, {"xu": xu, "ons": ons, "usdtry": usdtry}, C.index[-1]):
+        if yedek is None and len(hala_eksik) < 5 and fiyat_yedek.yaz(ham_c, v, {"xu": xu, "ons": ons, "usdtry": usdtry}, C.index[-1]):
             print("Fiyat arşivi yazıldı:", C.index[-1].date(), ham_c.shape)
         ar = fiyat_yedek.tarih()
         kaynaklar["arsiv"] = {"ok": ar is not None, "date": ar.date().isoformat() if ar is not None else None}
@@ -996,6 +1155,8 @@ def main():
     gun = C.index[-1]
     veri_tarihi = gun.date()
     bugun = simdi.date()
+    if veri_tarihi.isoformat() < (onceki_veri.get("dataDate") or ""):         # kaynaklar kapalıyken eski gün yeninin üstüne yazılmasın
+        raise RuntimeError(f"Alınabilen son gün {veri_tarihi}, eldeki veri daha yeni ({onceki_veri['dataDate']}); üzerine yazılmadı")
     ay_sonu = ayin_son_is_gunu_mu(veri_tarihi)
     # BIST100'ün son kapanışı hiçbir kaynakta yoksa ve sonuç değişebilecekse karar verilmez; ay sonuysa eski karar geçerli kalır
     bekle = None
@@ -1056,6 +1217,11 @@ def main():
     kaynaklar["tufe"] = {"ok": tufe_ok, "msg": tufe_msg, "date": (bilgi.get("tufe") or {}).get("son")}
     hata_bek = beklenti.oku(bilgi, bugun, http_al)
     kaynaklar["beklenti"] = {"ok": hata_bek is None and bool(bilgi.get("bek", {}).get("son")), "msg": hata_bek, "date": (bilgi.get("bek", {}).get("son") or {}).get("ay")}
+    try:                                             # bedelsiz ve bedelli: gün ve tür resmi bültenden (hata ana akışı bozmaz)
+        ozs = ozsermaye_kaydi(bilgi, gun)
+    except Exception as e:
+        print("Özsermaye kaydı okunamadı:", type(e).__name__, e)
+        ozs = bilgi.get("ozs") or {}
     json_yaz(BILGI_DOSYASI, bilgi)
 
     def tedbir_tarihte(t):
@@ -1093,6 +1259,8 @@ def main():
     xu_son, xu_ort = float(xu.asof(gun)), float(XU_SMA.asof(gun))
     piyasa = {"xu100": r2(xu_son, 0), "sma200": r2(xu_ort, 0), "diffPct": r2((xu_son / xu_ort - 1) * 100, 1),
               "ok": bool(xu_son > xu_ort), "donus": uyari.donus(xu, XU_SMA, gun)}
+    _xg = xu[xu.index <= gun]                        # bir önceki kapanışa göre günlük değişim (sert düşüş kartı bunu kullanır)
+    piyasa["d1"] = r2((float(_xg.iloc[-1]) / float(_xg.iloc[-2]) - 1) * 100, 2) if gun in xu.index and len(_xg) > 1 else None
     _xh, _xs = xu[xu.index <= gun].resample("W").last().tail(53), XU_SMA[XU_SMA.index <= gun].resample("W").last().tail(53)
     piyasa["chart"] = {"xu": [r2(x, 0) for x in _xh.values], "sma": [r2(x, 0) if pd.notna(x) else None for x in _xs.reindex(_xh.index).values],
                        "from": _xh.index[0].date().isoformat(), "to": min(_xh.index[-1].date(), gun.date()).isoformat()}
@@ -1307,8 +1475,8 @@ def main():
         golge_cikti = golge.hesapla(ctx, ayar["shadowStart"])
     except Exception as e:
         eski_g = json_oku(CIKTI, {}).get("shadow") or {}
-        golge_cikti = eski_g if yedek is not None and eski_g.get("started") else {"started": False, "start": ayar["shadowStart"], "error": f"{type(e).__name__}: {e}"}
-        print("Gölge hatası:", golge_cikti["error"])
+        golge_cikti = eski_g if (yedek is not None or hala_eksik) and eski_g.get("started") else {"started": False, "start": ayar["shadowStart"], "error": f"{type(e).__name__}: {e}"}
+        print("Gölge hatası:", f"{type(e).__name__}: {e}")
     if not golge_cikti["started"] and yedek is None:
         try:
             golge.prova(ctx, "2026-06-30")
@@ -1354,11 +1522,12 @@ def main():
                      "need": r2(gerek, 0), "now": r2(simdi_g, 0), "pct": r2((gerek / simdi_g - 1) * 100, 1), "ppf12": r2(p12 * 100, 1)}
     except Exception as e:
         print("altın tetikleyici hesaplanamadı:", e)
-    # ---- Kıyas sekmesi: aylık seriler (günde bir; konut verisi eksikse her çalışmada yeniden dener; hata ana akışı bozmaz)
+    # ---- Kıyas sekmesi: aylık seriler (günde bir; eksik kalan bir şey varsa her çalışmada yeniden dener; hata ana akışı bozmaz)
     try:
         eskik = json_oku("kiyas.json", {})
         konut_var = any(x is not None for x in (eskik.get("s", {}).get("ist") or [])) and any(x is not None for x in (eskik.get("s", {}).get("tr") or []))
-        if eskik.get("uretim") != bugun.isoformat() or not konut_var:
+        kaynaklar["kiyas"] = {"ok": True, "msg": None}
+        if eskik.get("uretim") != bugun.isoformat() or not konut_var or eskik.get("hata"):
             yeni_k, kayit_k = kiyas.uret(eskik, bugun, lambda t: tek_seri(t, period="max", zorunlu=False), dict(TUFE_TAM), ppf_net,
                                          os.environ.get("EVDS_KEY", "").strip())
             json_yaz("kiyas.json", yeni_k)
@@ -1559,7 +1728,7 @@ def main():
         "tedbirInfo": {"ok": bool(kap.get("ok")), "at": kap.get("alindi"), "forDate": islem_gunu.isoformat(),
                        "n": len(tedbir_cikti), "bistDate": pazar.get("date") if pazar else None},
         "stocks": hisseler,
-        "events": {"splits": bolunme_olaylari(ham_c), "dividends": temettu_olaylari(gun)},
+        "events": {"splits": bolunme_cikti(ham_c, ozs), "dividends": temettu_olaylari(gun)},
         "bekle": bekle,
         "shadow": golge_cikti,
         "cpi": bilgi.get("tufe"),
@@ -1567,6 +1736,10 @@ def main():
                    "runs": (eski + [calisma])[-15:]},
     }
     json_yaz(CIKTI, veri)
+    try:                                             # hata ana akışı bozmaz
+        json_yaz(SONFIYAT_DOSYASI, son_fiyatlar(C, H, O, list(hisseler), ayar["sellLimitPct"]))
+    except Exception as e:
+        print("Son fiyatlar yazılamadı:", type(e).__name__, e)
     print("Yazıldı:", CIKTI, "| veri", veri_tarihi, "| karar", karar["date"], tur, "| piyasa", piyasa["ok"],
           "| PPF eşiği", karar["ppfThr"], "| boştaki para", altin_karar["pick"], f"(fark {altin_karar['gap']})",
           "| evren", karar["scanned"], "| uygun", karar["eligible"], "| tedbirli", len(tedbir_cikti),

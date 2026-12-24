@@ -40,6 +40,15 @@ def tarih():
         return None
 
 
+def kodlar():
+    """Arşivdeki hisse kodları (yalnız başlık satırı okunur)."""
+    try:
+        with open(_yol("kapanis"), encoding="utf-8") as x:
+            return x.readline().strip().split(",")[1:]
+    except Exception:
+        return []
+
+
 def oku():
     """{c, v, h, o, seri} ya da None."""
     try:

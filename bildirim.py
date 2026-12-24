@@ -174,7 +174,8 @@ def mesaj_olustur(D, u, simdi):
             ilk = max(s.get("xs") or veri_gunu, h.get("date") or "")      # sinyal alıştan önce başladıysa alış gününden say
             bekleyen[h["code"]] = is_gunu_farki(ilk, veri_gunu)
 
-    # önceki günlerin kararından kalan işler: «Yaptım» denmedikçe hatırlatılır (alımlar 5 iş günü, satışlar ay boyunca)
+    # önceki günlerin kararından kalan işler: «Yaptım» denmedikçe hatırlatılır. Satışlar ay boyunca; alımlar uygulamadaki gibi: ilk 2 iş günü,
+    # sonrasında borsa hâlâ güçlüyse ve sıradaki karara 5 iş gününden fazla varsa (EK 57)
     gecen = 0 if K.get("isToday") else is_gunu_farki(K["date"], veri_gunu)
     if gecen and not D.get("bekle"):
         islem = [t for t in pf.get("trades", []) if t.get("date", "") >= K["date"]]
@@ -191,7 +192,9 @@ def mesaj_olustur(D, u, simdi):
                 if k not in liste and k not in satis:
                     satis.append(k)
                     bekleyen[k] = gecen
-        if K["marketOk"] and esik is not None and gecen <= 5:
+        vardi = any(x.get("date", "9") <= K["date"] for x in pf.get("flows", []) + elde)
+        gec_olur = vardi and D["market"].get("ok") and is_gunu_farki(veri_gunu, D["nextMonthEnd"]) > 5
+        if K["marketOk"] and esik is not None and (gecen <= 2 or gec_olur):
             kalan = [k for k in eski_elde if k not in satis or k in liste]
             cikan = {t["code"] for t in islem if t.get("side") == "SAT" and not t.get("azalt") and t["code"] in liste and t["code"] not in yeni_alinan}
             bos = HISSE_SAYISI - len(kalan) - len(cikan) - len(yeni_alinan)
@@ -228,9 +231,11 @@ def mesaj_olustur(D, u, simdi):
                     gecis = True
                     notlar.append("Boştaki para: " + ("PPF'den altın fonuna geç" if secim == "ALTIN" else "altın fonundan PPF'ye geç"))
 
-    olay = [e["code"] for e in D.get("events", {}).get("splits", []) if e["date"] == veri_gunu and e["code"] in kodlar]
-    if olay:
-        notlar.append(", ".join(olay) + ": bedelsiz/bölünme, lot sayını gir")
+    olay = [e for e in D.get("events", {}).get("splits", []) if e["date"] == veri_gunu and e["code"] in kodlar]
+    for tur, yazi in (("bedelsiz", "bedelsiz verdi, yeni lot sayını onayla"), ("bedelli", "bedelli sermaye artırımı yaptı, hakkın için aracı kurumuna bak"), ("ikisi", "bedelsiz ve bedelli yaptı, aracı kurumuna bak")):
+        kod = [e["code"] for e in olay if e.get("tur", "bedelsiz") == tur]
+        if kod:
+            notlar.append(", ".join(kod) + " " + yazi)
     temettu = [e["code"] for e in D.get("events", {}).get("dividends", []) if e["date"] == veri_gunu and e["code"] in kodlar]
     if temettu:
         notlar.append(", ".join(temettu) + " temettü verdi, hesabına geçince uygulamaya yaz")

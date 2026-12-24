@@ -77,17 +77,17 @@ def evds_liste(anahtar, grup="bie_kfe"):
 
 
 def tufe_endeksi(aylik, bitis_ay):
-    """Aylık % değişimlerden 2009-12 = 100 olan endeks. Eksik ay varsa None."""
+    """Aylık % değişimlerden 2009-12 = 100 olan endeks ve varsa ilk eksik ay (endeks oradan önce durur)."""
     seviye, out = 100.0, {}
     ay = BASLANGIC
     while ay < bitis_ay:
         if ay not in aylik:
-            return None
+            return out, ay
         seviye *= 1 + aylik[ay] / 100
         out[ay] = seviye
         y, m = int(ay[:4]), int(ay[5:])
         ay = f"{y + (m == 12)}-{m % 12 + 1:02d}"
-    return out
+    return out, None
 
 
 def ppf_aylik(eski_ppf, ppf_net, bitis_ay):
@@ -142,11 +142,13 @@ def uret(eski, bugun, getir, tufe_aylik, ppf_net, evds_anahtar=""):
         hata["bist"] = "BIST100 alınamadı"
 
     if tufe_aylik:
-        t = tufe_endeksi(tufe_aylik, bitis)
+        t, eksik_ay = tufe_endeksi(tufe_aylik, bitis)
+        gecen_ay = f"{bugun.year - (bugun.month == 1)}-{(bugun.month - 2) % 12 + 1:02d}"
         if t:
             yeni["tufe"] = t
             kaynak["tufe"] = "TCMB TÜFE tablosu (aylık %)"
-        else:
+        # biten ayın enflasyonu izleyen ayın ilk günlerinde açıklanır (3'ü, tatile denk gelirse birkaç gün sonra): o güne kadar eksik olması olağan
+        if eksik_ay and not (eksik_ay == gecen_ay and bugun.day <= 6):
             hata["tufe"] = "TÜFE tablosunda eksik ay var"
     else:
         hata["tufe"] = "TÜFE tablosu alınamadı"

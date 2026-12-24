@@ -49,8 +49,7 @@ function anBorsaNeden() { // dönemin haberi + faizin yönü + yabancı
   return `${ne ? `Dönemi başlatan: ${ne[1].toLocaleLowerCase('tr').replace(/^abd/, 'ABD')}. ` : ''}${L.join(' ')}`;
 }
 /* sayıya gelen ekler: %32'den, %37'ye */
-const kyEk = (n) => { const s = n % 10, o = Math.floor(n / 10) % 10; return s ? ['', 'den', 'den', 'ten', 'ten', 'ten', 'dan', 'den', 'den', 'dan'][s] : o ? ['', 'dan', 'den', 'dan', 'tan', 'den', 'tan', 'ten', 'den', 'dan'][o] : n % 1000 ? 'den' : 'dan'; };
-const kyEkE = (n) => { const s = n % 10, o = Math.floor(n / 10) % 10; return s ? ['', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'][s] : o ? ['', 'a', 'ye', 'a', 'a', 'ye', 'a', 'e', 'e', 'a'][o] : n ? 'e' : 'a'; };
+const kyEk = (n) => sayiEk(n, 'den'), kyEkE = (n) => sayiEk(n, 'e'); // 36'dan, 2000'den; 39'a, 27'ye
 
 /* ---------- önümüzdeki 3 ayın sektörleri ---------- */
 let SN = null;

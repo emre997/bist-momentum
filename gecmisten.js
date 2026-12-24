@@ -37,7 +37,7 @@ function gcYilKart(C) {
   return `<div class="card" id="yilyil">${kb('Yıl yıl kim kazandı?', { i: kyBi('yilyil', nas.replace(/^<p>|<\/p>$/g, '')), sag: reel ? 'alım gücü, %' : 'TL olarak, %' })}
     <p class="ky-bzo"><b>${tam.length}</b> yılın <b>${S[0][1]}</b> tanesinde ${GC_CUM[S[0][0]]} birinci oldu. Geçen yılın birincisi ertesi yıl da yalnız ${t2} kez birinci oldu.</p>
     <div class="yy-h"><span></span><span>en iyi</span><span>en kötü</span></div>${Y.slice(0, 10).map(satir).join('')}
-    <details class="nb-dn" data-kat="yilyil"${ACIK.yilyil ? ' open' : ''}><summary>Önceki yıllar, ${Y[Y.length - 1].y}'e kadar</summary><div>${Y.slice(10).map(satir).join('')}</div></details>${son ? `<div class="note" style="margin-top:8px">* ${son.y}: ${kyAy(son.son)} sonuna kadar.</div>` : ''}</div>`;
+    <details class="nb-dn" data-kat="yilyil"${ACIK.yilyil ? ' open' : ''}><summary>Önceki yıllar, ${Y[Y.length - 1].y}'${sayiEk(Y[Y.length - 1].y, 'e')} kadar</summary><div>${Y.slice(10).map(satir).join('')}</div></details>${son ? `<div class="note" style="margin-top:8px">* ${son.y}: ${kyAy(son.son)} sonuna kadar.</div>` : ''}</div>`;
 }
 
 /* ---------- kim kimi korur? ---------- */

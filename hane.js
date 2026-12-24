@@ -40,7 +40,7 @@ function hnErken(fz, n, ceza) { // bugün 1 TL anapara kapatmanın yıllık geti
   let lo = -0.05, hi = 0.3; for (let k = 0; k < 90; k++) { const r = (lo + hi) / 2; if (bd(r) > P) lo = r; else hi = r; }
   return (Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100;
 }
-const hnPpf = () => (Math.pow(1 + ppfGunlukNet(), 365) - 1) * 100;
+const hnPpf = () => ppfYillik();
 function hnPlan(H, sistem) {
   const cik = H.gider + (H.taksit || 0), art = Math.round(H.gelir - cik), ayS = H.tek ? 6 : 3, hedef = ayS * cik, eks = Math.max(0, Math.round(hedef - H.nakit));
   const K = hnKredi(H); let kr = null;
@@ -76,7 +76,7 @@ function hnSonuc(H, sistem) {
   if (H.taksit > 0) {
     const K = P.kr, y = (x) => '%' + nf(1).format(x);
     A.push(adim(A.length + 1, 'Kredi', K ? (K.pahali ? (simdi === 'b' ? 'sm' : '') : 'tm') : '', !K ? 'Kalan borcu, aylık faizi ve vadeyi girersen erken ödeme kârlı mı söylerim.'
-      : `Erken ödemek yılda ${y(K.g)} kazandırır, PPF ${y(K.p)}. ${K.pahali ? 'Erken ödeme daha kârlı.' : K.fark > -HN_PAY ? 'Neredeyse aynı; para elinin altında kalsın, erken ödeme gerekmez.' : 'Kredi daha ucuz; erken ödeme.'}`));
+      : `Erken ödemek yılda ${y(K.g)} kazandırır, PPF vergi sonrası ${y(K.p)}. ${K.pahali ? 'Erken ödeme daha kârlı.' : K.fark > -HN_PAY ? 'Neredeyse aynı; para elinin altında kalsın, erken ödeme gerekmez.' : 'Kredi daha ucuz; erken ödeme.'}`));
   }
   const kayTl = P.sistem * HN_DUSUS, zyf = !D.market.ok, yr = (typeof bostaDurum === 'function' ? bostaDurum(pfOku()).secim : null) === 'ALTIN' ? 'altın fonunda' : 'PPF\'de';
   A.push(adim(A.length + 1, 'Sistem', P.bos ? (simdi === 's' ? 'sm' : '') : 'tm', `${P.sistem >= 1 ? `İçinde ${tl(P.sistem)} var. Testteki gibi %${nf(0).format(HN_DUSUS * 100)} düşse kaybın ${tl(kayTl)}, yani ${nf(1).format(kayTl / P.cik)} aylık gider. ` : ''}Sınırın ${H.kayip} aylık gider: en çok ${tl(Math.round(P.sinir / 1000) * 1000)}.${P.bos ? (zyf ? ` Borsa zayıf olduğu için eklenen para şimdilik ${yr} bekler.` : '') : ' Sınıra ulaştın, fazlası dışarıda birikir.'}`));
