@@ -182,7 +182,7 @@ function nabizOzet() {
   L.push(['liste', '', 'nabiz', 'Borsa', M.ok ? 'güçlü, alım açık' : 'zayıf, alım kapalı', nbPay(...p), I.alt ? '3 ayda açılma ihtimali' : '3 ayda zayıflama ihtimali', 'i63']);
   if (O.altin && t && t.ppf12 !== null) { const on = t.ret12m > t.ppf12; L.push(['altin', '', 'altinnabiz', 'Altın', on ? "PPF'nin önünde" : "PPF'nin gerisinde", `%${NB_ALTIN[on ? 'onde' : 'geride'][2]}`, "12 ayda PPF'yi geçme", 'altin12']); }
   if (O.konut && C && C.iT > 60 && C.mevcut.includes(k)) { const h = nbKonutHal(C, k, O.konut.kredi.seri); L.push(['kiyas', 'evim', 'konutnabiz', k === 'tr' ? 'Konut, Türkiye' : 'Konut, İstanbul', h.r3 > 0 ? 'enflasyonun önünde' : 'enflasyonun gerisinde', `%${NB_KONUT[k][h.hal].a[0]}`, '6 ayda enflasyonu geçme', `${k}6`]); }
-  return `<div class="card" id="nabizozet">${kb('Piyasa nabzı')}${L.map(([h, s, id, ad, d, y, a, gv]) => `<button class="nb-oz" data-act="nbGit" data-h="${h}" data-s="${s}" data-id="${id}"><span><b>${ad}</b><small>${d}</small></span><span><b>${gvAl(gv) ? gvIsaret(gvAl(gv).lv, false) : ''}${y}</b><small>${a}</small></span></button>`).join('')}</div>`;
+  return `<div class="card" id="nabizozet">${kb('Piyasa nabzı')}${L.map(([h, s, id, ad, d, y, a, gv]) => `<button class="nb-oz" data-act="nbGit" data-h="${h}" data-s="${s}" data-id="${id}"><span><b>${ad}</b><small>${d}</small></span><span><b>${gvAl(gv) ? gvIsaret(gvAl(gv).lv, false) : ''}${y}</b><small>${a}</small></span></button>`).join('')}${typeof thOzet === 'function' ? thOzet() : ''}</div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="nbGit"]'); if (!b) return;

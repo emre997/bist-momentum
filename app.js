@@ -1355,7 +1355,7 @@ function ekranListe() {
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
   const grafik = () => grDusKart('borsa') + piyasaGrafigi() + grHaritaKart() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '');
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
-  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
+  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['beklenti', 'Beklenti', typeof beklentiEkrani === 'function' && THV(), () => beklentiEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir
 }
 
@@ -1654,7 +1654,7 @@ function saglikHtml() {
       ${k.bulten ? sat('Resmi bülten kontrolü', k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ', ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`) : ''}
       ${k.payAdedi ? sat('Pay adedi (piyasa değeri)', `${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse`, k.payAdedi.ok ? 'up' : 'dn') : ''}
       ${pz ? sat('Pazar bilgisi (Borsa İstanbul)', pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`) : ''}
-      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.beklenti ? sat('Enflasyon anketi (TCMB)', durum(k.beklenti)) : ''}${k.uyari ? sat('Kilit riski işaretleri', durum(k.uyari)) : ''}${k.grafik ? sat('Uzun grafikler', durum(k.grafik)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}${k.konut ? sat('Konut verisi (satış, kredi, kira)', durum(k.konut)) : ''}${k.ongoru ? sat('Önümüzdeki dönem hesabı', durum(k.ongoru)) : ''}${k.ogren ? sat('Öğren sayımı (ayda bir)', durum(k.ogren)) : ''}${k.hafta ? sat('Haftanın zinciri', durum(k.hafta)) : ''}
+      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.beklenti ? sat('Enflasyon anketi (TCMB)', durum(k.beklenti)) : ''}${k.tahmin ? sat('Beklenti ekranı (TCMB anketi)', durum(k.tahmin)) : ''}${k.uyari ? sat('Kilit riski işaretleri', durum(k.uyari)) : ''}${k.grafik ? sat('Uzun grafikler', durum(k.grafik)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}${k.konut ? sat('Konut verisi (satış, kredi, kira)', durum(k.konut)) : ''}${k.ongoru ? sat('Önümüzdeki dönem hesabı', durum(k.ongoru)) : ''}${k.ogren ? sat('Öğren sayımı (ayda bir)', durum(k.ogren)) : ''}${k.hafta ? sat('Haftanın zinciri', durum(k.hafta)) : ''}
       ${sat('PPF getirisi (EVDS)', durum(k.evdsPpf))}${sat('Sağlama (EVDS)', durum(k.evdsKontrol))}
       ${c.xu100 ? sat('BIST100 resmi kapanışla fark', '%' + virgul(Math.abs(c.xu100.diffPct), 2), c.xu100.ok ? 'up' : 'dn') : ''}${c.gold ? sat('Gram altın resmi veriyle fark', '%' + virgul(Math.abs(c.gold.diffPct), 2), c.gold.ok ? 'up' : 'dn') : ''}
       ${(hl.missingDays || []).length ? sat('Verisi olmayan iş günleri', hl.missingDays.map(kisaTarih).join(', '), 'dn') : ''}
@@ -1678,7 +1678,7 @@ function csvIndir() {
 window.addEventListener('scroll', () => document.body.classList.toggle('kay', window.scrollY > 60), { passive: true }); // sekme şeridi yalnız kaydırınca zemin alır
 const SEK = {}; // açık sekme; uygulama açıkken hatırlanır, yeniden açılınca ilkinden başlar
 const SEK_YER = { // bağlantıdaki ad (#altin/arac gibi) hangi sekmede? ikinci değer: karta kaydır
-  liste: { nabiz: ['nabiz'], grafik: ['grafik'], hisse: ['hisse'], hisseler: ['hisse', 1] },
+  liste: { nabiz: ['nabiz'], beklenti: ['beklenti'], grafik: ['grafik'], hisse: ['hisse'], hisseler: ['hisse', 1] },
   altin: { karar: ['karar'], arac: ['karar', 1], ppf: ['karar', 1], nabiz: ['nabiz'], altinnabiz: ['nabiz'], dolar: ['dolar'], dolarnabiz: ['dolar'], gecmis: ['gecmis'] }
 };
 function sekmeli(ekran, ad, liste, ilk) { // liste: [[anahtar, ad, var mı, çizen]]

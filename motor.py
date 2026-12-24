@@ -54,6 +54,7 @@ import uyari
 import grafik
 import sektor_beklenti
 import beklenti
+import tahmin
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1468,6 +1469,25 @@ def main():
     except Exception as e:
         print("Beklenti kartı hesaplanamadı:", type(e).__name__, e)
         bek_cikti = None
+    # ---- beklenti ekranı: tahminlerin ortalaması, yanılma payı, güven puanı (yalnız bilgi; karara girmez, hata ana akışı bozmaz)
+    tahmin_cikti = json_oku(CIKTI, {}).get("tahmin")
+    try:
+        rt = reel_faiz(gun)
+        seri_t, tahmin_cikti, kaynaklar["tahmin"] = tahmin.uret(json_oku("tahmin_seri.json", {}), json_oku("kurum_tahmin.json", {}), bugun, evds, tufe_aylik,
+                                                                {"ons": ons, "usd": usdtry, "bist": xu}, (rt["rate"], ayar["stopajPct"]) if rt else None)
+        json_yaz("tahmin_seri.json", seri_t)
+        ay_t, son_t = tahmin_cikti["ank"], (bilgi.get("bek") or {}).get("son")
+        if son_t and ay_t > son_t["ay"]:                                      # anketin raporu indirilemediyse aynı rakamlar EVDS'ten tamamlanır
+            s_t = seri_t["S"]
+            bilgi["bek"]["son"] = {"ay": ay_t, "enf12": s_t["E12"][ay_t], "onceki": s_t["E12"].get(tahmin.ek(ay_t, -1)), "faiz": s_t["F0"].get(ay_t), "faiz12": s_t["F12"].get(ay_t)}
+            bilgi["bek"].setdefault("gecmis", {})[ay_t] = s_t["E12"][ay_t]
+            json_yaz(BILGI_DOSYASI, bilgi)
+            bek_cikti = beklenti.cikti(bilgi, rt["rate"] if rt else None, enflasyon_12, tufe_aylik, lambda a: pd.Period(a, "M"))
+            kaynaklar["beklenti"] = {"ok": True, "msg": None, "date": ay_t}
+        print("Beklentiler:", {k: [(h["h"], h["o"], h["g"]["p"]) for h in v["H"]] for k, v in tahmin_cikti["L"].items()}, "| 100 TL", tahmin_cikti["yuz"], "|", kaynaklar["tahmin"])
+    except Exception as e:
+        print("Beklenti ekranı hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["tahmin"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     haftalik = gram.resample("W").last().tail(53)
     haftalik_sma = gram_sma.resample("W").last().tail(53)
     tedbir_cikti = {k: {"lv": v["lv"], "ad": v["ad"], "son": v.get("son"), "src": v.get("kaynak")} for k, v in tedbir_simdi.items()}
@@ -1484,7 +1504,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti, "harita": harita_cikti,
+        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,
