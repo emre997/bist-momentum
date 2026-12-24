@@ -151,8 +151,10 @@ def uret(eski, bugun, getir, tufe_aylik, ppf_net, evds_anahtar=""):
     else:
         hata["tufe"] = "TÜFE tablosu alınamadı"
 
+    # 2019-2025: para piyasası fonlarının gerçek yıllık ortalaması (24 Aralık 2026'da düzeltildi, EK 41). Önceki seri yıllık ortalama faizi
+    # tek seferde yazdığı için düşüktü (2023: %20,5 yerine %27,3; 2024: %42,5 yerine %49,9). 2026'dan beri TLREF'ten günlük.
     yeni["ppf"] = ppf_aylik(eski_d.get("ppf", {}), ppf_net, bitis)
-    kaynak["ppf"] = "TLREF'ten net getiri (stopaj sonrası)"
+    kaynak["ppf"] = "2019-2025 fonların gerçek ortalama getirisi, sonra TLREF (stopaj sonrası)"
 
     tani = None
     for ad, kodlar in KFE_ADAYLAR.items():

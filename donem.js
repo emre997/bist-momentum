@@ -63,6 +63,13 @@ const DN_DI = { 'düşüyor': 'düşüyordu', 'sakin': 'sakindi', 'hızlı yüks
 function dnFark(ad, B, e) { // eşleşen dönemde bugünden farklı olan koşullar
   return ad.map(([et, yon], i) => (B.k[i] !== null && e.k[i] !== null && B.k[i] !== e.k[i] ? `o zaman ${et.split(',')[0]} ${DN_DI[yon[e.k[i] + 1]] || ''}` : '')).filter(Boolean).join('; ');
 }
+/* TL kazancının alım gücü karşılığı: enflasyon ve PPF aylık seriden (kiyas.json), bu yüzden bir iki puan oynayabilir */
+function dnReel(L) { // L: [[başlangıç günü, 12 aylık TL getiri %]] → { orta: reel ortanca, n, g: PPF'yi geçen }
+  const C = typeof kyBaglam === 'function' ? kyBaglam() : null; if (!C || typeof gcSeri !== 'function') return null; const B = gcSeri(C), F = B.S.tufe, P = B.S.ppf;
+  const R = L.filter(([t, r]) => t && r !== null && r !== undefined).map(([t, r]) => { const i = B.ay.indexOf(t.slice(0, 7)), j = i + 12; return i < 0 || j > B.n ? null : { r: ((1 + r / 100) / (F[j] / F[i]) - 1) * 100, p: 1 + r / 100 > P[j] / P[i] }; }).filter(Boolean);
+  return R.length >= 3 ? { orta: dnMed(R.map((x) => x.r)), n: R.length, g: R.filter((x) => x.p).length } : null;
+}
+const dnReelSoz = (q) => (q ? ` Bu TL olarak; enflasyon düşülünce ortanca <b style="color:var(--txt)">${dnY(q.orta)}</b>, ${q.n} dönemin ${q.g} tanesinde PPF'yi geçti.` : '');
 let DN_TUM = false;
 
 /* ---------- Piyasa: borsa zayıfken ne oluyor? ---------- */
@@ -84,7 +91,7 @@ function borsaDonemKart() {
   const satir = (e) => { const n = dnBul(DN_BORSA, e.s); return `<div class="dn-e"><div class="dn-b"><b>${dnAy(e.s)}</b><span>${virgul(e.ay, 1)} ay</span><span class="${dnR(e.dd)}">${dnY(e.dd)}</span><span class="${dnR(e.r6)}">${dnY(e.r6)}</span><span class="${dnR(e.r12)}">${dnY(e.r12)}</span></div><p>${n ? `<b>${n[1]}.</b> ${n[2]}${dnKaynak(n)}` : 'Nedeni henüz eklenmedi.'}</p></div>`; };
   const L = DN_TUM ? E : E.slice(0, 6);
   return katla('rejim', 'Borsa zayıfken ne oluyor?', `${S.n} dönem`, `${simdi}
-    <div class="small sub" style="line-height:1.5;margin-top:10px">Bu dönemlerde sistem hisse almaz; para PPF ya da altında bekler. 2010’dan beri ${S.n} kez oldu, ortanca <b style="color:var(--txt)">${virgul(S.ayMed, 1)} ay</b> sürdü (${virgul(S.ayMin, 1)} ile ${virgul(S.ayMax, 1)} arası), ${S.uzun} tanesi 6 ayı geçti. Borsa yeniden güçlendikten 12 ay sonra BIST100 ortanca <b style="color:var(--txt)">${dnY(S.r12Med)}</b> (${dnY(S.r12Min)} ile ${dnY(S.r12Max)} arası).</div>
+    <div class="small sub" style="line-height:1.5;margin-top:10px">Bu dönemlerde sistem hisse almaz; para PPF ya da altında bekler. 2010’dan beri ${S.n} kez oldu, ortanca <b style="color:var(--txt)">${virgul(S.ayMed, 1)} ay</b> sürdü (${virgul(S.ayMin, 1)} ile ${virgul(S.ayMax, 1)} arası), ${S.uzun} tanesi 6 ayı geçti. Borsa yeniden güçlendikten 12 ay sonra BIST100 ortanca <b style="color:var(--txt)">${dnY(S.r12Med)}</b> (${dnY(S.r12Min)} ile ${dnY(S.r12Max)} arası).${dnReelSoz(dnReel(E.map((e) => [e.e, e.r12])))}</div>
     ${kapali ? '' : grDusSvg('borsa')}${benzer}
     ${turler}
     <h4 class="dn-h">Dönem dönem</h4><div class="small sub" style="margin:-2px 0 8px">6 ve 12 ay: borsa yeniden güçlendikten sonra BIST100.</div><div class="dn-b h"><span></span><span>Süre</span><span>Düşüş</span><span>6 ay</span><span>12 ay</span></div>${L.map(satir).join('')}
@@ -111,7 +118,7 @@ function altinDonemKart() {
   const gr = DN_GRUP.map((g) => ({ g, L: E.filter((e) => (dnBul(DN_ALTIN, e.s) || [''])[0] === g.id) })).filter((x) => x.L.length), dis = E.filter((e) => !gr.some((x) => x.L.includes(e)));
   const bolum = (ad, yil, yazi, L) => `<div class="dn-g"><h4 class="dn-h">${ad}${yil ? ` <small>${yil}</small>` : ''}</h4>${yazi ? `<div class="small sub">${yazi}</div>` : ''}${bas}${L.map(satir).join('')}</div>`;
   const T = E.map((e) => e.t12).filter((x) => x !== null), PP = E.map((e) => e.p12).filter((x) => x !== null && x !== undefined), P = ppfDurum(), ppf = P.ret12 === null ? null : P.ret12 * 100;
-  const anlam = T.length && PP.length ? `<h4 class="dn-h">Sonra ne oldu?</h4><div class="small">12 ay sonra gram altın TL olarak ${T.every((x) => x > 0) ? 'her seferinde arttı' : `${T.filter((x) => x > 0).length}/${T.length} kez arttı`}: ${dnY(Math.min(...T))} ile ${dnY(Math.max(...T))} arası. Bunda dolar/TL’deki yükselişin payı büyük; onsun kendisi ortanca ${dnY(S.r12Med)}.</div>
+  const anlam = T.length && PP.length ? `<h4 class="dn-h">Sonra ne oldu?</h4><div class="small">12 ay sonra gram altın TL olarak ${T.every((x) => x > 0) ? 'her seferinde arttı' : `${T.filter((x) => x > 0).length}/${T.length} kez arttı`}: ${dnY(Math.min(...T))} ile ${dnY(Math.max(...T))} arası. Bunda dolar/TL’deki yükselişin payı büyük; onsun kendisi ortanca ${dnY(S.r12Med)}.${dnReelSoz(dnReel(E.map((e) => [e.s, e.t12]))).replace('Bu TL olarak; enflasyon', 'Enflasyon')}</div>
     ${ppf === null ? '' : `<div class="ky-kutu" style="margin-top:10px"><b>Çıta bugün daha yüksek.</b> O yıllarda PPF yılda %${nf(0).format(Math.min(...PP))}-${nf(0).format(Math.max(...PP))} kazandırıyordu, son 12 ayda %${nf(0).format(ppf)}. Altının PPF’yi geçmesi için o günkünden çok daha fazla yükselmesi gerekir.</div>`}` : '';
   return katla('benzer', 'Geçmişte benzer dönemler', `${S.n} dönem`, `${simdi}
     <div class="small sub" style="line-height:1.5;margin-top:10px">Ons altın 5 yıllık zirvesinden en az %${R.rule.dus} düşmüş ve 200 günlük ortalamasının en az %${R.rule.sma} altındayken. ${S.n} dönem var ama aslında ${gr.length} ayrı hikâye: gerçek örnek sayısı çok az.</div>

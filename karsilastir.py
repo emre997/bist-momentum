@@ -73,8 +73,11 @@ def topla(b, d):
                 ad = pg.evaluate(f'i=>{{const e={ust}[i];if(!e)return "";e.click();return " > "+e.textContent.trim()}}', u); pg.wait_for_timeout(120); al(h + ad)
                 for v in range(max(1, pg.evaluate(bolum + '.length'))):
                     if pg.evaluate(f'i=>{{const e={bolum}[i];if(!e)return false;e.click();return true}}', v): pg.wait_for_timeout(120); al(h + ad + ', bölüm')
-                    for i in range(pg.evaluate(sekme + '.length')):
-                        try: pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ad + ', düğme')
+                    acik = pg.evaluate(f'()=>{{const L={sekme};return L.map(e=>L.findIndex(x=>x.parentNode===e.parentNode&&x.classList.contains("on")))}}')
+                    for i in range(len(acik)):
+                        try:
+                            pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ad + ', düğme')
+                            if acik[i] >= 0 and pg.evaluate(sekme + '.length') != len(acik): pg.evaluate(f'i=>{sekme}[i].click()', acik[i]); pg.wait_for_timeout(60)   # düğme öbür düğmeleri gizlediyse ilk hâle dön, gizlenenler de gezilsin
                         except Exception: pass
             for t in PENCERE if h == 'bugun' else ():
                 try:

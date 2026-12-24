@@ -611,3 +611,18 @@ body.kay .ky-tabs{background:rgba(12,13,15,.94);-webkit-backdrop-filter:blur(10p
 .gr-sec{margin-bottom:14px}
 .evk-a{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.evk-a+.evk-k{margin-top:0}.evk-k small{font:400 14px/1.2 var(--govde);color:var(--sub)}.evk-c{display:block;margin-top:14px}.evk-g{color:var(--txt);font-weight:600}.evk-n b:not(.evk-g){color:var(--txt);font-weight:600}
 #evzaman .evk-u{margin-top:14px;padding-top:0}#evzaman .nb-k{margin-top:13px}.evk-o{margin:11px 0 14px}
+
+/* ---------- 10.6: Türkiye'nin bugünkü düzeni, iki yol, bağların durumu ---------- */
+.dz-m{margin:10px 0 12px;max-width:290px}.dz-m button{height:34px;font-size:13.5px}#cetvel .dz-m{margin:12px 0 0}#koruma .dz-m{margin:0}
+.dz-t{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));align-items:baseline;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}.dz-t>*{text-align:right}.dz-t>:first-child{text-align:left;color:var(--txt)}.dz-t small{display:block;margin-top:1px;font-size:12px;color:var(--mut)}.dz-t b{color:var(--txt)}.dz-t b.dn{color:var(--dn)}
+.dz-t.h{padding:0 0 5px;border:0;font-size:12px;line-height:1.25;color:var(--mut)}.dz-t.h>:first-child{color:var(--mut)}
+.dz-b{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:14.5px;line-height:1.3;color:var(--txt)}.dz-b em{flex:none;padding:2px 8px;border-radius:5px;background:var(--surf3);font-size:12px;font-style:normal;font-weight:600;color:var(--sub)}.dz-b em.dz-iyi{background:var(--yes);color:var(--upt)}.dz-b em.dz-ters{background:var(--no,rgba(207,66,52,.18));color:var(--dn)}.dz-b em.dz-yok{background:none;padding-right:0;font-weight:400;color:var(--mut)}
+.dz-y{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--surf2);color:var(--sub);font-size:14.5px}.dz-y small{display:block;margin-top:2px;font-size:12.5px;color:var(--mut)}.dz-y b{flex:none;font:700 19px/1 var(--cond);color:var(--sub)}.dz-y.on{color:var(--txt);box-shadow:inset 3px 0 0 var(--red)}.dz-y.on b{font-size:23px;color:var(--txt)}
+.dz-uy{border-color:var(--amber)}
+.dz-t2{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr))}.dz-t span.up{color:var(--up)}.dz-t span.dn{color:var(--dn)}
+.gc-t{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 10px}.gc-t button{height:34px;font-size:13.5px}.gc-t+.gc-s{margin-top:0}.kz-bf{border-top:0;margin-top:-6px}.kz-bf small{padding-left:17px;font-size:12.5px;color:var(--mut)}.kz-bf>span{font-size:13px}
+#sikolur .nb-ar small{display:block;margin:2px 0 0}#sikolur .nb-ar b{align-self:start}
+.evk-h{margin:2px 0 0;font:600 15px/1.3 var(--govde);color:var(--txt)}.ev-s3{grid-template-columns:repeat(3,minmax(0,1fr))}#evzaman .ev-s3{width:186px}
+.dz-k{padding:9px 0 10px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--sub)}.dz-k small{display:block;font-size:12.5px;color:var(--mut)}.dz-k b{display:block;margin:1px 0 2px;font-size:15px;font-weight:600;color:var(--txt)}.dz-k p{margin:0}
+.sen-d{margin-top:14px;padding:12px 14px 12px;border-radius:9px;background:var(--surf2)}.sen-d .nb-su{margin:0}.sen-d .nb-so{margin:6px 0 10px}.sen-d .note{margin:6px 0 10px}.sen-s{width:132px}
+.og-3{display:block;grid-column:2;margin-top:3px;font-size:13px;color:var(--mut)}.og-3.dz-iyi{color:var(--upt)}.og-3.dz-ters{color:var(--dn)}.og-3.dz-yok2{color:var(--sub)}

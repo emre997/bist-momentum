@@ -28,13 +28,13 @@ const ogCizDurarak = () => { const y = window.scrollY; if (window.BM_CIZ) window
 /* ---------- aylık sayım (ogren_say.json) ---------- */
 const OG_H0 = {}; for (const h of Object.keys(OG_H)) OG_H0[h] = OG_H[h].slice(0, 4);
 for (const x of OG_D) { const v = OG_DV[x.id]; x.h0 = x.h; if (v) { x.dv = v; x.h = x.h0 = v.h; x.b[0] = `${v.k}/${v.n}`; } }
-let OG_AY = OG_ILK, OG_GEC = []; // sayımın ayı, etiketi değişenler [{ay, id, e, y}]
+let OG_AY = OG_ILK, OG_GEC = [], OG_SV = 0; // sayımın ayı, etiketi değişenler [{ay, id, e, y}]
 function ogSayUygula(s) { // biçimi beklenmeyen dosya hiç uygulanmaz
   const iyi = s && typeof s.ay === 'string' && s.ay >= OG_AY && s.H && s.D && Object.keys(s.H).every((h) => Array.isArray(s.H[h]) && s.H[h][0] > 0 && 'gmbt'.includes(s.H[h][3]) && Array.isArray(s.H[h][4])) && Object.keys(s.D).every((k) => s.D[k].n > 0 && 'dyn'.includes(s.D[k].h) && s.D[k].v);
-  if (!iyi) return false; const once = OG_AY + JSON.stringify(OG_GEC);
+  if (!iyi) return false; const once = OG_AY + JSON.stringify(OG_GEC) + OG_SV; OG_SV = s.surum || 1;
   for (const h of Object.keys(s.H)) if (OG_H[h]) OG_H[h] = s.H[h];
   for (const x of OG_D) { const v = s.D[x.id]; if (x.dv && v) { x.dv = v; x.h = v.h; x.b[0] = `${v.k}/${v.n}`; } }
-  OG_AY = s.ay; OG_GEC = Array.isArray(s.gec) ? s.gec.filter((g) => OG_H[g.id] || OG_D.some((x) => x.id === g.id)) : []; return once !== OG_AY + JSON.stringify(OG_GEC);
+  OG_AY = s.ay; OG_GEC = Array.isArray(s.gec) ? s.gec.filter((g) => OG_H[g.id] || OG_D.some((x) => x.id === g.id)) : []; return once !== OG_AY + JSON.stringify(OG_GEC) + OG_SV;
 }
 ogSayUygula(store.get('ogSay', null));
 fetch('ogren_say.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((s) => { if (s && ogSayUygula(s)) { store.set('ogSay', s, true); const O = ogOku(); if (O.s && O.s.c === undefined && O.s.id) { delete O.s.id; ogYaz(O); } if (window.BM_CIZ && !document.querySelector('#bk')) ogCizDurarak(); } }).catch(() => { /* çevrimdışı: eldeki sayım kalır */ });
@@ -73,16 +73,17 @@ function ogHalkaKutu(l) {
   const [n, k, baz, et, ev] = OG_H[l.h], K = OG_K[l.h];
   const olay = ev.slice().reverse().map((e) => `<div class="og-ol"><span>${dnAy(e[0])}</span><span>${ogB(e[1], K[1])}</span><span>${ogB(e[2], K[3])}</span><i class="${e[3] ? 'v' : ''}" aria-label="${e[3] ? 'tuttu' : 'tutmadı'}"></i></div>`).join('');
   return `<p><b>Neden beklenir?</b> ${ogDol(l.neden, l.h)}</p><p><b>Neden kopabilir?</b> ${ogKop(l)}</p>
-    ${bks('Tuttu', `${k}/${n}`, '', l.ne ? `${l.ne}, ${l.sure}` : l.sure)}${bks('Rastgele bir dönemde', `%${baz}`, '', 'tetik olmadan ne sıklıkta oluyor')}${bks('Kanıt', OG_ET[et][0], '', OG_ET[et][1])}${ogGecSoz(l.h)}
+    ${bks('Tuttu', `${k}/${n}`, '', l.ne ? `${l.ne}, ${l.sure}` : l.sure)}${bks('Rastgele bir dönemde', `%${baz}`, '', 'tetik olmadan ne sıklıkta oluyor')}${bks('Kanıt', OG_ET[et][0], '', OG_ET[et][1])}${ogGecSoz(l.h)}${typeof dzDonemIc === 'function' ? dzDonemIc(OG_H[l.h][5], 'ay') : ''}
     <h4>Bütün olaylar</h4><div class="og-ol h"><span></span><span>${K[0]}</span><span>${K[2]}</span><i class="b"></i></div>${olay}`;
 }
 const ogGecSoz = (id) => { const g = OG_GEC.find((x) => x.id === id), T = OG_H[id] ? (e) => OG_ET[e][0] : (e) => OG_HK[e]; return g ? `<p class="note" style="margin-top:10px">${ogAy(g.ay)} sayımında değişti: önce ${g.e[0]} ${OG_H[id] ? 'olayın' : 'örneğin'} ${g.e[1]} tanesi (${T(g.e[2])}), sonra ${g.y[0]} ${OG_H[id] ? 'olayın' : 'örneğin'} ${g.y[1]} tanesi (${T(g.y[2])}).</p>` : ''; };
+const ogBugun3 = (h) => { const d = OG_H[h][5]; if (!d || typeof dzBagHal !== 'function') return ''; const [k, t] = dzBagHal(d[2]); return `<span class="og-3 dz-${k}">Haziran 2023'ten beri: ${t}</span>`; };
 function ogHalka(l, acik, cls) { // bir halka: beklenen sonuç, kaç kez tuttu, bugün ne durumda
   const [n, k, baz, et, ev] = OG_H[l.h], x = acik && l.v ? ogSimdi(l.v) : null, b = OG_K[l.h][3], o = ogOku().l[l.h];
   const uy = x === null || Math.abs(x) < .05 ? null : (x > 0) === (l.yon > 0), son = OG.son === l.h && o ? ogTuttu(l.h, o.c) : undefined;
   const cvp = son === undefined ? '' : `<span class="og-c">${son === null ? `“${l.sec[o.c]}” dedin. Geçmiş yarı yarıya: iki cevap da savunulur.` : son ? `“${l.sec[o.c]}” dedin. Geçmişin çoğu da böyle.` : `“${l.sec[o.c]}” dedin. Geçmişin çoğu tersini gösterdi.`}</span>`;
   return `<button class="og-h ${et}${cls}" ${kt('og_' + l.h, l.ad, () => ogHalkaKutu(l))}><i class="og-n"></i><span class="og-u"><b>${l.ad}</b>${ogEt(et)}</span>
-    <span class="og-i" aria-hidden="true">${ev.map((e) => `<i class="${e[3] ? 'v' : ''}"></i>`).join('')}</span><span class="og-a"><b>${k}/${n}</b> tuttu, rastgele dönemde %${baz}</span>
+    <span class="og-i" aria-hidden="true">${ev.map((e) => `<i class="${e[3] ? 'v' : ''}"></i>`).join('')}</span><span class="og-a"><b>${k}/${n}</b> tuttu, rastgele dönemde %${baz}</span>${ogBugun3(l.h)}
     ${x === null ? '' : `<span class="og-s">Şu an ${ogB(x, b)}${uy === null ? '' : uy ? ': zincire uyuyor' : ': zincire uymuyor'}</span>`}${cvp}</button>`;
 }
 function ogSoru(l, kalan, cls) {

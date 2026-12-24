@@ -913,6 +913,7 @@ function gecmisHtml() {
       ${sat('1 TL bugün ne oldu?', `${num(eg[n - 1], 0)} TL <span class="small muted">(reel ${num(eg[n - 1] / tu[n - 1], 0)})</span>`)}
       ${sat('En büyük düşüş', `−%${nf(1).format(Math.abs(mdd))}`, 'dn')}${sat('En kötü yıl (reel)', pct(Math.min(...rl), 0), 'dn')}</div>
     <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu.</div>
+    <div class="note">Buradaki PPF getirisi temkinlidir: 2019-2025'te gerçek fonlar yılda 1-7 puan daha çok kazandırdı. Gerçek fon getirisiyle sistemin yıllık reel getirisi %25,7 yerine %25,4 çıkıyor (maliyet %0,20 için), çünkü beş ay boştaki para altın yerine PPF'de dururdu.</div>
     <div class="kr-b"><h4>Yıl yıl, yüzde</h4><div class="card tight gtab"><div class="gth"><span>Yıl</span><span>Sistem</span><span>Reel</span><span>BIST100</span><span>PPF</span><span>TÜFE</span></div>${YILLAR.map((y, i) => satir(y, i)).join('')}</div>
     <div class="note" style="margin-top:10px">* 2026: ${kisaTarih(g.veri_sonu)}'e kadar. Ayarlar'daki işlem maliyetin (${mal}, her alış ve satışta) kullanıldı${kisit ? '; değer simülasyonun sınırına (0 ile %0,6) çekildi' : ''}. Maliyeti değiştirirsen sayfa yeniden hesaplanır.</div></div>
     ${beklentiKarti(eg, tu)}
@@ -1031,6 +1032,8 @@ function ekranBugun() {
   if (bozuk.length) h += `<div class="banner red">${ICON.warn}<span>Alınamayan veri: ${bozuk.join(', ')}. Karar günündeysen işlemden önce <b data-act="saglik" style="text-decoration:underline;cursor:pointer">Sistem durumu</b>na bak.</span></div>`;
   if (V.toplam <= 0 && !p.holdings.length) return h + kurulumKarti();
   h += krBekle();
+  if (typeof dzUyari === 'function') h += dzUyari(); // rezerv erirken para ucuzlarsa bir kez söyler; kararı değiştirmez
+  if (typeof evUyari === 'function') h += evUyari(); // kredi faizi enflasyona yaklaşınca bir kez
   h += bolunmeKartlari(p);
   h += krTemettuKart(p);
   h += sokKarti(V);
@@ -1354,7 +1357,7 @@ function ekranListe() {
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
   const grafik = () => grSecili([['xu', 'BIST100', () => piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '')], ['dus', 'Düşüş', () => grDusKart('borsa')], ['sek', 'Sektörler', () => grHaritaKart()]]);
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
-  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
+  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => (typeof dzKart === 'function' ? dzKart() : '') + nabiz], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir
 }
 

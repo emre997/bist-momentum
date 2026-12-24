@@ -256,6 +256,8 @@ def hesapla(S, K, bugun, simdi, ppf=None):
         H.append({"h": m, "ad": "kira", "o": _r(e), "r": [_r(e + _q(d, .1)), _r(e + _q(d, .9))], "g": puan([abs(x) <= YAKIN["kira"] for x in d], 60), "kal": k, "tut": None})
     C["L"]["kira"] = {"x": _r(ort(S["IX"], ek(tb, 1))), "ay": ek(tb, 1), "H": H, "gec": []}
     C["yuz"] = _yuz(C, P, bu, ppf)
+    if (K.get("diger") or {}).get("L"):                                       # TÜİK dışındaki yıllık enflasyon ölçüleri (İTO, ENAG); yalnız gösterilir
+        C["diger"] = K["diger"]
     return C
 
 

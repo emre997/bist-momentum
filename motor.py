@@ -55,6 +55,7 @@ import grafik
 import sektor_beklenti
 import beklenti
 import tahmin
+import duzen
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
@@ -1385,6 +1386,15 @@ def main():
     except Exception as e:
         print("Piyasa nabzı hesaplanamadı:", type(e).__name__, e)
         kaynaklar["nabiz"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- Türkiye'nin bugünkü düzeni: Merkez Bankası rezervi, fonlama, kur, reel kur (yalnız bilgi; hiçbir karara girmez, hata ana akışı bozmaz)
+    duzen_cikti = json_oku(CIKTI, {}).get("duzen")
+    try:
+        rz, duzen_cikti, kaynaklar["duzen"] = duzen.uret(json_oku("rezerv.json", {}), gun, evds, ((nabiz_cikti or {}).get("faiz") or {}).get("simdi"), bugun)
+        json_yaz("rezerv.json", rz)
+        print("Düzen:", {k: v for k, v in duzen_cikti.items() if k != "seri"}, "|", kaynaklar["duzen"])
+    except Exception as e:
+        print("Düzen hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["duzen"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- nabız kartlarının «önümüzdeki dönem» bölümü: borsa, altın, konut (yalnız bilgi, hata ana akışı bozmaz)
     try:
         eski_on = (json_oku(CIKTI, {}).get("nabiz") or {}).get("on")
@@ -1504,7 +1514,7 @@ def main():
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
                                        "realRateRule", "realRateThresholdPct")},
         "market": piyasa,
-        "nabiz": nabiz_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
+        "nabiz": nabiz_cikti, "duzen": duzen_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,
                 "dailyNet": round(float(ppf_net.iloc[-1]) * 100, 5) if ppf_net is not None else None,
                 "ret12": r2(ppf_12(gun) * 100, 1) if ppf_net is not None else None,

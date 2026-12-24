@@ -4,6 +4,10 @@
 
 const HN_DUSUS = 0.33;   // testte (gerçekçi emirlerle) en derin düşüş
 const HN_PAY = 2;        // erken ödeme, PPF'yi en az bu kadar puan geçmeli (PPF'deki para elinin altında durur)
+const HN_VERGI = 1.30;   // konut dışı tüketici kredisinde faizin üstüne binen vergi: KKDF %15 + BSMV %15. İş Bankası örneğiyle denendi: 400.000 TL, aylık %3,4, 24 ay → 27.375 TL taksit
+/* BES devlet katkısı: oran 1 Ocak 2026'dan beri %20 (önce %30), üst sınır yıllık brüt asgari ücretin %20'si. Rakamlar 15 günlük görevde denetlenir. */
+const HN_BES = { yil: 2027, oran: 20, ust: 103118, yatan: 515592, once: 79272 };
+const hnFz = (H) => (H.konut || H.fz === null ? H.fz : H.fz * HN_VERGI); // taksiti belirleyen gerçek aylık faiz
 const HN_SAYI = ['gelir', 'gider', 'taksit', 'nakit', 'borc', 'fz', 'n'];
 
 function hnOku() {
@@ -27,8 +31,8 @@ const hnTam = (H) => H.gelir > 0 && H.gider > 0 && H.nakit !== null;
 function hnKredi(H) { // borç ve vade, girildiği günden bugüne kendiliğinden azalır
   if (!(H.taksit > 0) || !(H.borc > 0) || H.fz === null || !(H.n >= 1)) return null;
   const b = bugunIso(), t = H.kt || b, m = Math.max(0, (Number(b.slice(0, 4)) - Number(t.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(t.slice(5, 7)));
-  const K = kyKredi(H.borc, H.fz, Math.round(H.n)); if (m >= K.n) return null;
-  return { borc: K.kalan(m), n: K.n - m, fz: H.fz, taksit: K.taksit };
+  const fz = hnFz(H), K = kyKredi(H.borc, fz, Math.round(H.n)); if (m >= K.n) return null;
+  return { borc: K.kalan(m), n: K.n - m, fz, taksit: K.taksit };
 }
 function hnErken(fz, n, ceza) { // bugün 1 TL anapara kapatmanın yıllık getirisi (%): kapatılan taksitlerin iç verimi, ceza düşülmüş
   const i = fz / 100, q = i > 0 ? i / (1 - Math.pow(1 + i, -n)) : 1 / n, P = 1 + ceza / 100;
@@ -76,11 +80,20 @@ function hnSonuc(H, sistem) {
   }
   const kayTl = P.sistem * HN_DUSUS, zyf = !D.market.ok, yr = (typeof bostaDurum === 'function' ? bostaDurum(pfOku()).secim : null) === 'ALTIN' ? 'altın fonunda' : 'PPF\'de';
   A.push(adim(A.length + 1, 'Sistem', P.bos ? (simdi === 's' ? 'sm' : '') : 'tm', `${P.sistem >= 1 ? `İçinde ${tl(P.sistem)} var. Testteki gibi %${nf(0).format(HN_DUSUS * 100)} düşse kaybın ${tl(kayTl)}, yani ${nf(1).format(kayTl / P.cik)} aylık gider. ` : ''}Sınırın ${H.kayip} aylık gider: en çok ${tl(Math.round(P.sinir / 1000) * 1000)}.${P.bos ? (zyf ? ` Borsa zayıf olduğu için eklenen para şimdilik ${yr} bekler.` : '') : ' Sınıra ulaştın, fazlası dışarıda birikir.'}`));
-  return `${bas}${dug}<div class="hn-s">Neden bu sıra?</div>${A.join('')}`;
+  return `${bas}${dug}<div class="hn-s">Neden bu sıra?</div>${A.join('')}${hnBes(P)}`;
+}
+function hnBes(P) { // bilgi satırı: hesaba girmez, uzun vadeli birikim için seçenek
+  const B = HN_BES, ay = 1000, kat = (y) => (Math.pow(1 + B.oran / 100, 1 / y) - 1) * 100;
+  const ic = `<p>Kendi adına yatırdığın paraya devlet <b>%${B.oran}</b> ekler. ${ay.toLocaleString('tr-TR')} TL yatırana ${num(ay * B.oran / 100)} TL. Oran 1 Ocak 2026'da %30'dan %20'ye indi.</p>${bks('En çok devlet katkısı', tl(B.ust), '', `${B.yil} için; ${B.yil - 1} için ${tl(B.once)}`)}${bks('Buna ulaşmak için yatırman gereken', tl(B.yatan), '', `${B.yil} yılı toplamı`)}
+    <h4>Katkının ne kadarı senin olur?</h4>${bks('3 yıldan önce ayrılırsan', 'hiçbiri')}${bks('3–6 yıl arası', '%15')}${bks('6–10 yıl arası', '%35')}${bks('10 yıldan sonra', '%60')}${bks('10 yıl ve 56 yaşla emeklilik', 'tamamı')}
+    <div class="yol-k"><b>Yılda kaç puan eder?</b> Katkı bir kez eklenir. Paran 10 yıl durursa yılda yaklaşık ${virgul(kat(10), 1)}, 5 yıl durursa ${virgul(kat(5), 1)} puan ek getiri demektir. İçindeki fonu sen seçersin; asıl sonucu fonun getirisi belirler.</div>
+    <div class="yol-k">Güvenlik paran ve pahalı borcun bitmeden, birkaç yıl içinde lazım olacak parayla girme.</div>`;
+  return `<div class="hn-a hn-bes"><i>+</i><div><b>BES bir seçenek mi?</b><span>${P.eks ? 'Önce güvenlik parası. ' : ''}Uzun vadeli birikime devlet %${B.oran} ekliyor, ama tamamını almak için emekliliğe kadar kalmak gerekir. ${dok('hnBes', 'Şartları', 'BES devlet katkısı', ic)}</span></div></div>`;
 }
 function hnUyari(H) { // girilen borç, faiz ve vade taksitle uyuşuyor mu?
-  const K = hnKredi({ ...H, kt: null }); if (!K || Math.abs(K.taksit / H.taksit - 1) < 0.1) return '';
-  return `<div class="is-uy" style="margin-top:8px">Bu borç, faiz ve vadeye göre taksit yaklaşık ${tl(Math.round(K.taksit))} olmalı. Rakamları kontrol et.</div>`;
+  const K = hnKredi({ ...H, kt: null }), vergi = !H.konut && H.fz > 0 ? `<div class="note" style="margin-top:6px">Konut dışı kredide faize vergi biner: girdiğin aylık %${virgul(H.fz, 2)}, KKDF ve BSMV ile <b>%${virgul(hnFz(H), 2)}</b> olur. Hesap bununla yapılır.</div>` : '';
+  if (!K || Math.abs(K.taksit / H.taksit - 1) < 0.1) return vergi;
+  return `${vergi}<div class="is-uy" style="margin-top:8px">Bu borç, faiz ve vadeye göre taksit yaklaşık ${tl(Math.round(K.taksit))} olmalı. ${H.konut ? 'Rakamları kontrol et.' : 'Bankanın yazdığı vergisiz faizi gir; vergiyi ben ekliyorum.'}</div>`;
 }
 function hnForm(H) {
   const gir = (k, et, mod = 'numeric', ph = '') => `<label class="f ky-f">${et}<input class="in" inputmode="${mod}" data-hn="${k}" value="${H[k] === null ? '' : mod === 'decimal' ? virgul(H[k], 3) : nf(0).format(H[k])}" placeholder="${ph}" aria-label="${et}"></label>`;
@@ -95,7 +108,7 @@ function hnForm(H) {
 }
 function haneKarti(V) {
   const H = hnOku(), acik = !!KY.ac.hane;
-  const nas = `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır.</p><p><b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. Aynı PPF fonunda durabilir ama sisteme eklenmez.</p><p><b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir.</p><p><b>3) Sistem:</b> testteki en derin düşüşte (%${nf(0).format(HN_DUSUS * 100)}) kaybın seçtiğin sınırı geçmeyecek kadar.</p><p>Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`;
+  const nas = `Artan para = gelir − gider − taksit. Sırayla üç yere bakılır.</p><p><b>1) Güvenlik parası:</b> iki maaşta 3, tek maaşta 6 aylık gider. PPF'de durabilir ama sisteme eklenmez. Hepsini tek fonda tutma: bir kısmı başka bir kurumun PPF'sinde ya da vadesiz/kısa vadeli mevduatta dursun. Eylül 2026'da 7 portföy şirketinin 131 fonu işleme kapatıldı ve parası olanlar bir süre çekemedi. Mevduatta ise kişi ve banka başına 1 milyon 600 bin TL'ye kadar devlet güvencesi var (1 Ocak 2027'ye kadar 1 milyon 200 bin).</p><p><b>2) Kredi:</b> erken ödemenin getirisi PPF'nin bugünkü net getirisini en az ${HN_PAY} puan geçerse önce borç azaltılır. Konut kredisinde erken ödeme cezasının yasal üst sınırı (kalan vade 36 aya kadarsa %1, uzunsa %2) düşülür, diğer kredilerde ceza yoktur. Konut dışındaki kredilerde (ihtiyaç, taşıt, kart) faizin üstüne %30 vergi biner: %15 KKDF ve %15 BSMV. Bankanın söylediği oran vergisizdir, hesap vergili oranla yapılır. PPF faizi değişir, kredi faizin sabit kalır; faizler düşerse cevap değişebilir.</p><p><b>3) Sistem:</b> testteki en derin düşüşte (%${nf(0).format(HN_DUSUS * 100)}) kaybın seçtiğin sınırı geçmeyecek kadar.</p><p>Bunlar sabit kuralların hesabıdır, kişiye özel yatırım danışmanlığı değildir. Rakamlar yalnız bu telefonda durur, yedek dosyasına girmez.`;
   return `<div class="card" id="hane">${kb('Hane bütçem', { i: bi('n_hane', 'Nasıl hesaplandı?', `<p>${nas}</p>`) })}<div id="hnSonuc">${hnSonuc(H, V.toplam)}</div>
     <details class="ky-det" style="margin-top:14px${!acik && !hnTam(H) ? ';display:none' : ''}" data-kyd="hane" ${acik ? 'open' : ''}><summary><span class="ky-sum-t">Rakamlarımı gir ya da değiştir</span><i class="ky-chev"></i></summary><div class="ky-det-b">${hnForm(H)}</div></details></div>`;
 }

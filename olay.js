@@ -3,12 +3,12 @@
    grafik.js ve kiyas.js'ten sonra yüklenir. */
 'use strict';
 
-let OL = [];
-const olUygula = (x) => { if (!(x && Array.isArray(x.L) && x.L.length)) return false; OL = x.L.filter((o) => o && /^\d{4}-\d\d-\d\d$/.test(o.t) && o.ad && o.y); return true; };
+let OL = [], OL_KM = null; // OL_KM: kamu bankası konut kampanyası (15 günlük görevde yenilenir)
+const olUygula = (x) => { if (!(x && Array.isArray(x.L) && x.L.length)) return false; OL = x.L.filter((o) => o && /^\d{4}-\d\d-\d\d$/.test(o.t) && o.ad && o.y); OL_KM = x.kampanya && x.kampanya.m ? x.kampanya : null; return true; };
 olUygula(store.get('olaylar', null));
-fetch('olaylar.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((x) => { if (x && JSON.stringify(x.L) !== JSON.stringify(OL) && olUygula(x)) { store.set('olaylar', x, true); if (window.BM_CIZ && !document.querySelector('#bk') && /^#(liste|altin|kiyas|rapor)/.test(location.hash)) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
+fetch('olaylar.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((x) => { const km = x && JSON.stringify(x.kampanya || null) !== JSON.stringify(OL_KM); if (x && (km || JSON.stringify(x.L) !== JSON.stringify(OL)) && olUygula(x)) { store.set('olaylar', x, true); if (window.BM_CIZ && !document.querySelector('#bk') && (/^#(liste|altin|kiyas|rapor)/.test(location.hash) || (km && /^(#bugun.*)?$/.test(location.hash)))) window.BM_CIZ(); } }).catch(() => { /* çevrimdışı: saklanan kopya */ });
 
-const OL_K = { faiz: 'Faiz kararı', kur: 'Kur', siyaset: 'Siyaset', dunya: 'Dünya', piyasa: 'Piyasa', olay: 'Olay' };
+const OL_K = { faiz: 'Faiz kararı', kur: 'Kur', siyaset: 'Siyaset', dunya: 'Dünya', piyasa: 'Piyasa', olay: 'Olay', karar: 'Devlet kararı' };
 const olAd = (o) => o.ad, olR = (x) => (x === null || x === undefined ? '–' : grP(x, Math.abs(x) < 10 ? 1 : 0)), olS = (x) => (x === null || x === undefined || Math.abs(x) < 0.05 ? '' : x > 0 ? 'up' : 'dn');
 function olEtki(o) { // olaydan önceki kapanışa göre: ilk iş günü, 1 hafta, 1 ay
   const r = GRF && GRF.ol && GRF.ol[o.t + (o.g ? 'g' : '')]; if (!r) return '';

@@ -18,7 +18,7 @@ function gvYakin(k, g) { // son iki yıl satırı: aralıkta kaçı tuttu, ihtim
 }
 function gvMadde(k, g) {
   const n = g.n >= 80 ? `${g.n}'den çok` : String(g.n);
-  return [[g.q[0], g.q[0] ? 'Sonuçlara bakmadan koyduğum sınavı geçti' : /^gec/.test(k) ? 'Ayarı sınanamadı' : 'Sınavı tam geçemedi'], [g.q[1], g.q[1] ? `Yeterince örnek var: ${n} ayrı dönem` : `Örnek az: ${n} ayrı dönem, en az 8 gerekiyordu`], [g.q[2], gvYakin(k, g)]]
+  return [[g.q[0], g.r ? (g.q[0] ? 'Bugünkü faiz düzeninde normalden en az 10 puan ayrılıyor' : 'Bugünkü faiz düzeninde normale yakın: fark 10 puanın altında') : g.q[0] ? 'Sonuçlara bakmadan koyduğum sınavı geçti' : /^gec/.test(k) ? 'Ayarı sınanamadı' : 'Sınavı tam geçemedi'], [g.q[1], g.q[1] ? `Yeterince örnek var: ${n} ayrı dönem` : `Örnek az: ${n} ayrı dönem, en az 8 gerekiyordu`], [g.q[2], gvYakin(k, g)]]
     .map(([ok, t]) => `<div class="gv-m${ok ? ' ok' : ''}"><i></i><span>${t}</span></div>`).join('');
 }
 const GV_NOT = '<div class="note" style="margin-top:9px">İşaret «yükselir» demek değildir; bu hesabın geçmişte tutup tutmadığını söyler. Yeni sonuçlar geldikçe kendiliğinden yükselir ya da düşer.</div>';
@@ -44,7 +44,7 @@ function anBorsa() {
 }
 function anBorsaNeden() { // dönemin haberi + faizin yönü + yabancı
   const R = D.donem && D.donem.borsa, N = R && R.now, ne = !D.market.ok && N && typeof dnBul === 'function' ? dnBul(DN_BORSA, N.s) : null, O = nbOn().borsa, B = D.nabiz && D.nabiz.yab, L = [];
-  if (O && O.faiz && O.faiz.once !== null) { const f = O.faiz.v - O.faiz.once; L.push(`Faiz 6 ayda %${nf(0).format(O.faiz.once)}'${kyEk(Math.round(O.faiz.once))} %${nf(0).format(O.faiz.v)}'${kyEkE(Math.round(O.faiz.v))} ${f >= 1 ? 'çıktı, para risksiz yerde kalıyor' : f <= -1 ? 'indi, borsanın rakibi zayıflıyor' : 'geldi, belirgin değişmedi'}.`); }
+  if (O && O.faiz && O.faiz.once !== null) { const f = O.faiz.v - O.faiz.once; L.push(`Faiz 6 ayda %${nf(0).format(O.faiz.once)}'${kyEk(Math.round(O.faiz.once))} %${nf(0).format(O.faiz.v)}'${kyEkE(Math.round(O.faiz.v))} ${f >= 1 ? 'çıktı, para PPF ve mevduatta kalıyor' : f <= -1 ? 'indi, borsanın rakibi zayıflıyor' : 'geldi, belirgin değişmedi'}.`); }
   if (B) L.push(`Yabancı son 4 haftada ${B.d4 > 100 ? 'alıyor' : B.d4 < -100 ? 'satıyor' : 'kararsız'}.`);
   return `${ne ? `Dönemi başlatan: ${ne[1].toLocaleLowerCase('tr').replace(/^abd/, 'ABD')}. ` : ''}${L.join(' ')}`;
 }

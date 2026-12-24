@@ -10,7 +10,8 @@ import json
 import numpy as np
 import pandas as pd
 
-SURUM = 1
+SURUM = 2                                          # 2: her halka için üç dönem sayısı (EK 44: 2018 ve Haziran 2023 öncesi/sonrası)
+DONEM = ("2018-01-01", "2023-06-01")
 BAS = "2003-01-01"
 SERI = dict(faiz="^TNX", dxy="DX-Y.NYB", ons="GC=F", usd="TRY=X", spx="^GSPC", petrol="CL=F")   # xu motordan gelir
 PUAN = {"faiz"}                                    # yüzde değil puan farkı
@@ -35,6 +36,12 @@ def haftalik(G, son):
     return T[(T.index >= BAS) & (T.index <= son)]
 
 
+def donemler(ix):
+    """2003-2017, 2018-Mayıs 2023, Haziran 2023 sonrası: bağlar dönemden döneme değişti."""
+    a, b = (pd.Timestamp(x) for x in DONEM)
+    return [np.array(ix < a), np.array((ix >= a) & (ix < b)), np.array(ix >= b)]
+
+
 def esikler(T):
     return {k: (float(T[k].quantile(.8)), float(T[k].quantile(.2))) for k in T.columns}
 
@@ -53,7 +60,8 @@ def hesapla(T):
             tum.append((kid, y, t, s))
             if bool(t.iloc[-1]):
                 H.append({"id": kid, "y": y, "a": round(float(sat[a]), 2), "b": round(float(sat[b]), 2), "ok": int(s.iloc[-1]),
-                          "n": int(t.iloc[:-1].sum()), "k": int((t & s).iloc[:-1].sum()), "baz": int(round(float(s[ok].mean()) * 100))})
+                          "n": int(t.iloc[:-1].sum()), "k": int((t & s).iloc[:-1].sum()), "baz": int(round(float(s[ok].mean()) * 100)),
+                          "d": [[int(t[m].iloc[:-1 if m[-1] else None].sum()), int((t & s)[m].iloc[:-1 if m[-1] else None].sum()), int(round(float(s[ok & m].mean()) * 100))] for m in donemler(T.index)]})
     gec = [[g.date().isoformat(), [[kid, y, int(s.loc[g])] for kid, y, t, s in tum if bool(t.loc[g])]] for g in T.index[-13:-1]]
     # haftanın en sıra dışı hareketi ve ondan sonraki 4 hafta
     sira = {k: float((T[k].abs() <= abs(sat[k])).mean()) for k in SERI if pd.notna(sat[k])}

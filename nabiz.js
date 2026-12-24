@@ -13,14 +13,14 @@ const NB_GECMIS = {
 /* 2 = önceden konan ölçütü geçti, 1 = kısmen, yok = geçmedi (EK 28, 23 Aralık 2026; ölçüt: 10 puan fark, 3/6/12 ayda ve iki yarıda aynı yön, en az 5 ayrı dönem) */
 const NB_KANIT = { ucuz: 1, yon: 1, oyn: 1, aPpf: 2, aReel: 1, kHiz: 2, kFaiz: 2 };
 Object.assign(NB_GECMIS, {
-  yon: '<b>Biraz.</b> 2000\'den beri faiz 6 ayda en az 1 puan düştüğünde BIST100 sonraki 12 ayda PPF\'yi %69, yükseldiğinde %52 oranında geçti (normal %54). Ama dönemin ilk yarısında tersi görülmüştü; fark son yıllardan geliyor.',
-  oyn: '<b>Biraz, ama beklediğimin tersi.</b> Dalgalanma ortanın üstündeyken BIST100 sonraki 12 ayda PPF\'yi %70, altındayken %46 oranında geçti. Sert dönemler çoğu zaman iyi başlangıç olmuş. Sistem yine de borsanın ortalamasını geçmesini bekler.',
-  aPpf: '<b>Evet.</b> 2001\'den beri altın 12 ayda PPF\'nin önündeyken sonraki 12 ayda da %82 oranında önde kaldı; gerideyken %46. Yalnız 2010 sonrasına bakınca %88 ve %55. Sistemin altın kuralı da buna dayanıyor.',
-  aReel: '<b>Biraz.</b> Faiz enflasyonun altındayken altın sonraki 12 ayda PPF\'yi %76, üstündeyken %65 oranında geçti. Ama dönemin ilk yarısında tersi görülmüştü.',
+  yon: '<b>Biraz.</b> 2000\'den beri faiz 6 ayda en az 1 puan düştüğünde BIST100 sonraki 12 ayda PPF\'yi %68, yükseldiğinde %51 oranında geçti (normal %53). Enflasyona göre de aynı: %71 ve %43. Ama dönemin ilk yarısında tersi görülmüştü; fark son yıllardan geliyor.',
+  oyn: '<b>Biraz, ama beklediğimin tersi.</b> Dalgalanma ortanın üstündeyken BIST100 sonraki 12 ayda PPF\'yi %70, altındayken %44 oranında geçti. Sert dönemler çoğu zaman iyi başlangıç olmuş. Sistem yine de borsanın ortalamasını geçmesini bekler.',
+  aPpf: '<b>Evet.</b> 2001\'den beri altın 12 ayda PPF\'nin önündeyken sonraki 12 ayda da %82 oranında önde kaldı; gerideyken %46. Yalnız 2010 sonrasına bakınca %88 ve %55. Bugünkü gibi PPF enflasyonun üstünde kazandırırken fark daha da belirgin: %75 ve %42. Sistemin altın kuralı da buna dayanıyor.',
+  aReel: '<b>Biraz.</b> PPF bir yıl boyunca enflasyonun altında kaldıysa altın sonraki 12 ayda onu %79, üstünde kazandırdıysa %61 oranında geçti. Ama dönemin ilk yarısında tersi görülmüştü.',
   aUs: '<b>Hayır, hatta tersi.</b> Faiz yükselirken altın o günlerde düşer. Ama 6 ayda yükselmiş olması sonrasını söylemedi: sonraki 12 ayda altın PPF\'yi %81, faiz düşerken %70 oranında geçti (2003\'ten beri).',
   aUsd: '<b>Hayır, hatta tersi.</b> Dolar güçlenirken altın o günlerde zorlanır. 6 ayda güçlenmiş doların ardından altın sonraki 12 ayda PPF\'yi %76, zayıflamış doların ardından %65 oranında geçti.',
   aPah: '<b>Ölçmeye yetmiyor.</b> Ons bu kadar pahalıyken sonraki 12 ayda PPF\'yi %69 oranında geçti, normali %81. Ama yalnız 4 ayrı dönem var; hüküm verilmez.',
-  kHiz: '<b>Evet, en güçlü gösterge bu.</b> Konut fiyatı yavaş döner. İstanbul\'da fiyat 3 ay enflasyonu geçtiyse sonraki 6 ayda da %81 oranında geçti; geride kaldıysa %30. Türkiye genelinde %78 ve %32. İki yarıda da aynı.',
+  kHiz: '<b>Evet, en güçlü gösterge bu.</b> Konut fiyatı yavaş döner. İstanbul\'da fiyat 3 ay enflasyonu geçtiyse sonraki 6 ayda da %86 oranında geçti; geride kaldıysa %23. Türkiye genelinde %81 ve %27. İki yarıda da aynı. Ocak zamlarının etkisi ayıklanınca İstanbul\'da isabet %77\'den %82\'ye çıktı.',
   kFaiz: '<b>Evet, ama daha zayıf.</b> Kredi faizi 6 ayda en az 1 puan düştüyse İstanbul\'da fiyat sonraki 6 ayda enflasyonu %62, yükseldiyse %51 oranında geçti (Türkiye %67 ve %51). Asıl farkı, fiyat zaten yavaşlamışken yaratıyor.',
   kSatis: '<b>Hayır.</b> Satışın geçen yıldan çok ya da az olması sonraki fiyatı ayırmadı (6 ayda %53\'e %54). İpotekli satışın payı da ayırmadı.',
   kKira: '<b>Hayır.</b> Kiranın fiyattan hızlı artması sonrasında fiyatı yükseltmedi, tersi görüldü. Ama 2019\'dan beri yalnız 2-3 dönem var.',
@@ -85,7 +85,7 @@ function nabizKarti() {
   if (O && O.faiz && O.faiz.once !== null) {
     const f = O.faiz.v - O.faiz.once, ad = f <= -1 ? 'Düşüyor' : f >= 1 ? 'Yükseliyor' : 'Yatay';
     son.push(nbSatir('yon', 'Faiz hangi yönde?', ad, f >= 1 ? 'dn' : f <= -1 ? 'up' : '', `PPF net %${nf(0).format(O.faiz.v)}, 6 ay önce %${nf(0).format(O.faiz.once)}`,
-      `${nbCizgi([{ a: O.faiz.seri, renk: 'var(--txt)' }], "PPF'nin yıllık net faizi, son 2 yıl", '2 yıl önce', kyAy(O.faiz.ay))}<div class="yol-k">PPF'nin aylık net getirisinin yıllık karşılığı, son 2 ayın ortalaması. Faiz düşerken para borsaya dönmeye başlar, yükselirken risksiz yerde kalır.</div>`, grMini(O.faiz.seri)));
+      `${nbCizgi([{ a: O.faiz.seri, renk: 'var(--txt)' }], "PPF'nin yıllık net faizi, son 2 yıl", '2 yıl önce', kyAy(O.faiz.ay))}<div class="yol-k">PPF'nin aylık net getirisinin yıllık karşılığı, son 2 ayın ortalaması. Faiz düşerken para borsaya dönmeye başlar, yükselirken PPF ve mevduatta kalır.</div>`, grMini(O.faiz.seri)));
   }
   if (O && O.oyn) {
     const y = O.oyn, sert = y.yz >= 50;
@@ -114,7 +114,7 @@ function nabizKarti() {
     const sat = (t, x) => x ? `<div class="nb-t"><span>${t}</span><span>${nbY(x.rate, 1)}</span><span>${nbY(x.infl12, 1)}</span><b>${x.real >= 0 ? '+' : '−'}${nf(1).format(Math.abs(x.real))}</b></div>` : '';
     h.push(nbSatir('faiz', 'Faiz borsaya rakip mi?', ad, '', `enflasyonun ${nf(1).format(Math.abs(r))} puan ${r >= 0 ? 'üstünde' : 'altında'}${f === null || Math.abs(f) < 1 ? '' : f > 0 ? ', fark açılıyor' : ', fark daralıyor'}`,
       `<div class="nb-t h"><span></span><span>PPF faizi</span><span>Enflasyon</span><span>Fark</span></div>${sat('Şimdi', F.simdi)}${sat('3 ay önce', F.ay3)}${sat('1 yıl önce', F.yil1)}
-      <div class="yol-k">Faiz enflasyonun ne kadar üstündeyse para risksiz yerde o kadar rahat kazanır, borsaya gelmesi zorlaşır. Fark brüt faizle, son açıklanan 12 aylık enflasyona göredir.</div>`, grMini(F.seri && F.seri.length > 5 ? F.seri : null)));
+      <div class="yol-k">Faiz enflasyonun ne kadar üstündeyse para PPF ve mevduatta o kadar rahat kazanır, borsaya gelmesi zorlaşır. Fark brüt faizle, son açıklanan 12 aylık enflasyona göredir.</div>`, grMini(F.seri && F.seri.length > 5 ? F.seri : null)));
   }
   // 4) yabancı
   let yab = '';
@@ -152,7 +152,18 @@ function nbBorsaOn(O) {
 }
 
 /* ---------- altın nabzı (Altın ekranı) ---------- */
-const NB_ALTIN = { onde: [63, 74, 82], geride: [49, 48, 46], normal: [60, 67, 71] }; // sonraki 3/6/12 ayda PPF'yi geçme oranı, 2001'den beri ay sonları
+/* Oranlar üç ayrı sayımla: bütün yıllar, PPF enflasyonun üstünde kazandırırken (arti), altında kalırken (eksi). Hangisinin gösterileceğini duzen.js'teki «Bugünkü düzen / Bütün yıllar» seçimi belirler.
+   PPF'nin geçmişi gerçek fon getirileriyle düzeltildikten sonra hepsi yeniden sayıldı (EK 47). n: [ay, ayrı dönem]; ongoru.py'deki ORAN ile aynı kalmalı. */
+const NB_ALTIN = { // sonraki 3/6/12 ayda PPF'yi geçme oranı, 2001'den beri ay sonları
+  hepsi: { onde: { p: [62, 73, 82], n: [216, 7] }, geride: { p: [49, 48, 46], n: [85, 7] }, normal: [58, 66, 71] },
+  arti: { onde: { p: [58, 63, 75], n: [86, 10] }, geride: { p: [49, 44, 42], n: [55, 6] }, normal: [55, 55, 61] },
+  eksi: { onde: { p: [64, 80, 85], n: [130, 8] }, geride: { p: [50, 57, 53], n: [30, 4] }, normal: [61, 76, 79] }
+};
+function nbTab(T, hal) { // { v, N, mod, yakin, yok }: seçilen düzenin oranı; benzeri azsa en yakın durum, o da yoksa bütün yıllar
+  const m = typeof dzMod === 'function' ? dzMod() : 'hepsi', S = T[m] || T.hepsi, v = S[hal], ok = (x) => x && (m === 'hepsi' || dzYeter(x.n));
+  return ok(v) ? { v, N: S.normal, mod: m } : ok(S.geri) ? { v: S.geri, N: S.normal, mod: m, yakin: true } : { v: T.hepsi[hal], N: T.hepsi.normal, mod: 'hepsi', yok: m !== 'hepsi' };
+}
+const nbSecim = () => (typeof dzSecim === 'function' ? dzSecim() : ''), nbSozD = (m) => (typeof DZ_SOZ === 'object' ? DZ_SOZ[m] : 'bütün yıllarda');
 function altinNabzi() {
   const O = nbOn().altin, G = D && D.gold, t = G && G.today; if (!O || !t || t.ppf12 === null || t.ppf12 === undefined) return '';
   const onde = t.ret12m > t.ppf12, fk = t.ret12m - t.ppf12, T = G.trigger, R = t.real, h = [], us = O.us, dx = O.dxy, uf = us ? us.v - us.once : null, df = dx ? (dx.v / dx.once - 1) * 100 : null, c = G.chart || {};
@@ -167,38 +178,59 @@ function altinNabzi() {
   if (O.ons) h.push(nbSatir('aPah', 'Altın pahalı mı?', O.ons.yz >= 90 ? 'Pahalı' : O.ons.yz <= 50 ? 'Ucuz' : 'Orta', '', `zirvesinin %${Math.abs(O.ons.dus)} altında, geçmişine göre ${O.ons.yz >= 90 ? 'yine yüksek' : O.ons.yz <= 50 ? 'düşük' : 'ortalarda'}`,
     `${nbCizgi([{ a: O.ons.seri, renk: 'var(--gold)' }], 'Ons altın, ABD enflasyonundan arındırılmış', kyAy(O.ons.bas), 'bugün')}<div class="yol-k">Ons altın ${num(O.ons.p)} dolar. ABD enflasyonundan arındırınca 2000'den beri ayların %${O.ons.yz} kadarında bundan ucuzdu; zirvesinin %${Math.abs(O.ons.dus)} altında.</div>`, grMini(O.ons.seri.slice(-40))));
   const ruzgar = uf === null || df === null ? '' : uf >= .25 && df >= 1 ? 'ABD faizi ve dolar yükseliyor, altını zorluyor.' : uf <= -.25 && df <= -1 ? 'ABD faizi ve dolar geriliyor, altını rahatlatıyor.' : 'ABD faizi ve dolar karışık.';
-  const N = NB_ALTIN, d = onde ? N.onde : N.geride, c3 = ['3 ay', '6 ay', '12 ay'];
-  const gec = nbIhtimal('aGec', "Altın PPF'yi geçer mi?", c3.map((x, i) => [`${x}da`, d[i], d[i], N.normal[i]]), `<u class="nb-im"></u>normalde %${N.normal[2]}, altın ${onde ? 'öndeyken' : 'gerideyken'} %${d[2]} (12 ay)`,
-    `<p>2001'den beri altın 12 ayda PPF'nin ${onde ? 'önündeyken' : 'gerisindeyken'} sonraki aylarda PPF'yi hangi sıklıkta geçti?</p>${c3.map((x, i) => bks(`${x} sonra`, `%${d[i]}`, '', `normalde %${N.normal[i]}`)).join('')}<div class="yol-k">${onde ? '216 ay, 7 ayrı dönem.' : '85 ay, 8 ayrı dönem.'} 2010 öncesinin PPF getirisi gecelik faizden tahmindir. Yalnız 2010 sonrasında: öndeyken %88, gerideyken %55.</div>`, ['altin3', 'altin6', 'altin12']);
+  const TB = nbTab(NB_ALTIN, onde ? 'onde' : 'geride'), d = TB.v.p, N = TB.N, HP = NB_ALTIN.hepsi, hd = HP[onde ? 'onde' : 'geride'], c3 = ['3 ay', '6 ay', '12 ay'], hepsi = TB.mod === 'hepsi';
+  const gec = nbIhtimal('aGec', "Altın PPF'yi geçer mi?", c3.map((x, i) => [`${x}da`, d[i], d[i], N[i]]), `<u class="nb-im"></u>${hepsi ? 'normalde' : 'bu düzende normali'} %${N[2]}, altın ${onde ? 'öndeyken' : 'gerideyken'} %${d[2]} (12 ay)`,
+    `<p>2001'den beri, altın 12 ayda PPF'nin ${onde ? 'önündeyken' : 'gerisindeyken'}${hepsi ? '' : ` ve ${nbSozD(TB.mod)}`}, sonraki aylarda PPF'yi hangi sıklıkta geçti?</p>${c3.map((x, i) => bks(`${x} sonra`, `%${d[i]}`, '', `normalde %${N[i]}`)).join('')}<div class="yol-k">${TB.v.n[0]} ay, ${TB.v.n[1]} ayrı dönem. 2010 öncesinin PPF getirisi gecelik faizden tahmindir. Yalnız 2010 sonrasında, bütün yıllar: öndeyken %88, gerideyken %55.</div>
+    ${hepsi ? '' : `<h4>Bütün yıllara bakınca</h4>${c3.map((x, i) => bks(`${x} sonra`, `%${hd.p[i]}`, '', `normalde %${HP.normal[i]}`)).join('')}<div class="yol-k">Bu sayımın çoğu, faizin enflasyonun altında tutulduğu yıllardan geliyor. O yıllarda PPF'yi geçmek kolaydı.</div>`}`, hepsi ? null : ['altin3', 'altin6', 'altin12']);
   const ih = O.ih ? nbIhtimal('aIh', 'Boştaki para altına geçer mi?', c3.map((x, i) => [`${x} içinde`, O.ih[i], O.ih[i]]), nbSozler(O.ih, c3),
     `<p>Sistemin altın kuralı: ay sonunda altın fonunun 12 aylık net getirisi PPF'yi en az ${virgul(cfg('idleMarginPts', 5), 0)} puan geçerse para altına geçer. Bunun olma ihtimali:</p>${c3.map((x, i) => bks(`${x} içinde`, nbPay(O.ih[i]))).join('')}<div class="yol-k">Gram altın için bugünkü dalgalanmayla 4.000 olası yol kurulur, PPF'nin bugünkü hızla sürdüğü varsayılır. Faiz enflasyonun altına inerse de altına geçilir; bu ihtimal hesaba dahil değil.</div><div class="yol-k"><b>Tuttu mu?</b> 2010'dan beri normal orandan belirgin iyi bildi, ama PPF'de geçen yalnız 50 kadar ay var. Örnek az, kaba bir fikir say.</div>`, ['gec3', 'gec6', 'gec12']) : '';
   const ar = nbAralik('aAr', 'Gram altın nerede olur?', O.p, [['1 ay sonra', O.ar]], NB_TUTTU('gram altının', "2009'dan beri her hafta denendi: 10 aralığın 8'i tuttu.") + '<div class="yol-k">3 aylık aralık son yıllarda yeterince tutmadı (%68), bu yüzden göstermiyorum.</div>', ['a1']);
   const bek = T ? `${kisaTarih(T.date)} kapanışında gram altın ${num(T.need)} TL'nin ${T.side === 'giris' ? 'üstündeyse para altına geçer' : 'altındaysa para PPF\'ye döner'} (şimdi ${num(T.now)}, ${T.pct >= 0 ? `%${nf(0).format(T.pct)} yükselmeli` : `%${nf(0).format(-T.pct)} düşmeli`}).${T.side === 'giris' && R && R.real >= 0 ? ' Faiz enflasyonun altına inerse de geçer.' : ''}` : '';
-  return `<div class="card" id="altinnabiz">${kb('Altın nabzı', { i: bi('anabiznot', 'Altın nabzı', NB_NOT('Altının')) })}${ucSatir(`Altın PPF'nin ${onde ? 'önünde' : 'gerisinde'}. ${ruzgar}`, anAltinNeden(O, t, uf, df), anAltin())}${nbAltinDegisti(O, t)}${nbBolum('Önümüzdeki dönem')}${gec}${ih}${ar}${bek ? `<div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div>` : ''}${nbSenAltin(O)}${nbBolum('Göstergeler')}${h.join('')}${nbKarneAltin()}</div>`;
+  return `<div class="card" id="altinnabiz">${kb('Altın nabzı', { i: bi('anabiznot', 'Altın nabzı', NB_NOT('Altının')) })}${ucSatir(`Altın PPF'nin ${onde ? 'önünde' : 'gerisinde'}. ${ruzgar}`, anAltinNeden(O, t, uf, df), anAltin())}${nbAltinDegisti(O, t)}${nbBolum('Önümüzdeki dönem')}${nbSecim()}${gec}${ih}${ar}${bek ? `<div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div>` : ''}${nbSenAltin(O)}${nbBolum('Göstergeler')}${h.join('')}${nbKarneAltin()}</div>`;
 }
 
 /* ---------- konut nabzı (Kıyas > Evim) ---------- */
-/* Fiyatın hızı ve kredi faizinin yönüne göre sonrasında ne oldu? [enflasyonu geçme %, ortanca reel %, TL ortanca %, TL düşme %] 6 ve 12 ay; 2010-2026, EK 28 */
+/* Fiyatın hızı ve kredi faizinin yönüne göre sonrasında ne oldu? a: 6 ay, b: 12 ay → [enflasyonu geçme %, ortanca reel %, TL ortanca %, TL düşme %]; n: [ay (6 ay sonrası belli), ayrı dönem, ay (12 ay sonrası belli)].
+   2010-2026. Hız, ocak etkisi ayıklanmış enflasyona göre (EK 44 D, EK 47). geri: fiyat enflasyonun gerisinde, kredi faizine bakmadan (faiz enflasyonun üstündeyken «faiz de yükselmiş» tek ay var). ongoru.py'deki ORAN ile aynı kalmalı. */
 const NB_KONUT = {
-  ist: { iyi: { a: [81, 4.0, 11.1, 0], b: [80, 8.8, 24.1, 0], n: 118, d: 9 }, orta: { a: [41, -0.6, 7.9, 3], b: [44, -1.8, 15.9, 6], n: 39, d: 8 }, kotu: { a: [17, -5.4, 5.6, 19], b: [22, -8.4, 11.2, 17], n: 36, d: 6 }, normal: [60, 62] },
-  tr: { iyi: { a: [78, 3.0, 7.3, 0], b: [79, 4.4, 15.3, 0], n: 120, d: 9 }, orta: { a: [41, -0.3, 7.6, 3], b: [41, -0.9, 16.8, 0], n: 34, d: 9 }, kotu: { a: [23, -2.7, 6.2, 3], b: [31, -3.0, 12.4, 0], n: 39, d: 6 }, normal: [60, 63] }
+  ist: {
+    hepsi: { iyi: { a: [86, 4.5, 10.8, 0], b: [84, 9.4, 23.9, 0], n: [113, 6, 113] }, orta: { a: [32, -0.9, 9.6, 3], b: [34, -2.6, 17.9, 6], n: [38, 7, 32] }, kotu: { a: [15, -5.3, 6.4, 18], b: [22, -8.1, 12.6, 15], n: [40, 6, 40] }, normal: [60, 62] },
+    arti: { iyi: { a: [78, 3.2, 9.5, 0], b: [65, 5.9, 18.5, 0], n: [23, 8, 23] }, geri: { a: [37, -0.5, 12.6, 0], b: [23, -2.8, 26.3, 0], n: [19, 3, 13] }, normal: [60, 50] },
+    eksi: { iyi: { a: [88, 4.8, 11.2, 0], b: [89, 9.6, 24.0, 0], n: [90, 8, 90] }, orta: { a: [25, -1.8, 3.8, 5], b: [40, -3.9, 6.9, 10], n: [20, 7, 20] }, kotu: { a: [15, -5.3, 6.3, 18], b: [23, -8.2, 11.8, 15], n: [39, 5, 39] }, normal: [60, 65] }
+  },
+  tr: {
+    hepsi: { iyi: { a: [81, 3.2, 7.5, 0], b: [78, 4.7, 15.3, 0], n: [116, 10, 116] }, orta: { a: [32, -0.8, 7.3, 3], b: [44, -1.2, 14.4, 0], n: [38, 10, 32] }, kotu: { a: [22, -2.7, 6.2, 3], b: [30, -3.0, 12.4, 0], n: [37, 5, 37] }, normal: [60, 63] },
+    arti: { iyi: { a: [69, 1.4, 9.7, 0], b: [50, 0.1, 24.7, 0], n: [26, 8, 26] }, geri: { a: [19, -2.9, 11.6, 0], b: [30, -5.1, 23.7, 0], n: [16, 4, 10] }, normal: [50, 44] },
+    eksi: { iyi: { a: [84, 3.5, 7.2, 0], b: [87, 4.9, 15.3, 0], n: [90, 9, 90] }, orta: { a: [41, -0.3, 5.7, 5], b: [50, 0.2, 10.9, 0], n: [22, 9, 22] }, kotu: { a: [22, -2.7, 6.2, 3], b: [30, -3.0, 12.4, 0], n: [37, 5, 37] }, normal: [62, 67] }
+  }
 };
+/* Ocak etkisi: zamlar enflasyonu her ocakta sıçratır (2022-2026 ortalaması %6,9; öbür aylar %2,9) ve konut o aylarda olduğundan yavaş görünür.
+   Her aydan, yılın o ayına özgü fazlalık düşülür: son 7 yılın ortancası, yalnız geçmiş veriyle. ongoru.py mevsim_payi ile aynı. */
+function nbMevsim(F, i) {
+  const m = (q) => Math.log(F[q] / F[q - 1]), g = []; for (let y = 1; y <= 7; y++) { const j = i - 12 * y; if (j - 7 < 0 || j + 6 > i) continue; let t = 0; for (let q = j - 6; q < j + 6; q++) t += m(q); g.push(m(j) - t / 12); }
+  if (g.length < 2) return 0; g.sort((a, b) => a - b); const n = g.length; return n % 2 ? g[(n - 1) / 2] : (g[n / 2 - 1] + g[n / 2]) / 2;
+}
+function nbHiz3(C, k, T) { // evin son 3 aydaki hızı, ocak etkisi ayıklanmış enflasyona göre, %
+  const B = gcSeri(C), kay = B.ay.length - (C.iT + 1), F = B.S.tufe, P = C.K.s[k], i = T + kay; return (P[T] / P[T - 3] / (F[i] / F[i - 3]) * Math.exp(nbMevsim(F, i) + nbMevsim(F, i - 1) + nbMevsim(F, i - 2)) - 1) * 100;
+}
 function konutNabzi(C) {
   const O = nbOn().konut, k = KY.hedef; if (!O || !O[k] || !O.kredi || !C.mevcut.includes(k)) return '';
   const Y = O[k], P = C.K.s[k], F = C.K.s.tufe, T = C.iT, kr = O.kredi.seri, n = kr.length; if (T < 60 || n < 24) return '';
   const yer = k === 'tr' ? 'Türkiye' : 'İstanbul', yerde = k === 'tr' ? "Türkiye'de" : "İstanbul'da", reel = (w) => (P[T] / P[T - w] / (F[T] / F[T - w]) - 1) * 100, nom = (w) => (P[T] / P[T - w] - 1) * 100, sonD = (a) => a[a.length - 1];
-  const r3 = reel(3), hiz = r3 > 0, f = kr[n - 1] - kr[n - 7], fy = f <= -1 ? 1 : f >= 1 ? -1 : 0, durum = hiz ? 'iyi' : fy < 0 ? 'kotu' : 'orta', S = NB_KONUT[k][durum], N = NB_KONUT[k].normal, hf = O.kredi.hafta, simdiF = hf ? hf.v : kr[n - 1];
+  const r3 = nbHiz3(C, k, T), hiz = r3 > 0, f = kr[n - 1] - kr[n - 7], fy = f <= -1 ? 1 : f >= 1 ? -1 : 0, durum = hiz ? 'iyi' : fy < 0 ? 'kotu' : 'orta', TB = nbTab(NB_KONUT[k], durum), S = TB.v, N = TB.N, HP = NB_KONUT[k].hepsi, hepsi = TB.mod === 'hepsi', hf = O.kredi.hafta, simdiF = hf ? hf.v : kr[n - 1];
   const dz = []; for (let i = 0; i <= T; i++) dz.push(P[i] > 0 && F[i] > 0 ? P[i] / F[i] : null); const zi = dz.reduce((p, v, i) => (v !== null && v > dz[p] ? i : p), 0), dus = (dz[T] / dz[zi] - 1) * 100, ort5 = dz.slice(-60).reduce((p, v) => p + v, 0) / 60;
   // önümüzdeki dönem
   const sart = hiz ? 'fiyat 3 ayda enflasyonu geçmişken' : fy < 0 ? 'fiyat enflasyonun gerisinde ve kredi faizi yükselmişken' : 'fiyat enflasyonun gerisindeyken, kredi faizi yükselmemişken';
-  const ih = nbIhtimal('kIh', 'Fiyat enflasyonu geçer mi?', [['6 ayda', S.a[0], S.a[0], N[0]], ['12 ayda', S.b[0], S.b[0], N[1]]], `<u class="nb-im"></u>normalde %${N[0]}. Bugünkü gibi ${S.d} ayrı dönemde 6 ay sonrasının ortancası reel ${nbIsaretli(S.a[1], 1)}`,
-    `<p>2010'dan beri ${yerde} ${sart} sonrasında ne oldu?</p>${bks('6 ay sonra enflasyonu geçti', `%${S.a[0]}`, '', `normalde %${N[0]}`)}${bks('6 ay sonra reel, ortanca', nbIsaretli(S.a[1], 1), kySinif(S.a[1]))}${bks('12 ay sonra enflasyonu geçti', `%${S.b[0]}`, '', `normalde %${N[1]}`)}${bks('12 ay sonra reel, ortanca', nbIsaretli(S.b[1], 1), kySinif(S.b[1]))}
+  const sartS = TB.yakin ? 'fiyat enflasyonun gerisindeyken' : sart, yakin = TB.yakin && durum === 'kotu' ? '<div class="yol-k"><b>Tam benzeri yok:</b> kredi faizi de yükselmişken böyle ' + (k === 'tr' ? 'hiç ay yok' : 'yalnız 1 ay var') + '. Bu yüzden fiyatın enflasyonun gerisinde kaldığı ayların hepsi sayıldı.</div>' : '';
+  const ih = nbIhtimal('kIh', 'Fiyat enflasyonu geçer mi?', [['6 ayda', S.a[0], S.a[0], N[0]], ['12 ayda', S.b[0], S.b[0], N[1]]], `<u class="nb-im"></u>${hepsi ? 'normalde' : 'bu düzende normali'} %${N[0]}. Böyle ${S.n[1]} ayrı dönemde 6 ay sonrasının ortancası reel ${nbIsaretli(S.a[1], 1)}`,
+    `<p>2010'dan beri ${yerde}, ${sartS}${hepsi ? '' : ` ve ${nbSozD(TB.mod)}`}, sonrasında ne oldu?</p>${bks('6 ay sonra enflasyonu geçti', `%${S.a[0]}`, '', `normalde %${N[0]}`)}${bks('6 ay sonra reel, ortanca', nbIsaretli(S.a[1], 1), kySinif(S.a[1]))}${bks('12 ay sonra enflasyonu geçti', `%${S.b[0]}`, '', `normalde %${N[1]}`)}${bks('12 ay sonra reel, ortanca', nbIsaretli(S.b[1], 1), kySinif(S.b[1]))}
     <div class="yol-k"><b>TL olarak:</b> aynı dönemlerde fiyat 6 ayda ortanca ${nbIsaretli(S.a[2], 1)} arttı${S.a[3] ? `, ayların %${S.a[3]} kadarında düştü` : ', hiç düşmedi'}. ${S.a[1] < 0 ? 'Yani kayıp çoğu zaman TL fiyatın düşmesiyle değil, enflasyonun gerisinde kalmasıyla oluyor.' : ''}</div>
-    <div class="yol-k">${S.n} ay, ama yalnız ${S.d} ayrı dönem. ${yer} geneli değerleme endeksidir; tek bir dairenin fiyatı ve pazarlığı farklı olabilir. Sayısal fiyat tahmini de denedim, aralığı yeterince tutmadı (%50), bu yüzden göstermiyorum.</div>`, [`${k}6`, `${k}12`]);
+    ${yakin}<div class="yol-k">${S.n[0]} ay${S.n[2] !== S.n[0] ? ` (12 ay sonrası belli olan ${S.n[2]})` : ''}, ama yalnız ${S.n[1]} ayrı dönem. ${yer} geneli değerleme endeksidir; tek bir dairenin fiyatı ve pazarlığı farklı olabilir. Sayısal fiyat tahmini de denedim, aralığı yeterince tutmadı (%50), bu yüzden göstermiyorum.</div>
+    ${hepsi ? '' : `<h4>Bütün yıllara bakınca</h4>${bks('6 ay sonra enflasyonu geçti', `%${HP[durum].a[0]}`, '', `${HP[durum].n[0]} ay; normalde %${HP.normal[0]}`)}${bks('12 ay sonra enflasyonu geçti', `%${HP[durum].b[0]}`, '', `normalde %${HP.normal[1]}`)}<div class="yol-k">Bu ayların neredeyse hepsi faizin enflasyonun altında tutulduğu yıllardan.</div>`}`, hepsi ? null : [`${k}6`, `${k}12`]);
   // göstergeler
   const h = [], y5 = (a) => a.slice(-60);
-  h.push(nbSatir('kHiz', 'Fiyat ne kadar hızlı?', nbIsaretli(r3, 1), hiz ? 'up' : 'dn', `son 3 ayda enflasyona göre; TL olarak ${nbIsaretli(nom(3), 1)}`,
-    `${nbCizgi([{ a: dz.slice(0, T + 1), renk: 'var(--txt)' }], `${yer} konut fiyatı, enflasyondan arındırılmış`, kyAy(C.K.ay[0]), kyAy(C.K.ay[T]))}${bks('Son 3 ay, reel', nbIsaretli(r3, 1), kySinif(r3))}${bks('Son 6 ay, reel', nbIsaretli(reel(6), 1), kySinif(reel(6)))}${bks('Son 12 ay, reel', nbIsaretli(reel(12), 1), kySinif(reel(12)))}`, grMini(y5(dz))));
+  h.push(nbSatir('kHiz', 'Fiyat ne kadar hızlı?', nbIsaretli(r3, 1), hiz ? 'up' : 'dn', `son 3 ayda enflasyona göre, ocak etkisi ayıklanmış; TL olarak ${nbIsaretli(nom(3), 1)}`,
+    `${nbCizgi([{ a: dz.slice(0, T + 1), renk: 'var(--txt)' }], `${yer} konut fiyatı, enflasyondan arındırılmış`, kyAy(C.K.ay[0]), kyAy(C.K.ay[T]))}${bks('Son 3 ay, reel', nbIsaretli(r3, 1), kySinif(r3), `ocak etkisi ayıklanmadan ${nbIsaretli(reel(3), 1)}`)}${bks('Son 6 ay, reel', nbIsaretli(reel(6), 1), kySinif(reel(6)))}${bks('Son 12 ay, reel', nbIsaretli(reel(12), 1), kySinif(reel(12)))}<div class="yol-k"><b>Ocak etkisi nedir?</b> Ücret ve vergi zamları enflasyonu her ocakta sıçratır: 2022'den beri ocak ortalama %6,9, öbür aylar %2,9. Konut o üç ayda olduğundan yavaş görünür. Bu yüzden her aydan, yılın o ayına özgü fazlalık düşülür.</div>`, grMini(y5(dz))));
   const kat = (yf) => { const i = yf / 1200; return (1 - Math.pow(1 + i, -120)) / i; }, dahaCok = (kat(30) / kat(simdiF) - 1) * 100;
   let yerinde = ''; if (fy < 0) for (let j = 1; j <= 6; j++) if (simdiF - kr[n - 7 + j] < 1) { yerinde = kyAy((() => { const t = Number(O.son.slice(0, 4)) * 12 + Number(O.son.slice(5)) - 1 + j; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; })()); break; }
   h.push(nbSatir('kFaiz', 'Kredi faizi hangi yönde?', fy < 0 ? 'Yükseldi' : fy > 0 ? 'Düştü' : 'Yatay', fy < 0 ? 'dn' : fy > 0 ? 'up' : '', `yıllık %${nf(1).format(simdiF)}, 6 ay önce %${nf(1).format(kr[n - 7])}`,
@@ -212,7 +244,8 @@ function konutNabzi(C) {
   h.push(nbSatir('kPah', 'Konut pahalı mı?', dz[T] < ort5 ? 'Ucuz' : 'Pahalı', '', `enflasyona göre zirvesinin %${nf(0).format(Math.abs(dus))} altında`,
     `${bks('Zirve ayı', kyAy(C.K.ay[zi]))}${bks('Zirveye göre, reel', nbIsaretli(dus), kySinif(dus))}${bks('Son 5 yılın ortalamasına göre', nbIsaretli((dz[T] / ort5 - 1) * 100), kySinif(dz[T] - ort5))}${Y.m2 ? bks('Ortanca metrekare fiyatı', `<span class="nw">${num(Y.m2[1])} TL</span>`, '', `${AYLAR[Number(Y.m2[0].slice(5)) - 1]}–${AYLAR[Number(Y.m2[0].slice(5)) + 1]} ${Y.m2[0].slice(0, 4)}`) : ''}<div class="yol-k">«Ucuz» ve «pahalı» yalnız kendi son 5 yılına göredir; gelirine ya da kredi taksitine göre değil.</div>`, grMini(y5(dz))));
   // ne değişirse? bir sonraki ayın eşiği: son 3 ayın fiyat artışı enflasyonu geçsin
-  const enf1 = F[T] / F[T - 1], esik = hiz ? null : (F[T] * enf1 / F[T - 2] / (P[T] / P[T - 2]) - 1) * 100, sonrakiAy = AYLAR[Number(C.K.ay[T].slice(5)) % 12];
+  const BG = gcSeri(C), kay = BG.ay.length - (C.iT + 1), FU = BG.S.tufe.slice(), iB = T + kay, enf1 = F[T] / F[T - 1]; FU[iB + 1] = FU[iB] * enf1; // gelecek ay enflasyon son aydaki gibi sayılır
+  const esik = hiz ? null : (FU[iB + 1] / FU[iB - 2] / (P[T] / P[T - 2]) * Math.exp(-nbMevsim(FU, iB + 1) - nbMevsim(FU, iB) - nbMevsim(FU, iB - 1)) - 1) * 100, sonrakiAy = AYLAR[Number(C.K.ay[T].slice(5)) % 12];
   const bek = hiz ? 'Fiyat 3 ay üst üste enflasyonun gerisinde kalırsa ya da kredi faizi yeniden yükselirse tablo zayıflar.' : `${sonrakiAy} ayında fiyat en az %${nf(1).format(Math.max(0, esik))} artarsa (son ay ${nbIsaretli(nom(1), 1)}) yeniden enflasyonun önüne geçer.${yerinde ? ` Kredi faizi bugünkü yerinde kalırsa faiz tarafı ${yerinde} verisinde düzelir.` : ''}`;
-  return `<div class="card" id="konutnabiz">${kb('Konut nabzı', { i: bi('knabiznot', 'Konut nabzı', NB_NOT('Konut piyasasının')), sag: `${yer}, ${kyAy(O.son)}` })}${ucSatir(`${yerde} fiyat enflasyonun ${hiz ? 'önünde' : 'gerisinde'}, kredi faizi ${fy < 0 ? '6 ay öncesinden yüksek' : fy > 0 ? '6 ay öncesinden düşük' : '6 ay öncesiyle aynı yerde'}.`, anKonutNeden(f, simdiF, kr[n - 7], sonD(Y.satis), sonD(Y.pay)), anKonut(durum, S, N))}${nbKonutDegisti(C, k, kr)}${nbBolum('Önümüzdeki dönem')}${ih}<div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div>${nbSenKonut(C, k, kr)}${nbBolum('Göstergeler')}${h.join('')}${nbKarneAylik('kKonut', k, 'fiyat enflasyonu geçer mi?')}</div>`;
+  return `<div class="card" id="konutnabiz">${kb('Konut nabzı', { i: bi('knabiznot', 'Konut nabzı', NB_NOT('Konut piyasasının')), sag: `${yer}, ${kyAy(O.son)}` })}${ucSatir(`${yerde} fiyat enflasyonun ${hiz ? 'önünde' : 'gerisinde'}, kredi faizi ${fy < 0 ? '6 ay öncesinden yüksek' : fy > 0 ? '6 ay öncesinden düşük' : '6 ay öncesiyle aynı yerde'}.`, anKonutNeden(f, simdiF, kr[n - 7], sonD(Y.satis), sonD(Y.pay)), anKonut(durum, S, N))}${nbKonutDegisti(C, k, kr)}${nbBolum('Önümüzdeki dönem')}${nbSecim()}${ih}<div class="nb-k"><b>Tablo ne zaman değişir?</b> ${bek}</div>${nbSenKonut(C, k, kr)}${nbBolum('Göstergeler')}${h.join('')}${nbKarneAylik('kKonut', k, 'fiyat enflasyonu geçer mi?')}</div>`;
 }

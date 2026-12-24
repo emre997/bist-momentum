@@ -10,7 +10,7 @@ import re
 import numpy as np
 import pandas as pd
 
-SURUM = 1
+SURUM = 2  # 2: PPF geçmişi gerçek fon getirisiyle düzeltildi, sayımlar yenilendi
 UZUN = "kiyas_uzun.js"  # 2000-08 ... 2009-12 ay sonu serileri, Ocak 2010 = 1
 GUNLUK = dict(tnx="^TNX", irx="^IRX", dxy="DX-Y.NYB", ons="GC=F", spx="^GSPC", wti="CL=F", xu="XU100.IS")
 
@@ -62,6 +62,19 @@ def olaylar(t):
     return ix
 
 
+DONEM = (("0000-00", "2017-12"), ("2018-01", "2023-05"), ("2023-06", "9999-12"))  # serbest kur · kur krizleri · yüksek faiz, sakin kur (EK 44)
+
+
+def donemler(ay, ok, t, s, ev):
+    """Üç dönemde ayrı ayrı: [tetikli ay, o ayların yüzde kaçında beklenen oldu, dönemin normali %, ayrı olay]. Örnek yoksa yüzde None."""
+    out, ay = [], np.array(ay)
+    for a, b in DONEM:
+        m = (ay >= a) & (ay <= b) & ok
+        tt = m & (t == 1)
+        out.append([int(tt.sum()), int(round(s[tt].mean() * 100)) if tt.sum() else None, int(round(s[m].mean() * 100)) if m.sum() else None, sum(1 for i in ev if m[i])])
+    return out
+
+
 def olc(I, tv, op, esik, sv, yon, bas="2003-01"):
     """tv: tetiğin değeri, op ve esik: ne zaman tetiklenir; sv: sonucun değeri, yon: beklenen işaret (1 artı, -1 eksi)."""
     b = I.index(bas)
@@ -83,7 +96,7 @@ def olc(I, tv, op, esik, sv, yon, bas="2003-01"):
     o = k / n * 100 if n else np.nan
     f = o - baz * 100
     et = "g" if n >= 8 and o >= 70 and f >= 20 and p <= .05 else "m" if n >= 5 and o >= 60 and f >= 10 and p <= .20 else "t" if o <= 40 else "b"
-    return [n, k, int(round(baz * 100)), et, [[ay[i], round(float(tv[i]), 1), round(float(sv[i]), 1), int(s[i])] for i in ev]]
+    return [n, k, int(round(baz * 100)), et, [[ay[i], round(float(tv[i]), 1), round(float(sv[i]), 1), int(s[i])] for i in ev], donemler(ay, ok, t, s, ev)]
 
 
 def halkalar(I, S):
@@ -193,6 +206,7 @@ def uret(tek_seri, K, eski, endeks_duzelt):
     H = halkalar(I, S)
     yeni = {"surum": SURUM, "ay": ay, "H": H, "D": sozler(I, S, H, endeks_duzelt(G["xu"]))}
     sabitle(eski or {}, yeni)
-    yeni["gec"] = (farklar(eski, yeni, ay) + (eski.get("gec") or []))[:24] if eski and eski.get("H") else []
+    fark = farklar(eski, yeni, ay) if eski and eski.get("H") and eski.get("surum") == SURUM else []     # yalnız hesap yöntemi değiştiyse "bilgi değişti" sayılmaz
+    yeni["gec"] = (fark + ((eski or {}).get("gec") or []))[:24]
     json.dumps(yeni, allow_nan=False)  # boş sayı ekrana gitmesin
     return yeni, {"ok": True, "msg": f"{ay} yeni sayıldı"}

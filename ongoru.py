@@ -12,6 +12,7 @@ Ayrıca: geçen haftanın aynı hesabı («ne değişti»), «şöyle olursa» t
 import io
 import urllib.request
 
+import math
 import numpy as np
 import pandas as pd
 
@@ -354,29 +355,58 @@ def karne_islet(K, S, simdi, gun, kiyas, kn, reel_fn, geri, hesap):
     return {"bas": K.get("bas") or gun.date().isoformat(), "hafta": H, "ay": A}
 
 
-# sonraki 3/6/12 ayda PPF'yi (konutta 6/12 ayda enflasyonu) geçme oranları; nabiz.js'teki tablolarla aynı (EK 28, EK 29)
-ORAN = {"altin": {1: [63, 74, 82], -1: [49, 48, 46]}, "dolar": {1: [55, 61, 67], -1: [35, 40, 44]},
-        "ist": {"iyi": [81, 80], "orta": [41, 44], "kotu": [17, 22]}, "tr": {"iyi": [78, 79], "orta": [41, 41], "kotu": [23, 31]}}
+# sonraki 3/6/12 ayda PPF'yi (konutta 6/12 ayda enflasyonu) geçme oranları; nabiz.js'teki tablolarla aynı (EK 47: gerçek fon getirileriyle yeniden sayıldı).
+# Faiz düzenine göre ayrı: arti = PPF'nin 12 aylık net getirisi enflasyonun üstünde, eksi = altında. Değer: (oranlar, ayrı dönem); "n": o düzenin normali.
+ORAN = {
+    "altin": {"arti": {1: ([58, 63, 75], 10), -1: ([49, 44, 42], 6), "n": [55, 55, 61]}, "eksi": {1: ([64, 80, 85], 8), -1: ([50, 57, 53], 4), "n": [61, 76, 79]}},
+    "ist": {"arti": {"iyi": ([78, 65], 8), "geri": ([37, 23], 3), "n": [60, 50]}, "eksi": {"iyi": ([88, 89], 8), "orta": ([25, 40], 7), "kotu": ([15, 23], 5), "n": [60, 65]}},
+    "tr": {"arti": {"iyi": ([69, 50], 8), "geri": ([19, 30], 4), "n": [50, 44]}, "eksi": {"iyi": ([84, 87], 9), "orta": ([41, 50], 9), "kotu": ([22, 30], 5), "n": [62, 67]}},
+}
+ORAN_D = {1: [52, 60, 67], -1: [35, 39, 44]}                                 # dolar: faiz enflasyonun altında (1), üstünde (-1); 2001'den ve 2010'dan beri sayımların ortası
+
+
+def rejim(kiyas, i):
+    """PPF'nin 12 aylık net getirisi enflasyonu geçmiş mi? (kiyas ayının sırası)"""
+    s = kiyas["s"]
+    return "arti" if s["ppf"][i] / s["ppf"][i - 12] > s["tufe"][i] / s["tufe"][i - 12] else "eksi"
+
+
+def durum(ad, kiyas, kn, i):
+    """(faiz düzeni, varlığın o ayki durumu). Faiz enflasyonun üstündeyken «kredi faizi yükselmiş, fiyat geride» ayı hiç yaşanmadı: fiyatın geride olduğu aylar birlikte sayılır."""
+    s, r = kiyas["s"], rejim(kiyas, i)
+    if ad == "altin":
+        return r, 1 if s["altin"][i] / s["altin"][i - 12] > s["ppf"][i] / s["ppf"][i - 12] else -1
+    h = konut_hal(kiyas, kn, ad, kiyas["ay"][i])
+    return r, h if r == "eksi" or h == "iyi" else "geri"
+
+
+def mevsim_payi(T, i):
+    """O ayın enflasyonunun, yılın o ayına özgü fazlası (log). Ocak zamları enflasyonu her yıl sıçratır; son 7 yılın ortancası, yalnız geçmişle. nabiz.js nbMevsim ile aynı."""
+    m = lambda q: math.log(T[q] / T[q - 1])
+    g = [m(j) - sum(m(q) for q in range(j - 6, j + 6)) / 12 for j in (i - 12 * y for y in range(1, 8)) if j - 7 >= 0 and j + 6 <= i]
+    return float(np.median(g)) if len(g) >= 2 else 0.0
 
 
 def konut_hal(kiyas, kn, y, m):
     i, j = kiyas["ay"].index(m), None
     P, T, kr = kiyas["s"][y], kiyas["s"]["tufe"], (kn.get("s") or {}).get("kredi") or []
     j = (int(m[:4]) - int(kn["bas"][:4])) * 12 + int(m[5:]) - int(kn["bas"][5:])
-    if P[i] / P[i - 3] > T[i] / T[i - 3]:
+    if math.log(P[i] / P[i - 3]) > math.log(T[i] / T[i - 3]) - sum(mevsim_payi(T, q) for q in (i - 2, i - 1, i)):  # ocak etkisi ayıklanmış enflasyon (EK 44 D)
         return "iyi"
     return "kotu" if kr[j] - kr[j - 6] >= 1 else "orta"
 
 
 def aylik_durum(m, kiyas, kn, reel_fn):
-    i, s = kiyas["ay"].index(m), kiyas["s"]
-    out = {"altin": ORAN["altin"][1 if s["altin"][i] / s["altin"][i - 12] > s["ppf"][i] / s["ppf"][i - 12] else -1]}
+    i = kiyas["ay"].index(m)
+    r, h = durum("altin", kiyas, kn, i)
+    out = {"altin": ORAN["altin"][r][h][0]}
     rf = reel_fn(m)
     if rf is not None:
-        out["dolar"] = ORAN["dolar"][1 if rf < 0 else -1]
+        out["dolar"] = ORAN_D[1 if rf < 0 else -1]
     for y in ("ist", "tr"):
         try:
-            out[y] = ORAN[y][konut_hal(kiyas, kn, y, m)]
+            r, h = durum(y, kiyas, kn, i)
+            out[y] = ORAN[y][r][h][0]
         except Exception:
             pass
     return out
@@ -442,8 +472,8 @@ def karne_ozet(K, S, kiyas):
 
 # ---------------------------------------------------------------- güven işareti (EK 31): sınav + en az 8 ayrı dönem + son iki yıl
 # [ölçütü geçti mi, ayrı dönem sayısı]; ayrı dönem: üst üste binen aylar tek sayılır
-GV_SABIT = {"b1": [1, 250], "b3": [1, 80], "a1": [1, 200], "altin": {1: [1, 7], -1: [1, 8]}, "dolar": {1: [0, 9], -1: [0, 9]},
-            "ist": {"iyi": [1, 9], "orta": [1, 8], "kotu": [1, 6]}, "tr": {"iyi": [1, 9], "orta": [1, 9], "kotu": [1, 6]}}
+# Altın ve konutta sınav bugünkü faiz düzeni içinde yapılır: oran o düzenin normalinden en az 10 puan ayrılıyor mu? (r: 1)
+GV_SABIT = {"b1": [1, 250], "b3": [1, 80], "a1": [1, 200], "dolar": [0, 9]}
 
 
 def _gv(q1, n, yakin):
@@ -484,17 +514,22 @@ def guven(out, kr, kiyas, kn, reel_fn):
         k = ((kr or {}).get("ih") or {}).get(f"{yon}{h}") or {}
         t = k.get("c") if (k.get("c") or [0, 0, 0])[2] >= 12 else k.get("g")
         G[f"i{h}"] = _gv(h != 126, ih.get("ayri") or 13, [*t, int(abs(t[0] - t[1]) <= 15)] if t else None)
-    def al_d(m, i):
-        return 1 if s["altin"][i] / s["altin"][i - 12] > s["ppf"][i] / s["ppf"][i - 12] else -1
     def do_d(m, i):
         r = reel_fn(m)
         return None if r is None else 1 if r < 0 else -1
-    for ad, seri, olcu, hs, f in (("altin", "altin", "ppf", (3, 6, 12), al_d), ("dolar", "usd", "ppf", (3, 6, 12), do_d),
-                                  ("ist", "ist", "tufe", (6, 12), lambda m, i: konut_hal(kiyas, kn, "ist", m)), ("tr", "tr", "tufe", (6, 12), lambda m, i: konut_hal(kiyas, kn, "tr", m))):
+    try:
+        d = do_d(ay[son], son)
+        for j, h in enumerate((3, 6, 12)):
+            G[f"dolar{h}"] = _gv(*GV_SABIT["dolar"], _yakin_ay(kiyas, "usd", "ppf", h, do_d, d, ORAN_D[d][j]))
+    except Exception:
+        pass
+    for ad, olcu, hs in (("altin", "ppf", (3, 6, 12)), ("ist", "tufe", (6, 12)), ("tr", "tufe", (6, 12))):
         try:
-            d = f(ay[son], son)
+            f = lambda m, i, ad=ad: durum(ad, kiyas, kn, i)
+            r, h0 = f(ay[son], son)
+            p, n = ORAN[ad][r][h0]
             for j, h in enumerate(hs):
-                G[f"{ad}{h}"] = _gv(*GV_SABIT[ad][d], _yakin_ay(kiyas, seri, olcu, h, f, d, ORAN[ad][d][j]))
+                G[f"{ad}{h}"] = {**_gv(abs(p[j] - ORAN[ad][r]["n"][j]) >= 10, n, _yakin_ay(kiyas, ad, olcu, h, f, (r, h0), p[j])), "r": 1}
         except Exception:
             pass
     for h in (3, 6, 12):                                                      # boştaki para altına geçer mi: ayarı sınanamadı, PPF'de geçen dönem az

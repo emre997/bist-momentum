@@ -7,10 +7,10 @@ const hzAd2 = (k) => (['xu', 'usd', 'spx', 'faiz'].includes(k) ? HZ_AD[k] : HZ_A
 const HZ_L = { // neden, sonuç, neden beklenir, neden kopar
   fd: ['faiz', 'dxy', 'ABD tahvilinin faizi doların çekiciliğini belirler: faiz artınca para dolara yönelir, inince uzaklaşır.', 'Avrupa’da ya da Japonya’da faiz daha hızlı değişirse dolar ABD faizini izlemez.'],
   do: ['dxy', 'ons', 'Ons altın dolarla fiyatlanır: dolar güçlenince altın diğer ülkelere pahalı gelir, zayıflayınca ucuzlar.', 'Savaş, kriz korkusu ya da merkez bankalarının alımı varken dolar ile altın aynı yöne gidebilir.'],
-  og: ['ons', 'gram', 'Gram altın, ons ile dolar/TL’nin çarpımıdır.', 'Dolar/TL aynı hafta ters yönde daha çok oynarsa gramı o belirler.'],
-  dt: ['dxy', 'usd', 'Dolar dünyada hangi yöne giderse dolar/TL de çoğu kez o yöne itilir.', 'Dolar/TL’yi kısa vadede dünyadan çok Merkez Bankası’nın politikası belirler.'],
+  og: ['ons', 'gram', 'Gram altın, ons ile dolar/TL’nin çarpımıdır.', 'Dolar/TL aynı hafta ters yönde daha çok oynarsa gramı o belirler. Bir yıllık bakışta, dolar/TL %20 artarken gramın düşmesi için onsun en az %16 düşmesi gerekir.'],
+  dt: ['dxy', 'usd', 'Dolar dünyada hangi yöne giderse dolar/TL de çoğu kez o yöne itilir.', 'Dolar/TL’yi kısa vadede dünyadan çok Merkez Bankası’nın politikası belirler. 2023 ortasından beri kur her hafta azar azar arttığı için dünyadaki doları neredeyse hiç izlemiyor.'],
   ug: ['usd', 'gram', 'Gram altın, ons ile dolar/TL’nin çarpımıdır.', 'Ons aynı hafta ters yönde daha çok oynarsa gramı o belirler.'],
-  ub: ['usd', 'xu', 'Hızlı kur artışı enflasyon ve faiz korkusu getirir, hisse satılır.', 'Artış küçük ya da beklenen bir artışsa borsa aldırmayabilir.'],
+  ub: ['usd', 'xu', 'Hızlı kur artışı enflasyon ve faiz korkusu getirir, hisse satılır.', 'Artış küçük ya da beklenen bir artışsa borsa aldırmayabilir; 2023 ortasından beri çoğunlukla böyle.'],
   sb: ['spx', 'xu', 'Büyük yatırımcılar riski bütün dünyada birlikte artırır ya da azaltır.', 'Türkiye’ye özgü haberler (faiz, siyaset, enflasyon) dünyanın önüne geçebilir.'],
   pf: ['petrol', 'faiz', 'Petrol pahalanınca enflasyon beklentisi, onunla birlikte faiz de yükselir; ucuzlayınca tersi.', 'Petrol talep zayıfladığı ya da arz değiştiği için oynarsa faiz başka yöne gidebilir.']
 };
@@ -30,7 +30,7 @@ const hzAralik = () => { const c = parseIso(HZ.hafta), p = new Date(c.getFullYea
 const hzSoz = () => { const n = HZ.H.length, k = HZ.H.filter((x) => x.ok).length; return !n ? 'Sakin hafta: hiçbir neden alışılmışın dışında oynamadı.' : k === n ? `${n} halka tetiklendi, ${n === 1 ? 'o da' : 'hepsi'} beklendiği gibi çalıştı.` : k === 0 ? `${n} halka tetiklendi, hiçbiri çalışmadı.` : `${n} halka tetiklendi: ${k} tanesi çalıştı, ${n - k} tanesi koptu.`; };
 function hzHalkaIc(x) {
   const [a, b, neden, kop] = HZ_L[x.id], o = Math.round(x.k / x.n * 100), f = o - x.baz, G = HZ.gec.flatMap(([, L]) => L).filter(([id]) => id === x.id);
-  return `<p><b>Neden beklenir?</b> ${neden}</p><p><b>${x.ok ? 'Ne zaman kopar?' : 'Neden kopmuş olabilir?'}</b> ${kop}</p>${bks('Bu büyüklükte hafta', String(x.n), '', '2003’ten beri')}${bks('Beklenen yönde olan', `${x.k} (%${o})`)}${bks('Sıradan haftada', `%${x.baz}`)}${G.length ? bks('Son 12 haftada', `${G.filter((g) => g[2]).length}/${G.length} çalıştı`) : ''}<p>${f >= 20 ? 'Güçlü bir bağ.' : f >= 10 ? 'Bağ var ama her hafta güvenilmez.' : 'Fark küçük: bu bağ haftalık bakışta zayıf.'}</p>`;
+  return `<p><b>Neden beklenir?</b> ${neden}</p><p><b>${x.ok ? 'Ne zaman kopar?' : 'Neden kopmuş olabilir?'}</b> ${kop}</p>${bks('Bu büyüklükte hafta', String(x.n), '', '2003’ten beri')}${bks('Beklenen yönde olan', `${x.k} (%${o})`)}${bks('Sıradan haftada', `%${x.baz}`)}${G.length ? bks('Son 12 haftada', `${G.filter((g) => g[2]).length}/${G.length} çalıştı`) : ''}<p>${f >= 20 ? 'Güçlü bir bağ.' : f >= 10 ? 'Bağ var ama her hafta güvenilmez.' : 'Fark küçük: bu bağ haftalık bakışta zayıf.'}</p>${x.d && typeof dzDonemIc === 'function' ? dzDonemIc(x.d.map(([n, k, b]) => [n, n ? Math.round(k / n * 100) : null, b, 0]), 'hafta') : ''}`;
 }
 function hzKart() {
   if (!HZ) return ''; const S = HZ.sonra, H = HZ.H.slice().sort((p, q) => (p.ok === q.ok ? (q.k / q.n - q.baz / 100) - (p.k / p.n - p.baz / 100) : p.ok ? 1 : -1)); // kopanlar önce: öğreten onlar

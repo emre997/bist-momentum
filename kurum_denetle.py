@@ -1,4 +1,4 @@
-"""kurum_tahmin.json yayımlanmadan önce denetlenir: python3 kurum_denetle.py [--uygula]
+"""kurum_tahmin.json ve olaylar.json yayımlanmadan önce denetlenir: python3 kurum_denetle.py [--uygula]
 --uygula: denetim temizse data.json'daki «tahmin» bölümünü de yeniler (başka hiçbir alana dokunmaz).
 Bir önceki sürümle (git HEAD) karşılaştırır; HATA varsa 1 ile çıkar, DİKKAT satırları kaynaktan bir kez daha bakılması gerekenlerdir.
 Uygulamaya girmez, motor çağırmaz; 15 günlük yenileme görevi kullanır."""
@@ -73,8 +73,62 @@ def denetle(Y, E, D, bugun):
     G += [f"memur {a}: %{v}" for a, v in Y.get("memur", {}).items() if a not in E["memur"]]
     if any(not isinstance(v, (int, float)) or not 0 < v < 60 for v in Y.get("memur", {}).values()):
         H.append("memur: oran yanlış")
+    q = Y.get("diger") or {}                                                  # başka enflasyon ölçüleri: [ad, yıllık %, tarih, kaynak]
+    if q:
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", str(q.get("ay"))) or len(q.get("L") or []) < 2:
+            H.append("diger: ay ya da liste eksik")
+        for x_ in q.get("L") or []:
+            if not (len(x_) == 4 and isinstance(x_[1], (int, float)) and 3 <= x_[1] <= 200 and str(x_[3]).startswith("https://")):
+                H.append(f"diger: satır yanlış: {x_}")
+        if q != (E.get("diger") or {}):
+            G.append(f"diger {q.get('ay')}: " + ", ".join(f"{x_[0]} %{x_[1]}" for x_ in q.get("L") or []))
+    elif E.get("diger"):
+        H.append("diger: silinmiş")
     if G and Y.get("t") != bugun.isoformat():
         H.append(f"en üstteki t bugünün tarihi olmalı: {bugun.isoformat()}")
+    return H, U, G
+
+
+def olay_denetle(Y, E, bugun):
+    """olaylar.json: eski kayıt silinmez ve değişmez, yenisi kurala uyar, konut kampanyası işareti tutarlıdır."""
+    H, U, G, T = [], [], [], {"faiz", "kur", "siyaset", "dunya", "piyasa", "olay", "karar"}
+    L, eski = Y.get("L") or [], E.get("L") or []
+    H += [f"olay {e['t']} {e['ad']}: değişmiş ya da silinmiş" for e in eski if e not in L]
+    if [e.get("t") for e in L] != sorted(str(e.get("t")) for e in L):
+        H.append("olaylar tarih sırasında değil")
+    for e in L:
+        if e in eski:
+            continue
+        ad = f"olay {e.get('t')} {e.get('ad')}"; G.append(ad)
+        try:
+            g = (bugun - date.fromisoformat(str(e.get("t")))).days
+            if not 0 <= g <= 60:
+                H.append(f"{ad}: yeni olay gelecekte ya da 60 günden eski")
+        except ValueError:
+            H.append(f"{ad}: tarih yanlış")
+        if e.get("k") not in T:
+            H.append(f"{ad}: tür (k) şunlardan biri olmalı: {', '.join(sorted(T))}")
+        if not e.get("y") or set(e["y"]) - set("bakd") or len(set(e["y"])) != len(e["y"]):
+            H.append(f"{ad}: yer (y) b, a, k, d harflerinden oluşur")
+        if not 3 <= len(str(e.get("ad") or "")) <= 60 or not 10 <= len(str(e.get("m") or "")) <= 200:
+            H.append(f"{ad}: başlık en çok 60, metin en çok 200 karakter")
+        if not str(e.get("u", "")).startswith("https://"):
+            H.append(f"{ad}: https kaynağı yok")
+        if set(e) - set("ty") - {"k", "ad", "m", "u", "g"}:
+            H.append(f"{ad}: bilinmeyen alan")
+        if any(e["t"] == q["t"] and e["k"] == q["k"] for q in L if q is not e):
+            U.append(f"{ad}: aynı gün aynı türde başka olay var, iki kez yazılmış olmasın")
+    k, o = Y.get("kampanya") or {}, E.get("kampanya") or {}
+    if not k:
+        H.append("kampanya: silinmiş")
+    elif k != o:
+        G.append(f"kampanya: {'VAR' if k.get('var') else 'yok'}, {k.get('t')}")
+        if k.get("var") not in (0, 1) or not 10 <= len(str(k.get("m") or "")) <= 200 or not str(k.get("u", "")).startswith("https://"):
+            H.append("kampanya: var 0 ya da 1, metin 10-200 karakter, kaynak https olmalı")
+        if k.get("t") != bugun.isoformat():
+            H.append(f"kampanya: t bugünün tarihi olmalı: {bugun.isoformat()}")
+        if k.get("var") and not o.get("var"):
+            U.append("kampanya: Bugün ekranında uyarı çıkacak; en az üç kamu bankasının resmî duyurusuyla doğrula")
     return H, U, G
 
 
@@ -95,6 +149,8 @@ if __name__ == "__main__":
     yeni, data = json.load(open("kurum_tahmin.json", encoding="utf8")), json.load(open("data.json", encoding="utf8"))
     eski = json.loads(subprocess.run(["git", "show", "HEAD:kurum_tahmin.json"], capture_output=True, text=True, check=True).stdout)
     H, U, G = denetle(yeni, eski, data, date.today())
+    o_eski = json.loads(subprocess.run(["git", "show", "HEAD:olaylar.json"], capture_output=True, text=True, check=True).stdout)
+    H, U, G = [a + b for a, b in zip((H, U, G), olay_denetle(json.load(open("olaylar.json", encoding="utf8")), o_eski, date.today()))]
     print("\n".join(["Değişen: " + (str(len(G)) if G else "yok")] + ["  " + q for q in G] + ["DİKKAT " + q for q in U] + ["HATA " + q for q in H]))
     for i, L in yeni["L"].items():
         h = max((q["h"] for q in L), key=lambda a: sum(q["h"] == a for q in L), default=None)

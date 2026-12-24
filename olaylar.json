@@ -226,6 +226,14 @@
 "u": "https://www.ekonomim.com/finans/haberler/borsa/borsa-istanbulda-yukselis-seyri-suruyor-pozitif-ayristi-haberi-872098"
 },
 {
+"t": "2026-01-29",
+"y": "kd",
+"k": "karar",
+"ad": "Konut kredisinin sınırı enerji sınıfına bağlandı",
+"m": "Fiyatı düşük ve enerji sınıfı yüksek eve daha çok kredi: 5 milyon TL’ye kadar A-B sınıfında değerin %90’ı, 20 milyonun üstünde diğer sınıflarda %20’si.",
+"u": "https://www.berkearikan.com.tr/tr/blog/2026039da-konut-kredisinde-yeni-duzenleme-bddknin-getirdigi-yenilikler"
+},
+{
 "t": "2026-01-30",
 "y": "a",
 "k": "dunya",
@@ -234,12 +242,28 @@
 "u": "https://www.bbc.co.uk/news/articles/c87r2700dq8o"
 },
 {
+"t": "2026-03-01",
+"y": "d",
+"k": "karar",
+"ad": "Merkez Bankası haftalık ihalelere ara verdi",
+"m": "Politika faizi %37’de kaldı ama bankaların borçlanma maliyeti %40’a çıktı. Rezerv eriyordu.",
+"u": "https://www.haberler.com/haber/repo-ihalesi-nedir-ara-verilmesi-ne-anlama-geliyor-20469793-haberi/"
+},
+{
 "t": "2026-03-02",
 "y": "ba",
 "k": "dunya",
 "ad": "ABD ve İsrail’in İran’a saldırısından sonraki ilk iş günü",
 "m": "Hürmüz Boğazı fiilen kapandı, petrol sıçradı; altın ve dolar yükseldi. Borsa %5 düşüşle açıldı, kaybının bir kısmını gün içinde geri aldı.",
 "u": "https://www.dw.com/tr/i%CC%87ran-sava%C5%9F%C4%B1-petrol-fiyatlar%C4%B1-artt%C4%B1-borsa-d%C3%BC%C5%9Ft%C3%BC/a-76181197"
+},
+{
+"t": "2026-03-05",
+"y": "d",
+"k": "karar",
+"ad": "Akaryakıt zammının bir kısmını devlet karşılamaya başladı",
+"m": "Savaşla sıçrayan petrolün pompaya yansıması, vergi düşürülerek yavaşlatıldı (eşel mobil).",
+"u": "https://arabakarsilastirma.com.tr/blog/akaryakit-fiyatlari-ve-esel-mobil-sistemi"
 },
 {
 "t": "2026-03-19",
@@ -256,6 +280,14 @@
 "ad": "Mahkeme CHP’nin 2023 kurultayını iptal etti",
 "m": "Karar kapanışa yakın geldi, devre kesici çalıştı. Bankalar endeksten sert düştü, tahviller de satıldı.",
 "u": "https://www.reuters.com/world/middle-east/turkey-stock-market-halted-bonds-drop-after-court-blow-opposition-2026-05-21"
+},
+{
+"t": "2026-08-23",
+"y": "d",
+"k": "karar",
+"ad": "Merkez Bankası haftalık ihalelere döndü",
+"m": "Bankaların borçlanma maliyeti %40’tan %37’ye indi.",
+"u": "https://www.baskentekonomi.com/2026/08/24/tcmb-haftalik-repo-ihalelerine-yeniden-basladi-fonlama-maliyetinde-40tan-37ye-dogru-gerileme/"
 },
 {
 "t": "2026-09-16",
@@ -275,12 +307,36 @@
 "g": 1
 },
 {
+"t": "2026-10-01",
+"y": "d",
+"k": "karar",
+"ad": "Akaryakıtta vergi desteği bitti",
+"m": "Petrol zammı artık doğrudan pompaya yansıyor. Benzindeki vergi ekim, kasım ve aralıkta adım adım eski yerine çıktı.",
+"u": "https://www.ahaber.com.tr/ekonomi/2026/10/02/akaryakitta-esel-mobil-sona-erdi-kademeli-otv-geldi"
+},
+{
 "t": "2026-10-22",
-"y": "bk",
+"y": "bkd",
 "k": "faiz",
 "ad": "Merkez Bankası faizi %37’den %36’ya indirdi",
 "m": "Ocaktan beri ilk indirimdi. Aralık toplantısında faiz %36’da kaldı.",
 "u": "https://tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2026/DUY2026-45"
+},
+{
+"t": "2026-11-11",
+"y": "d",
+"k": "karar",
+"ad": "Kredi büyüme sınırı biraz gevşedi",
+"m": "Bankaların ihtiyaç ve taşıt kredisini sekiz haftada büyütebileceği sınır %3’ten %3,5’e, KOBİ kredisinde %5’ten %5,5’e çıktı.",
+"u": "https://bankadunyasi.com/tcmb-kredi-buyume-siniri-yukseltildi/"
+},
+{
+"t": "2026-11-19",
+"y": "kd",
+"k": "karar",
+"ad": "İkinci evini alana kredi kısıtı kalktı",
+"m": "Tek evi olan, ikinci ev için sınırın dörtte biri kadar kredi çekebiliyordu. Bu kural artık iki ve daha çok evi olanlara uygulanıyor.",
+"u": "https://www.emlakhaberajansi.com/tek-evi-olana-ikinci-konutta-kredi-tavani-4-katina-cikti.html"
 },
 {
 "t": "2026-11-20",
@@ -291,6 +347,14 @@
 "u": "https://www.reuters.com/world/india/gold-set-worst-week-eight-months-firm-dollar-fed-hike-bets-weigh-2026-11-20/"
 },
 {
+"t": "2026-11-26",
+"y": "bd",
+"k": "karar",
+"ad": "Merkez Bankası faizi değiştirmeden parayı pahalılaştırdı",
+"m": "Haftalık ihalelere yeniden ara verildi. Politika faizi %36’da kaldı, bankaların borçlanma maliyeti %39’a çıktı; PPF’nin faizi de yükseldi.",
+"u": "https://paraajansi.com.tr/ekonomi/merkez-bankasi-faizi-degistirmeden-fonlamayi-3-puan-pahalilastirdi-22232100h"
+},
+{
 "t": "2026-12-09",
 "y": "ba",
 "k": "faiz",
@@ -298,6 +362,20 @@
 "m": "Karar oy birliğiyle alındı; Fed 2027’de iki artış daha bekliyor. Yüksek ABD faizi, faiz getirmeyen altını zorlar.",
 "u": "https://hurriyetdailynews.com/fed-raises-rates-projects-further-tightening-in-2027-230366",
 "g": 1
+},
+{
+"t": "2026-12-16",
+"y": "d",
+"k": "karar",
+"ad": "Kredi büyüme sınırı 2028 başına uzatıldı",
+"m": "Bankaların kredileri belli bir hızdan çok büyütmesini pahalı kılan kural 28 Ocak 2028’e kadar sürecek. Faiz inse de kredi bulmak zor kalabilir.",
+"u": "https://www.endeks24.com/tcmb-kredi-buyume-sinirina-bagli-zorunlu-karsiligi-ocak-2028-e-uzatti"
 }
-]
+],
+"kampanya": {
+"t": "2026-12-24",
+"var": 0,
+"m": "Şu an genel bir düşük faizli program yok. Konuşulan “İlk Evim” kredisi için aralık ortasında resmî başvuru başlamamıştı.",
+"u": "https://www.milligazete.com.tr/ilk-evim-konut-kredisi-2026da-cikacak-mi-basvurular-ne-zaman-yuzde-120-faiz-ve-180-ay-vade-kesinlesti-mi"
+}
 }
