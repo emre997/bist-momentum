@@ -23,12 +23,13 @@ function tkOlaylar(V, B, gun = 60) {
   return O.sort((x, y) => (x.t < y.t ? -1 : x.t > y.t ? 1 : 0));
 }
 function tkKalan(t) { const n = Math.round((parseIso(t) - parseIso(bugunIso())) / 86400000); return n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün`; }
+const tkYakin = (t) => (parseIso(t) - parseIso(bugunIso())) / 864e5 <= 2; // önemli gün 2 gün içindeyse liste açık gelir
 function tkGunler(V, B) {
   const O = tkOlaylar(V, B); if (!O.length) return '';
   const gun = (o) => [GUNLER[parseIso(o.t).getDay()], o.saat].filter(Boolean).join(' ');
   const satir = (o, i) => `<button class="tk-g ${o.tip}" ${kt('gun_' + i, o.ad, `<p>${o.ne}</p>${bks('Gün', trTarih(o.t).replace(/ \d{4}$/, ''), '', gun(o))}${bks('Kalan', tkKalan(o.t))}`)}><span class="tk-t"><b>${Number(o.t.slice(8))}</b>${AY3[Number(o.t.slice(5, 7)) - 1]}</span><span class="tk-m"><b>${o.ad}</b><em>${gun(o)}</em></span><span class="tk-k">${tkKalan(o.t)}</span></button>`;
   const ilk = O.slice(0, 4), kalan = O.slice(4), n = O[0];
-  return katla('gunler', 'Yaklaşan günler', `${kisaTarih(n.t)}, ${tkKalan(n.t)}`, `${ilk.map(satir).join('')}${kalan.length ? `<div class="tk-alt"><button class="lnk" ${kt('gunler2', 'Sonraki günler', kalan.map((o) => bks(`${kisaTarih(o.t)}`, o.ad, '', gun(o))).join(''))}>Devamını gör (${kalan.length})</button><button class="lnk" data-act="takvim">Takvimime ekle</button></div>` : '<button class="lnk" data-act="takvim">Karar günlerini takvimime ekle</button>'}`, true);
+  return katla('gunler', 'Yaklaşan günler', `${kisaTarih(n.t)}, ${tkKalan(n.t)}`, `${ilk.map(satir).join('')}${kalan.length ? `<div class="tk-alt"><button class="lnk" ${kt('gunler2', 'Sonraki günler', kalan.map((o) => bks(`${kisaTarih(o.t)}`, o.ad, '', gun(o))).join(''))}>Devamını gör (${kalan.length})</button><button class="lnk" data-act="takvim">Takvimime ekle</button></div>` : '<button class="lnk" data-act="takvim">Karar günlerini takvimime ekle</button>'}`, tkYakin(n.t));
 }
 
 /* ---------- haftanın özeti ---------- */

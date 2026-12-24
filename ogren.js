@@ -322,20 +322,22 @@ function ogCevapIc(s, q) { // cevaptan sonra: doğrusu, sayılar, neden
   }
   return ic + (s.son ? `<p class="note" style="margin-top:8px">${ogBuyuk(ogGunSoz(s.son))} sonra başka bir biçimde yeniden gelecek.</p>` : '');
 }
-function ogSoruKart(s, q, act, ust) {
+function ogSoruIc(s, q, act) {
   const cv = s.c !== undefined, on = !cv && s.deg ? 'Son sayımda bu bilginin sonucu değişti. Önce sen söyle.' : !cv && s.on ? `Bunu ${ogOnce(s.on.g)} ${s.on.o === true ? 'bilmiştin.' : s.on.o === false ? 'bilememiştin.' : 'sormuştum.'}` : '';
-  return `<div class="card">${ust}${on ? `<p class="note" style="margin:-4px 0 8px">${on}</p>` : ''}${q.on ? `<p class="og-on">${q.on}</p>` : ''}<p class="og-soz">${q.soru}</p>${cv ? ogCevapIc(s, q) : `<div class="${q.sec.length === 3 ? 'grid3' : 'grid2'}">${q.sec.map(([k, t]) => `<button class="btn ghost sm" data-act="${act}" data-v="${k}">${t}</button>`).join('')}</div>${q.bil ? `<button class="lnk" data-act="${act}" data-v="e">Bilmiyorum, göster</button>` : ''}`}</div>`;
+  return `${on ? `<p class="note" style="margin:-4px 0 8px">${on}</p>` : ''}${q.on ? `<p class="og-on">${q.on}</p>` : ''}<p class="og-soz">${q.soru}</p>${cv ? ogCevapIc(s, q) : `<div class="${q.sec.length === 3 ? 'grid3' : 'grid2'}">${q.sec.map(([k, t]) => `<button class="btn ghost sm" data-act="${act}" data-v="${k}">${t}</button>`).join('')}</div>${q.bil ? `<button class="lnk" data-act="${act}" data-v="e">Bilmiyorum, göster</button>` : ''}`}`;
 }
-const ogBas = (ad, h = '#ogren') => `<div class="kb"><h2 class="ct">${ad}</h2><a class="og-git" href="${h}">Öğren</a></div>`;
+const ogSoruKart = (s, q, act, ust) => `<div class="card">${ust}${ogSoruIc(s, q, act)}</div>`;
+let OG_BACIK = false; // Bugün'deki soru satırı: her açılışta kapalı başlar
+const ogSatirB = (ad, oz, ic) => `<details class="kat" id="ogsoru"${OG_BACIK ? ' open' : ''}><summary><span class="ct">${ad}</span><small>${oz}</small></summary><div class="kat-ic">${ic}<a class="lnk" href="#ogren">Öğren bölümünü aç</a></div></details>`;
 function ogBugun(isVar) {
   if (isVar || !D || !D.decision) return ''; const O = ogOku(), b = bugunIso(), H = ogHedef();
   const yeniS = ogSonuclar(O).filter((x) => !x.g).pop();
-  if (yeniS) { const n = yeniS.S.filter((s) => s.p !== 50 && (s.p > 50) === (s.s === 1)).length; return `<div class="card">${ogBas(`${ogAy(yeniS.ay)} tahminlerin belli oldu`)}<p class="og-p">${yeniS.S.length} tahminin ${n} tanesi doğru yöndeydi.</p><button class="btn sm" style="margin-top:12px" data-act="ogGit" data-v="tahmin">Sonuçlara bak</button></div>`; }
-  if (H && ogGunFark(b, H.kilit) >= 0 && ogGunFark(b, H.kilit) <= 7 && b !== (O.s && O.s.ert) && OG_TS.some(([k]) => (O.t[H.ay] || {})[k] === undefined)) return `<div class="card">${ogBas(`${ogAy(H.ay)} için ne dersin?`)}<p class="og-p">Borsa, altın, dolar ve enflasyon için 5 kısa tahmin. Yeni ay başlamadan yaz, sonra ne kadar bildiğini gör.</p><div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="ogGit" data-v="tahmin">Tahmin et</button><button class="btn ghost sm" data-act="ogErt">Bugün değil</button></div></div>`;
+  if (yeniS) { const n = yeniS.S.filter((s) => s.p !== 50 && (s.p > 50) === (s.s === 1)).length; return ogSatirB(`${ogAy(yeniS.ay)} tahminlerin belli oldu`, `${n}/${yeniS.S.length}`, `<p class="og-p">${yeniS.S.length} tahminin ${n} tanesi doğru yöndeydi.</p><button class="btn sm" style="margin-top:12px" data-act="ogGit" data-v="tahmin">Sonuçlara bak</button>`); }
+  if (H && ogGunFark(b, H.kilit) >= 0 && ogGunFark(b, H.kilit) <= 7 && b !== (O.s && O.s.ert) && OG_TS.some(([k]) => (O.t[H.ay] || {})[k] === undefined)) return ogSatirB(`${ogAy(H.ay)} için ne dersin?`, '5 tahmin', `<p class="og-p">Borsa, altın, dolar ve enflasyon için 5 kısa tahmin. Yeni ay başlamadan yaz, sonra ne kadar bildiğini gör.</p><div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="ogGit" data-v="tahmin">Tahmin et</button><button class="btn ghost sm" data-act="ogErt">Bugün değil</button></div>`);
   let s = O.s && O.s.gun === b && O.s.id && (O.s.bic || O.s.tip === 'a') ? O.s : null; if (!KIYAS && (!s || s.tip === 'a')) return ''; // geçen ayın sorusu kıyas verisinden çıkar: gelince çizilir
   if (s && s.c === undefined && s.tip !== 'a' && (O[s.tip][s.id] || {}).g === b) s = null; // aynı bilgi bugün Öğren'de cevaplandı: yenisi seçilir
   let q = s && ogKur(s); if (!q) { s = ogGunlukSec(O, b); q = s && ogKur(s); if (!q) return ''; O.s = Object.assign(s, { ert: O.s && O.s.ert }); ogYaz(O); }
-  return ogSoruKart(s, q, 'ogGun', ogBas(s.tip === 'a' ? 'Geçen ay ne oldu?' : s.deg ? 'Bu bilgi değişti' : 'Bugünün sorusu'));
+  return ogSatirB(s.tip === 'a' ? 'Geçen ay ne oldu?' : s.deg ? 'Bu bilgi değişti' : 'Bugünün sorusu', s.c === undefined ? 'cevapla' : 'cevapladın', ogSoruIc(s, q, 'ogGun'));
 }
 
 /* ---------- ilerleme ---------- */
@@ -388,3 +390,4 @@ document.addEventListener('click', (e) => {
   if (a === 'ogTkr') { if (!OG.tk || OG.tk.c !== undefined) return; ogCevapla(O, OG.tk, v); ogYaz(O); titret(8); return ogCizDurarak(); }
   if (a === 'ogTkBit') { OG.tk = null; return ogCizDurarak(); }
 });
+document.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'ogsoru') OG_BACIK = e.target.open; }, true);

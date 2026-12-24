@@ -1077,10 +1077,9 @@ function ekranBugun() {
   ];
   for (const f of sor) { const x = f(); if (x) { h += x; break; } }
   if (typeof nabizOzet === 'function') h += nabizOzet(); // borsa, altın, konut: birer satır
-  if (typeof ogBugun === 'function') h += ogBugun(kalan.length > 0); // öğrenme sorusu: iş varken çıkmaz
 
   // 5) takip: başlıktan özeti okunur, istenirse açılır
-  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), karneSatiri(p, V));
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), typeof rpSatir === 'function' ? rpSatir() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', karneSatiri(p, V)); // öğrenme sorusu tek satır, iş varken çıkmaz
   return h;
 }
 function islerKarti(P, V, B, p, biten, toplamIs) { // yapılacaklar: emir satırı önde, gerekçe ve kurallar kutuda
@@ -1353,7 +1352,7 @@ function ekranListe() {
     <div class="small sub" style="margin:10px 0 4px">${alt}${K.marketOk ? '' : ` Borsa güçlenene kadar bu listeden hisse alınmaz${mod === 'bugun' ? '; sıralama bilgi içindir' : ''}.`}</div>
     ${kaynak.length ? `${listeSatirlari(kaynak, elde, esik)}<div class="note" style="margin-top:8px">Yüzde, ${dokS('mom', 'son 12 ayın getirisi (son ay hariç)')}. Satıra dokun, hissenin dökümünü gör.</div>` : '<div class="note" style="margin-top:8px">Trend şartlarını geçen hisse yok.</div>'}</div>`;
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
-  const grafik = () => grDusKart('borsa') + piyasaGrafigi() + grHaritaKart() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '');
+  const grafik = () => grSecili([['xu', 'BIST100', () => piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '')], ['dus', 'Düşüş', () => grDusKart('borsa')], ['sek', 'Sektörler', () => grHaritaKart()]]);
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
   return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => nabiz], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir

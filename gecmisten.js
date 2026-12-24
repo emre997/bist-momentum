@@ -102,28 +102,17 @@ function gcKrizKart(C) {
     <div class="nb-k">Bu dönemde alım gücünü en iyi koruyan: <b>${GC_CUM[en.k]}</b>. ${dok('krizdip', 'En kötü an neydi?', `${q[1]}: en kötü an`, ic)}</div></div>`;
 }
 
-/* ---------- ev için uygun zaman mı? ---------- */
+/* ---------- ev için dört fiyat koşulu (kartı ev.js çizer) ---------- */
 /* Koşul sayısına göre sonrası: [12 ayda enflasyonu geçme %, ortanca reel % (12 ay), 24 ay geçme %, ortanca reel % (24 ay), ay, ayrı dönem]; 2015-2025, EK 34 */
 const GC_EV = { ist: { n: 48, iyi: [84, 12.6, 83, 44.2, 43, 5], orta: [35, -2.1, 27, -9.7, 46, 7], zayif: [26, -5.4, 30, -7.5, 42, 6] }, tr: { n: 52, iyi: [74, 14.2, 79, 38.3, 42, 6], orta: [55, 0.5, 48, -0.8, 44, 7], zayif: [29, -4.2, 39, -7.6, 45, 6] } };
 function gcEvHal(C, k, geri = 0) {
-  const O = nbOn().konut; if (!O || !O.kredi || !C.mevcut.includes(k)) return null; const kr = O.kredi.seri, P = C.K.s[k], F = C.K.s.tufe, T = C.iT - geri, b0 = C.K.ay.indexOf(O.kredi.bas), j = (i) => kr[i - b0]; if (b0 < 0 || T < 72 || j(T) === undefined) return null;
-  const rf = (i) => P[i] / F[i], ort = Array.from({ length: 60 }, (_, i) => rf(T - i)).reduce((a, b) => a + b, 0) / 60, yuk = (i) => j(i) - (F[i] / F[i - 12] - 1) * 100, Y = []; for (let i = Math.max(12, b0); i <= T; i++) Y.push(yuk(i));
-  const s = Y.slice().sort((a, b) => a - b), n = s.length, med = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2, r3 = (rf(T) / rf(T - 3) - 1) * 100, f6 = j(T) - j(T - 6), pah = (rf(T) / ort - 1) * 100;
+  const O = nbOn().konut; if (!O || !O.kredi || !C.mevcut.includes(k)) return null; const kr = O.kredi.seri, P = C.K.s[k], F = C.K.s.tufe, T = C.iT - geri, b0 = C.K.ay.indexOf(O.kredi.bas), j = (i) => kr[i - b0]; if (b0 < 0 || T < 60 || j(T) === undefined) return null;
+  const rf = (i) => P[i] / F[i], ort = Array.from({ length: 60 }, (_, i) => rf(T - i)).reduce((a, b) => a + b, 0) / 60, B = gcSeri(C), kay = B.ay.length - (C.iT + 1), G = B.S.tufe, yuk = (i) => j(i) - (G[i + kay] / G[i + kay - 12] - 1) * 100, Y = []; for (let i = Math.max(b0, 12 - kay); i <= T; i++) Y.push(yuk(i));
+  const s = Y.slice().sort((a, b) => a - b), n = s.length, med = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2, r3 = (rf(T) / rf(T - 3) - 1) * 100, f6 = Math.round((j(T) - j(T - 6)) * 10) / 10, pah = (rf(T) / ort - 1) * 100;
   const L = [[pah < 0, 'Fiyat ucuz mu?', `5 yıllık ortalamasının %${Math.round(Math.abs(pah))} ${pah < 0 ? 'altında' : 'üstünde'}`], [f6 < 1, 'Kredi faizi yükselmiyor mu?', `6 ayda ${f6 >= 0 ? '+' : '−'}${virgul(Math.abs(f6), 1)} puan, şimdi %${virgul(j(T), 1)}`],
     [r3 > 0, 'Fiyat enflasyonu geçmeye başladı mı?', `son 3 ayda enflasyona göre ${kyD(r3)}`], [yuk(T) < med, 'Kredi pahalı değil mi?', `faiz enflasyonun ${virgul(Math.abs(yuk(T)), 1)} puan ${yuk(T) >= 0 ? 'üstünde' : 'altında'}, normali ${virgul(med, 1)}`]];
   const p = L.filter((x) => x[0]).length; return { L, p, hal: p >= 3 ? 'iyi' : p === 2 ? 'orta' : 'zayif' };
 }
-function gcEvKart(C) {
-  const k = KY.hedef, H = gcEvHal(C, k), o = gcEvHal(C, k, 1); if (!H) return ''; const E = GC_EV[k], S = E[H.hal], yer = k === 'tr' ? 'Türkiye' : 'İstanbul', ad = { iyi: 'Koşullar uygun', orta: 'Koşullar karışık', zayif: 'Koşullar zayıf' };
-  const tb = (q, a) => `<div class="nb-t"><span>${a}</span><b>%${q[0]}</b><span>${kyD(q[1])}</span><span>${kyD(q[3])}</span></div>`;
-  const ic = `<p>Dört soru, her biri evet ya da hayır. 2015'ten beri her ay aynı dört soru soruldu ve sonra ne olduğuna bakıldı (${yer}).</p><div class="nb-t h"><span></span><span>12 ayda enflasyonu geçti</span><span>12 ay sonra</span><span>24 ay sonra</span></div>${tb(E.iyi, '3-4 evet')}${tb(E.orta, '2 evet')}${tb(E.zayif, '0-1 evet')}<div class="yol-k">Son iki sütun, fiyatın enflasyondan arındırılmış ortanca değişimi. Normalde ayların %${E.n} kadarında fiyat 12 ay sonra enflasyonu geçti.</div>
-    <div class="gv-k"><h4>Ne kadar güvenilir? ${gvIsaret(2)}</h4><div class="gv-m ok"><i></i><span>Sonuçlara bakmadan koyduğum sınavı iki bölgede ve iki yarı dönemde de geçti</span></div><div class="gv-m"><i></i><span>Örnek az: 3-4 evet denen yalnız ${E.iyi[5]} ayrı dönem var</span></div></div>
-    <div class="yol-k">${yer} geneli fiyat endeksidir. Senin bakacağın dairenin fiyatı, pazarlık payı, kiradan kurtulman ve ihtiyacın bu hesapta yok. Yatırım tavsiyesi değildir.</div>`;
-  return `<div class="card" id="evzaman">${kb('Ev almak için uygun zaman mı?', { i: bi('evzaman', 'Ev almak için uygun zaman mı?', ic) })}<div class="ev-b"><span class="ev-p"><b>${H.p}<small>/4</small></b><span class="ev-c" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < H.p ? 'on' : ''}"></i>`).join('')}</span><span class="ev-s">${ad[H.hal]}${o && o.p !== H.p ? `<small>geçen ay ${o.p}/4</small>` : ''}</span>${gvIsaret(2)}</span>
-    ${H.L.map(([v, s, a]) => `<span class="ev-m${v ? ' ok' : ''}"><i aria-hidden="true"></i><span>${s}<small>${a}</small></span><b>${v ? 'evet' : 'hayır'}</b></span>`).join('')}
-    <span class="nb-a">${H.hal === 'iyi' ? `Geçmişte 3-4 evet varken fiyat, ayların %${S[0]} kadarında 12 ay sonra enflasyonu geçti; 0-1 evet varken %${E.zayif[0]} kadarında.` : `Geçmişte ${H.hal === 'orta' ? '2' : '0-1'} evet varken fiyat, ayların %${S[0]} kadarında 12 ay sonra enflasyonu geçti; 3-4 evet varken %${E.iyi[0]} kadarında.`}</span></div></div>`;
-}
-
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="gcKoru"],[data-act="gcKriz"]'); if (!b) return; const id = b.dataset.act === 'gcKoru' ? 'koruma' : 'kriz';
   if (id === 'koruma') { GC_X = b.dataset.v; store.set('gcKoruma', GC_X, true); } else { GC_KR = b.dataset.v; store.set('gcKriz', GC_KR, true); }

@@ -186,5 +186,5 @@ function nabizOzet() {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="nbGit"]'); if (!b) return;
-  if (b.dataset.s) { KY.sekme = b.dataset.s; store.set('kySekme', KY.sekme, true); location.hash = '#' + b.dataset.h; } else location.hash = `#${b.dataset.h}/nabiz`; // kart, sekmesinin en üstünde açılır
+  if (b.dataset.s) { KY.sekme = b.dataset.s; store.set('kySekme', KY.sekme, true); evBolum('fiyat'); location.hash = '#' + b.dataset.h; } else location.hash = `#${b.dataset.h}/nabiz`; // kart, sekmesinin en üstünde açılır
 });

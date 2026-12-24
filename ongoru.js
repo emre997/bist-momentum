@@ -63,7 +63,7 @@ function otKart() {
 function ongoruEkrani() { // iki görünüm tek sekmede: kendi hesabımız ve uzmanların tahmini
   const alt = (location.hash || '').split('/')[1], iv = otKart(), uz = typeof beklentiEkrani === 'function' ? beklentiEkrani() : ''; if (alt === 'beklenti' || alt === 'ongoru') OT_G = alt === 'beklenti' ? 'uzman' : 'ivme';
   const g = !iv ? 'uzman' : !uz ? 'ivme' : OT_G; if (!iv && !uz) return '';
-  return `${iv && uz ? `<div class="seg ky-seg2" role="group" aria-label="Öngörü kaynağı">${[['ivme', "İvme'nin hesabı"], ['uzman', 'Uzmanların tahmini']].map(([k, a]) => `<button class="${k === g ? 'on' : ''}" aria-pressed="${k === g}" data-act="otGor" data-v="${k}">${a}</button>`).join('')}</div>` : ''}${g === 'ivme' ? iv : uz}`;
+  return `${iv && uz ? `<div class="seg ky-seg2" data-bolum role="group" aria-label="Öngörü kaynağı">${[['ivme', "İvme'nin hesabı"], ['uzman', 'Uzmanların tahmini']].map(([k, a]) => `<button class="${k === g ? 'on' : ''}" aria-pressed="${k === g}" data-act="otGor" data-v="${k}">${a}</button>`).join('')}</div>` : ''}${g === 'ivme' ? iv : uz}`;
 }
 const otVar = () => !!((D && D.nabiz && D.nabiz.on && D.nabiz.on.borsa) || (typeof THV === 'function' && THV()));
 function otOzet() { // Bugün › Piyasa nabzı kartının ilk satırı
@@ -73,6 +73,6 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act^="ot"]'); if (!b) return; const a = b.dataset.act;
   if (a === 'otGor') { OT_G = b.dataset.v; store.set('otGor', OT_G, true); if ((location.hash || '').includes('/')) history.replaceState(history.state, '', '#liste'); ciz(); window.scrollTo(0, 0); }
   else if (a === 'otGit') location.hash = '#liste/ongoru';
-  else if (a === 'otSektor') location.hash = '#liste/grafik';
-  else if (a === 'otNabiz') { KY.sekme = b.dataset.s; store.set('kySekme', KY.sekme, true); } // bağlantı ekranı açar, burada yalnız doğru sekme seçilir
+  else if (a === 'otSektor') { grBolum('sek'); location.hash = '#liste/grafik'; }
+  else if (a === 'otNabiz') { KY.sekme = b.dataset.s; store.set('kySekme', KY.sekme, true); evBolum('fiyat'); } // bağlantı ekranı açar, burada yalnız doğru sekme seçilir
 });

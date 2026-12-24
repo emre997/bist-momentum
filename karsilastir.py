@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 KOK = os.path.dirname(os.path.abspath(__file__))
 ESKI = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
-EKRAN = ('bugun', 'portfoy', 'liste', 'altin', 'kiyas', 'ogren')
+EKRAN = ('bugun', 'portfoy', 'liste', 'altin', 'kiyas', 'ogren', 'rapor')
 PENCERE = ('ayarlar', 'saglik', 'karne', 'gecmis', 'sozluk', 'rehber')
 D = json.load(open(os.path.join(KOK, 'data.json'), encoding='utf8'))
 
@@ -54,7 +54,8 @@ def topla(b, d):
             if l: S.setdefault(l, yer)
     ac = "s=>document.querySelectorAll(s+' details').forEach(d=>{d.open=true})"
     kutular = """()=>{const o=[];if(typeof KUTU==='undefined')return o;for(const k in KUTU){try{const x=KUTU[k],e=document.createElement('div');e.innerHTML='<p>'+x[0]+'</p>'+(typeof x[1]==='function'?x[1]():x[1]);document.body.appendChild(e);o.push([k,e.innerText]);e.remove()}catch(_){}}return o}"""
-    sekme = "[...document.querySelectorAll('#app .seg button,#app .og-tabs button')]"
+    sekme = "[...document.querySelectorAll('#app .seg:not([data-bolum]) button,#app .og-tabs button')]"
+    bolum = "[...document.querySelectorAll('#app [data-bolum] button')]"       # ekranı bölümlere ayıran düğmeler: her bölüm ayrı gezilir
     for dolu in (True, False):
         for h in EKRAN:
             c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); pg = c.new_page(); pg.on('pageerror', lambda e: hata.append(str(e)))
@@ -70,9 +71,11 @@ def topla(b, d):
             ust = "[...document.querySelectorAll('#app .ky-tabs button')]"
             for u in range(max(1, pg.evaluate(ust + '.length'))):              # her üst sekme, sonra o sekmenin kendi düğmeleri
                 ad = pg.evaluate(f'i=>{{const e={ust}[i];if(!e)return "";e.click();return " > "+e.textContent.trim()}}', u); pg.wait_for_timeout(120); al(h + ad)
-                for i in range(pg.evaluate(sekme + '.length')):
-                    try: pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ad + ', düğme')
-                    except Exception: pass
+                for v in range(max(1, pg.evaluate(bolum + '.length'))):
+                    if pg.evaluate(f'i=>{{const e={bolum}[i];if(!e)return false;e.click();return true}}', v): pg.wait_for_timeout(120); al(h + ad + ', bölüm')
+                    for i in range(pg.evaluate(sekme + '.length')):
+                        try: pg.evaluate(f'i=>{{const e={sekme}[i];if(e)e.click()}}', i); pg.wait_for_timeout(60); al(h + ad + ', düğme')
+                        except Exception: pass
             for t in PENCERE if h == 'bugun' else ():
                 try:
                     pg.evaluate('t=>pencereAc(t,{})', t); pg.wait_for_timeout(200); pg.evaluate(ac, '.sheet'); yaz(pg.inner_text('.sheet'), 'pencere ' + t)
