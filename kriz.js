@@ -1,10 +1,12 @@
 /* Kriz nöbeti: on iki kriz türü ne sıklıkta gelir, şu an başlıyor mu, parama etkisi ne, ne hazırlayayım, ikazlar ne kadar tuttu?
    Veri: data.json → kriz (motor: kriz.py); geçmiş dönemler ve ikaz karnesi kriz_gecmis.json; savaş, salgın, fon krizi, siyasi şok ve deprem kriz_haber.json'dan (ayda iki kez haberlerden).
+   On iki türün dışındaki riskleri de aynı tarama bulur; motor önem puanıyla kriz.T'ye ekler (ek: 1), burada öbür türlerle aynı ekranları kullanır (krzEkle).
    Yalnız anlatır; alım satım kararını, listeyi ve boştaki paranın yerini değiştirmez. Tanımlar ve sınavlar EK 48-51.
    Hazırlık işaretleri (bm.krzHaz) ve «Gördüm» kaydı (bm.krzGor) yalnız bu cihazda durur. rapor.js'ten sonra yüklenir. */
 'use strict';
 
-const KRZ = () => (D && D.kriz && D.kriz.T ? D.kriz : null);
+const KRZ = () => { const K = D && D.kriz && D.kriz.T ? D.kriz : null; if (K && K !== KRZ_SON) krzEkle(K); return K; };
+let KRZ_SON = null, KRZ_EK = []; // taramada bulunan risklerin kimlikleri, önem sırasıyla
 let KRZ_G = null; // kriz_gecmis.json: { T: { tür: { E: [başladığı aylar], bas } }, ikaz: [[gün, türler, seviye, sonuç]], kod: [[gün, türler, 3 ay sonra borsa]] }
 const krzUygula = (x) => { if (!(x && x.T && Array.isArray(x.ikaz) && Array.isArray(x.kod))) return false; KRZ_G = x; return true; };
 krzUygula(store.get('krizGecmis', null));
@@ -43,6 +45,12 @@ const KRZ_L = {
   deprem: { g: ['Binanın deprem dayanımını öğren', "DASK'ı her yıl yenile; eşya ve üst sınırı aşan kısım için konut sigortası ekle", '72 saatlik çanta ve ailece buluşma noktası hazır olsun', 'Belgelerin kopyası ve biraz nakit elinin altında dursun'], b: ['Çök, kapan, tutun; sarsıntı bitince çık', "Hasarı DASK'a hemen bildir"], k: ['Hasarlı binaya girme', 'Gereksiz telefon görüşmesi yapma, mesaj at'], not: 'Burada asıl korunan para değil, can ve ev.' }
 };
 
+function krzEkle(K) { // taramada bulunan riskleri türlerin arasına katar; veri yenilenince eskileri çıkarır
+  KRZ_SON = K; KRZ_EK.forEach((id) => { delete KRZ_T[id]; delete KRZ_L[id]; KRZ_ID.splice(KRZ_ID.indexOf(id), 1); });
+  KRZ_EK = Object.keys(K.T).filter((id) => K.T[id].ek && !KRZ_T[id] && K.T[id].L).sort((a, b) => K.T[b].s - K.T[a].s || K.T[b].puan - K.T[a].puan);
+  KRZ_EK.forEach((id) => { const q = K.T[id], ad = esc(q.ad), m = (L) => (L || []).map((x) => esc(x)); q.i = [0, 0, 0]; KRZ_T[id] = [ad, /^.[A-ZÇĞİÖŞÜ]/.test(q.ad) ? ad : ad.charAt(0).toLocaleLowerCase('tr') + ad.slice(1), esc(q.kr)]; KRZ_L[id] = { g: m(q.L.g), b: m(q.L.b), k: m(q.L.k) }; KRZ_ID.push(id); });
+}
+
 /* Alım gücü değişimi, %: [krizden 3 ay önce → 3 ay sonra: ortanca, en kötü, artıda, kaç kriz; kriz ayı → 3 ay sonra: ortanca, en kötü, artıda]. EK 50, 2001-2026. */
 const KRZ_E = {
   kur: { altin: [19, -9, 10, 12, -2, -18, 6], usd: [11, -4, 11, 12, -2, -16, 5], ppf: [-2, -24, 4, 12, -2, -22, 3], bist: [-7, -41, 4, 12, 0, -19, 6], ist: [3, -9, 5, 8, 1, -6, 4] },
@@ -71,7 +79,7 @@ const krzLi = (L) => `<ul class="krz-li">${L.map((x) => `<li>${x}</li>`).join(''
 
 /* ---------- seviye ---------- */
 const KRZ_SV = ['Sakin', 'İzle', 'Dikkat', 'Alarm', 'Kırmızı kod'];
-const krzEt = (id, q) => (q.s === 3 ? (q.yeni ? ['Alarm', 'sv3'] : ['Sürüyor', 'sv4']) : id === 'deprem' && !q.s ? ['Bilinmez', 'sv0'] : [KRZ_SV[q.s], `sv${q.s}`]);
+const krzEt = (id, q) => (q.ek && q.bit && !q.s ? ['Geçti', 'sv0'] : q.s === 3 ? (q.yeni ? ['Alarm', 'sv3'] : ['Sürüyor', 'sv4']) : id === 'deprem' && !q.s ? ['Bilinmez', 'sv0'] : [KRZ_SV[q.s], `sv${q.s}`]);
 const krzCip = (id, q) => { const [t, c] = krzEt(id, q); return `<em class="krz-c ${c}">${t}</em>`; };
 const krzBas = (q) => q.b || q.bas || '';                                              // son ikazın günü: ilk alarm ya da yeniden sertleştiği gün
 const krzListe = (K, f) => KRZ_ID.filter((id) => K.T[id] && f(K.T[id], id));
@@ -83,6 +91,8 @@ function krzSoz(K) { // genel durum, bir iki kısa cümle
   if (S.length) o.push(S.length === 1 ? `Süren kriz: ${ad(S)}.` : `${S.length} kriz sürüyor: ${ad(S)}.`);
   if (H.length) o.push(`İhtimali yüksek: ${ad(H)}.`);
   if (A.length) o.push(`Dikkat isteyen: ${ad(A)}.`);
+  const R = KRZ_EK.filter((i) => K.T[i].s < 2 && !K.T[i].bit && krzGun(K.T[i].ilk) <= 16); // son taramada listeye girenler
+  if (R.length) o.push(R.length === 1 ? `Taramada çıkan yeni risk: ${ad(R)}.` : `Taramada ${R.length} yeni risk çıktı, en önemlisi: ${ad(R.slice(0, 1))}.`);
   return o.join(' ');
 }
 
@@ -148,7 +158,13 @@ function krzIhtNeden(id, q) { // bu yüzde nereden geliyor?
   if (id === 'deprem') return "Araştırmalar Marmara'da 7,3 ve üstü bir deprem için 30 yılda %35-47 veriyor; bu, yılda %1,5-2 eder.";
   return `${a}${isr}`;
 }
+const KRZ_ONEM = [['Olursa etkisi', ['bütçene hafif dokunur', 'bütçeni ya da bir yatırımını zorlar', 'parana ulaşamazsın ya da varlıkların sert düşer']], ['Ne kadar yakın?', ['şimdilik uzak bir ihtimal', 'başka ülkede oldu ya da kararı yolda', "Türkiye'de başladı"]], ['Kanıtı', ['uzman görüşü', 'resmî kurum uyarısı', 'belgelenmiş olay ya da resmî rakam']]];
+const KRZ_ONOT = `<p>On iki tür sabittir. Bunların dışında kalan riskleri ayda iki kez yapılan haber taraması arar.</p><p>Taramayı yapan yapay zekâ her riske üç not verir (1-3): olursa etkisi, ne kadar yakın olduğu, kanıtı. Uygulama bunları 10 üzerinden tek puana çevirir; etki en ağır basar. Puanı 5'in altında kalan listeye girmez, 45 gün doğrulanmayan kendiliğinden düşer.</p><p>Önem bir ihtimal değildir. Bu olayların sayılabilecek geçmişi olmadığı için yüzde yazmıyorum.</p><p>Her risk için en az iki ayrı kaynak aranır; söylenti tek başına yetmez. Türkiye'de gerçekleşirse «Alarm» olur ve Bugün ekranına çıkar.</p>`;
+function krzOnemKart(q) {
+  return `<div class="card">${kb('Ne kadar önemli?', { i: bi('krzonem', 'Önem puanı', KRZ_ONOT) })}<div class="krz-on10"><b>${q.puan}<small>/10</small></b><div>${KRZ_ONEM.map(([ad, S], i) => `<div class="krz-no"><span>${ad}<small>${S[q.p[i] - 1]}</small></span><i class="n${q.p[i]}" role="img" aria-label="3 üzerinden ${q.p[i]}"><u></u><u></u><u></u></i></div>`).join('')}</div></div><div class="note" style="margin-top:10px">Önem, ihtimal demek değildir. Sayılacak kadar örneği olmadığı için yüzde yazmıyorum.</div></div>`;
+}
 function krzIhtKart(id, q) {
+  if (q.ek) return krzOnemKart(q);
   const [y, a, n] = q.i, t = KRZ_G && KRZ_G.T[id], gec = id !== 'siyasi' && t && t.E && t.E.length ? dok('krzdon_' + id, 'Hangi aylarda?', `${KRZ_T[id][0]}: başladığı aylar`, `<p>${t.E.map((x) => (id === 'fon' ? { '2000-01': '2000-2001 bankacılık krizi', '2003-07': 'Temmuz 2003, İmar Bankası', '2026-09': 'Eylül 2026, yatırım fonları' }[x] || kyAy(x) : kyAy(x))).join(', ')}</p><p>${KRZ_T[id][2]} Üç aydan kısa aralar aynı kriz sayılır.</p>`) : '';
   const kol = (ad, p, m) => `<div><small>${ad}</small><b>${krzP(p)}</b><span class="krz-b" aria-hidden="true"><i class="${m !== null && p >= 2 * m && p >= 40 ? 'am' : ''}" style="width:${Math.max(1.5, p)}%"></i>${m !== null && m !== p ? `<u style="left:${m}%"></u>` : ''}</span></div>`;
   return `<div class="card">${kb(q.s === 3 ? 'Yenisi başlar mı?' : 'Ne sıklıkta gelir?', { i: bi('krziht', 'Yüzdeler nasıl bulundu?', KRZ_NOT) })}<div class="krz-ih">${kol('1 ay içinde', a, null)}${kol('1 yıl içinde', y, n)}</div>${y !== n ? `<div class="krz-nr">Çizgi normali gösterir: <b>%${n}</b></div>` : ''}<div class="small sub">${krzIhtNeden(id, q)} ${gec}</div></div>`;
@@ -163,12 +179,14 @@ function krzEtki(id, q) { // { n, L: [{ ad, tutar, o, k }], top }: benzer krizle
 }
 const krzTl = (x) => { const y = Math.abs(x) >= 1e5 ? 1000 : Math.abs(x) >= 1000 ? 100 : 10, z = Math.round(x / y) * y; return z === 0 ? '0 TL' : `${z < 0 ? '−' : '+'}${tl(Math.abs(z))}`; };
 function krzEtkiSoz(id, q) { // tek cümle, Bugün kartında
+  if (q.ek) return `<b>Sana etkisi:</b> ${esc(q.et)}`;
   const V = degerleme(pfOku()); if (!(V.toplam > 0)) return '';
   if (id === 'siyasi') return V.hisse > 0.5 ? `<b>Sana etkisi:</b> geçmişteki 9 siyasi şokta borsa ilk gün tipik olarak %7 düştü; senin hisselerinde yaklaşık <span class="nw">${krzTl(-0.071 * V.hisse)}</span>.` : 'Şu an hissen yok; borsadaki ilk gün düşüşü portföyünü etkilemez.';
   const E = krzEtki(id, q); if (!E || !E.L.length) return ''; const p = E.top / E.toplam * 100;
   return `<b>Sana etkisi:</b> ${E.n === 1 ? '2020 salgınında' : `benzer ${E.n} krizde`} portföyünün alım gücü ${E.sur ? 'ilk 3 ayda' : '3 ay öncesinden 3 ay sonrasına'} ${Math.abs(p) < 0.5 ? 'tipik olarak belirgin değişmezdi' : `${E.n === 1 ? '' : 'tipik olarak '}<span class="nw">${krzTl(E.top)} (${krzI(p)})</span> değişirdi`}.`;
 }
 function krzEtkiKart(id, q) {
+  if (q.ek) return `<div class="card">${kb('Sana etkisi')}<div class="small krz-nd">${esc(q.et)}</div></div>`;
   const V = degerleme(pfOku()), K = KRZ(), bas = (ic, i = '') => `<div class="card">${kb('Sana etkisi', { i })}${ic}</div>`, sat = (ad, alt, d, c = '') => `<div class="krz-e"><span>${ad}${alt ? `<small>${alt}</small>` : ''}</span><b class="${c}">${d}</b></div>`;
   if (id === 'siyasi') return bas(V.hisse > 0.5 ? `${sat('Hisselerin', `${tl(V.hisse)}, ilk gün tipik`, krzTl(-0.071 * V.hisse), 'dn')}${sat('Hisselerin', 'en kötü ilk gün (3 Mart 2003)', krzTl(-0.125 * V.hisse), 'dn')}<div class="note" style="margin-top:8px">Üç ay sonra 9 kezin 5'inde borsa o günün üstündeydi. İlk gün satmak çoğu zaman dipte satmak oldu.</div>` : '<div class="small sub">Şu an hissen yok; ilk gün düşüşü portföyünü etkilemez.</div>');
   if (id === 'fon') { const S = (K.sinir && K.sinir.tmsf) || {}, y = bugunIso().slice(0, 4), bu = S[y]; return bas(`${V.ppf > 0.5 ? sat("PPF'deki paran", 'devlet güvencesi yok, fonun kendi varlıklarına bağlı', tl(V.ppf)) : ''}${bu ? sat('Banka mevduatında güvence', `kişi ve banka başına, ${y}`, tl(bu)) : ''}<div class="small sub" style="margin-top:8px">Fonun kapatılırsa para bir süre kilitlenir: 17 Eylül 2026'da kapatılan fonlarda ara ödemeler 27 Kasım'da tamamlandı, kalanı bekliyor. Paranın hepsi tek fondaysa hepsi birden kilitlenir.</div>`); }
@@ -227,17 +245,19 @@ function krzHazKart(id, q) { // ayrıntı ekranında
 const krzOlcer = (g) => `<div class="krz-g" role="img" aria-label="Genel seviye: ${KRZ_SV[g]}">${KRZ_SV.map((t, i) => `<span class="${i === g ? `on sv${i}` : i < g ? 'gec' : ''}"><i></i>${t}</span>`).join('')}</div>`;
 function krzSatir(id, q, cip = true) {
   const [y, a, n] = q.i, sur = q.s === 3 && q.bas ? `${krzDen(q.bas)} beri. ` : '';
+  if (q.ek) return `<a class="krz-r ek" href="#kriz/${id}"><span><b>${KRZ_T[id][0]}</b>${cip ? krzCip(id, q) : ''}<small>${sur}${krzNe(id, q)}</small></span><span class="y">${q.puan}<small>/10</small><i class="krz-b" aria-hidden="true"><i class="${q.puan >= 8 ? 'am' : ''}" style="width:${q.puan * 10}%"></i></i></span></a>`;
   return `<a class="krz-r" href="#kriz/${id}"><span><b>${KRZ_T[id][0]}</b>${cip ? krzCip(id, q) : ''}<small>${sur}${krzNe(id, q)}</small></span><span>${krzP(a)}</span><span class="y">${krzP(y)}<i class="krz-b" aria-hidden="true"><i class="${q.yuk ? 'am' : ''}" style="width:${Math.max(3, y)}%"></i>${y !== n ? `<u style="left:${n}%"></u>` : ''}</i></span></a>`;
 }
 function krzDurum(K) {
-  const sir = (L) => L.sort((a, b) => K.T[b].i[0] - K.T[a].i[0] || K.T[b].i[1] - K.T[a].i[1]), Y = sir(krzListe(K, (q) => q.yeni)), S = sir(krzListe(K, (q) => q.s === 3 && !q.yeni)), I = sir(krzListe(K, (q) => q.s === 1 || q.s === 2)).sort((a, b) => K.T[b].s - K.T[a].s), N = sir(krzListe(K, (q) => !q.s)), H = krzListe(K, (q) => q.yuk && q.s < 3), bas = Y[0] || H[0] || S[0] || I[0], O = krzOncelik(K), [a, n] = krzSayim(O.length ? O : KRZ_ID);
+  const sir = (L) => L.sort((a, b) => K.T[b].i[0] - K.T[a].i[0] || K.T[b].i[1] - K.T[a].i[1]), Y = sir(krzListe(K, (q) => q.yeni)), S = sir(krzListe(K, (q) => q.s === 3 && !q.yeni)), I = sir(krzListe(K, (q) => !q.ek && (q.s === 1 || q.s === 2))).sort((a, b) => K.T[b].s - K.T[a].s), N = sir(krzListe(K, (q) => !q.ek && !q.s)), R = KRZ_EK.filter((i) => K.T[i].s < 3), el = (K.tara && K.tara.el) || [], H = krzListe(K, (q) => q.yuk && q.s < 3), bas = Y[0] || H[0] || S[0] || I[0], O = krzOncelik(K), [a, n] = krzSayim(O.length ? O : KRZ_ID);
   const neden = !Y.length && H.length ? H.map((i) => `${KRZ_T[i][0]} için 1 yıllık ihtimal ${krzP(K.T[i].i[0])}, normali %${K.T[i].i[2]}: ${krzNe(i, K.T[i])}.`).join(' ') : bas ? `${krzNe(bas, K.T[bas])}.` : '';
   const ben = K.g >= 3 ? 'Kural dışı alım satım yapma; hisse ve altın kararını yine ay sonunda verirsin. Aşağıda türe dokun: ne yapacağın sırayla yazıyor.' : `Alım satım kuralın değişmez${D.nextMonthEnd ? `, sıradaki karar ${kisaTarih(D.nextMonthEnd)}` : ''}. ${O.length ? 'Süren ve ihtimali yüksek krizler' : 'Bütün türler'} için ${n} hazırlıktan ${a === n ? 'hepsi tamam' : a ? `${a} tanesi tamam` : 'henüz hiçbiri tamam değil'}.`;
   const nas = `<p><b>1 ay, 1 yıl:</b> o krizin bu süre içinde yeniden başlama sıklığı. Sağdaki çubukta çizgi normali gösterir; dolu kısım çizgiyi geçtiyse şimdi olağandan yüksektir.</p><p><b>Seviye</b> ise şu an başlayıp başlamadığını söyler:</p>${bks('İzle', 'hafif işaret')}${bks('Dikkat', 'sert hareket ya da çok yüksek ihtimal')}${bks('Alarm', 'çok sert hareket ya da kriz koşulu oluştu')}${bks('Kırmızı kod', '30 günde en az 4 türde sert hareket')}<div class="yol-k">Süren kriz, 30 gün boyunca yeni sert hareket olmayıp koşulu da kalkınca «geçti» sayılır. Genel seviye yalnız yeni alarmla yükselir.</div><div class="yol-k">Hiçbiri «sat» demek değildir. Yatırım tavsiyesi değildir.</div>`;
   const gr = (ad, L, cip, c = '') => (L.length ? `<h3 class="nb-h${c}">${ad}</h3>${L.map((i) => krzSatir(i, K.T[i], cip)).join('')}` : '');
   return `<div class="card">${kb('Şu an', { i: bi('krznas', 'Nasıl okunur?', nas), sag: kisaTarih(K.t) })}${krzOlcer(K.g)}${ucSatir(krzSoz(K), neden, ben)}</div>
     <div class="card krz-ls"><div class="krz-r h"><span>Kriz türü</span><span>1 ay</span><span>1 yıl</span></div>${gr('Yeni alarm', Y, false, ' krz-hk')}${gr('Sürüyor', S, false, ' krz-hk')}${gr('Öne çıkan', I, true)}${gr('Sakin', N, false)}</div>
-    <div class="note ky-alt-not">Türe dokun: neden, sana etkisi, ne yapmalı, geçmişte ne oldu. Savaş, salgın, fon ve siyaset haberlerden ayda iki kez güncellenir${K.hbt ? `, son ${kisaTarih(K.hbt)}` : ''}.</div>`;
+    ${R.length || el.length ? `<div class="card krz-ls">${kb('Taramada çıkan yeni riskler', { i: bi('krzonem', 'Önem puanı', KRZ_ONOT) })}<div class="krz-r ek h"><span>Önemine göre sıralı</span><span>önem</span></div>${R.length ? R.map((i) => krzSatir(i, K.T[i])).join('') : '<div class="small sub">Son taramada listeye girecek yeni bir risk çıkmadı.</div>'}${el.length ? `<details class="nb-dn" data-kat="krzel"${ACIK.krzel ? ' open' : ''}><summary>Bakıldı, önemi 5'in altında kaldı: ${el.length}</summary><div>${el.map((x) => `<div class="krz-e"><span>${esc(x[0])}<small>${esc(x[2])}</small></span><b>${Number(x[1])}</b></div>`).join('')}</div></details>` : ''}</div>` : ''}
+    <div class="note ky-alt-not">Türe dokun: neden, sana etkisi, ne yapmalı, geçmişte ne oldu. Savaş, salgın, fon ve siyaset haberlerden ayda iki kez güncellenir${K.hbt ? `, son ${kisaTarih(K.hbt)}` : ''}.${K.tara && K.tara.t ? ` Yeni riskler de aynı gün aranır, son ${kisaTarih(K.tara.t)}.` : ''}</div>`;
 }
 function krzHazirlik(K) {
   const O = krzOncelik(K), D2 = KRZ_ID.filter((i) => !O.includes(i)), [a, n] = krzSayim(KRZ_ID), [oa, on] = krzSayim(O), kal = O.flatMap(krzMaddeler).find((x) => !x.d);
@@ -264,10 +284,10 @@ function krzKarne() {
     <div class="card">${kb('Son ikazlar')}${R.slice(0, 5).map(satir).join('')}<details class="nb-dn" data-kat="krzikaz"${ACIK.krzikaz ? ' open' : ''}><summary>Önceki ${R.length - 5} ikaz</summary><div>${R.slice(5).map(satir).join('')}</div></details></div>`;
 }
 function krzAyrinti(id) {
-  const K = KRZ(), q = K.T[id], [, c] = krzEt(id, q), geri = '<a class="iconbtn" href="#kriz" aria-label="Kriz nöbetine dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>', sur = q.s === 3, O = krzOlcekler(id, q), haber = ['savas', 'fon', 'salgin', 'siyasi', 'deprem'].includes(id);
-  const alt = sur ? `${krzDen(q.bas)} beri${q.b ? `, ${kisaTarih(q.b)} günü yeniden sertleşti` : ''}` : q.bit ? `Son kriz ${kisaTarih(q.bit)} günü geçti` : q.yuk ? '1 yıllık ihtimali olağanın çok üstünde' : id === 'deprem' ? 'Önceden işareti yok' : q.s === 2 ? 'Son 30 günde sert hareket oldu' : q.s === 1 ? 'Hafif işaret var' : 'İşaret yok';
+  const K = KRZ(), q = K.T[id], [, c] = krzEt(id, q), geri = '<a class="iconbtn" href="#kriz" aria-label="Kriz nöbetine dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>', sur = q.s === 3, O = krzOlcekler(id, q), haber = q.ek || ['savas', 'fon', 'salgin', 'siyasi', 'deprem'].includes(id);
+  const alt = sur ? `${krzDen(q.bas)} beri${q.b ? `, ${kisaTarih(q.b)} günü yeniden sertleşti` : ''}` : q.bit ? `Son kriz ${kisaTarih(q.bit)} günü geçti` : q.ek ? `Önemi ${q.puan}/10, ${kisaTarih(q.ilk)} günü listeye girdi` : q.yuk ? '1 yıllık ihtimali olağanın çok üstünde' : id === 'deprem' ? 'Önceden işareti yok' : q.s === 2 ? 'Son 30 günde sert hareket oldu' : q.s === 1 ? 'Hafif işaret var' : 'İşaret yok';
   const bos = sur && q.bos !== undefined && q.bos !== null ? `<div class="krz-bt"><span>Geçti sayılması için 30 gün sakin geçmeli</span><b>${q.bos}/30</b><span class="krz-b"><i style="width:${Math.max(1, q.bos / 30 * 100)}%"></i></span></div>` : sur && q.h && q.h.e ? `<div class="krz-bt"><span>${esc(q.h.e)}</span></div>` : '';
-  return `${head(KRZ_T[id][0], alt, geri)}<div class="card krz-u ${c}">${kb('Şu an', { sag: krzCip(id, q) })}<div class="small krz-nd">${krzNeden(id, q)}</div>${bos}${O ? `<h4 class="krz-h">Eşiğe ne kadar yakın?</h4>${O}` : ''}<div class="note" style="margin-top:12px"><b>Kriz ne demek?</b> ${KRZ_T[id][2]}${haber && id !== 'deprem' ? ` Haberlerden ayda iki kez bakılır${K.hbt ? `, son ${krzHaberTarih()}` : ''}.` : ''}${q.esk ? ' Bu akşam veri alınamadı, son bilinen durum yazıyor.' : ''}${q.h && q.h.u ? ` <a class="dn-l" href="${esc(q.h.u)}" target="_blank" rel="noopener">Haberin kaynağı</a>` : ''}</div></div>
+  return `${head(KRZ_T[id][0], alt, geri)}<div class="card krz-u ${c}">${kb('Şu an', { sag: krzCip(id, q) })}<div class="small krz-nd">${krzNeden(id, q)}</div>${bos}${O ? `<h4 class="krz-h">Eşiğe ne kadar yakın?</h4>${O}` : ''}<div class="note" style="margin-top:12px"><b>Kriz ne demek?</b> ${KRZ_T[id][2]}${haber && id !== 'deprem' ? ` Haberlerden ayda iki kez bakılır${q.ek ? `, son ${kisaTarih(q.son)}` : K.hbt ? `, son ${krzHaberTarih()}` : ''}.` : ''}${q.esk ? ' Bu akşam veri alınamadı, son bilinen durum yazıyor.' : ''}${q.ek ? `<span class="krz-ky">Kaynak: ${q.u.map((u) => `<a class="dn-l" href="${esc(u)}" target="_blank" rel="noopener">${esc(u.split('/')[2].replace(/^www\./, ''))}</a>`).join(' ')}</span>` : ''}${q.h && q.h.u ? ` <a class="dn-l" href="${esc(q.h.u)}" target="_blank" rel="noopener">Haberin kaynağı</a>` : ''}</div></div>
     ${sur ? krzHazKart(id, q) + krzEtkiKart(id, q) : krzEtkiKart(id, q) + krzHazKart(id, q)}${krzIhtKart(id, q)}${krzGecmisKart(id)}<div class="note ky-alt-not">Geçmişi anlatır; alım satım kararını değiştirmez. Yatırım tavsiyesi değildir.</div>`;
 }
 SEK_YER.kriz = { durum: ['durum'], hazirlik: ['hazirlik'], karne: ['karne'] };
@@ -316,11 +336,11 @@ function krzKodTam(is) { // kırmızı kodun ilk günü: Bugün'ün yerine tam e
     <button class="btn" data-act="krzKod">Gördüm, Bugün'e geç</button><a class="lnk" href="#kriz">Kriz nöbetini aç</a><p class="krz-kn">Kriz geçene kadar Bugün'de kırmızı şerit kalır. Yatırım tavsiyesi değildir.</p></div>`;
 }
 
-/* ---------- Piyasa › Nabız: on iki tür bir bakışta ---------- */
+/* ---------- Piyasa › Nabız: on iki tür ve taramada bulunanlar bir bakışta ---------- */
 const KRZ_IZ = [['kur', 'Kur'], ['borsa', 'Borsa'], ['enf', 'Enflasyon'], ['konut', 'Konut'], ['fon', 'Banka, fon'], ['petrol', 'Petrol'], ['dunya', 'Dünya'], ['yz', 'Yapay zekâ'], ['savas', 'Savaş'], ['siyasi', 'Siyaset'], ['salgin', 'Salgın'], ['deprem', 'Deprem']]; // yeri değişmez: göz alışır
 function krzKart() {
   const K = KRZ(); if (!K) return '';
-  return `<div class="card" id="krznabiz">${kb('Kriz nöbeti', { sag: `<em class="krz-c sv${Math.min(3, K.g)}">${KRZ_SV[K.g]}</em>` })}<div class="small sub" style="margin:-2px 0 12px">${krzSoz(K)}</div><div class="krz-iz">${KRZ_IZ.map(([i, ad]) => { const q = K.T[i], [t, c] = krzEt(i, q); return `<a class="${c}" href="#kriz/${i}"><b>${ad}</b><small>${t}</small></a>`; }).join('')}</div><a class="lnk" style="margin-top:8px" href="#kriz">İhtimaller, sana etkisi, hazırlık</a></div>`;
+  return `<div class="card" id="krznabiz">${kb('Kriz nöbeti', { sag: `<em class="krz-c sv${Math.min(3, K.g)}">${KRZ_SV[K.g]}</em>` })}<div class="small sub" style="margin:-2px 0 12px">${krzSoz(K)}</div><div class="krz-iz">${KRZ_IZ.concat(KRZ_EK.map((i) => [i, esc(K.T[i].kisa)])).map(([i, ad]) => { const q = K.T[i], [t, c] = krzEt(i, q); return `<a class="${c}" href="#kriz/${i}"><b>${ad}</b><small>${t}</small></a>`; }).join('')}</div><a class="lnk" style="margin-top:8px" href="#kriz">İhtimaller, sana etkisi, hazırlık</a></div>`;
 }
 
 document.addEventListener('click', (e) => {

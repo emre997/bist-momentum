@@ -330,10 +330,12 @@ def kriz_mesaji(D, u, simdi):
     if not yeni and not kod_yeni:
         return None, (kayit[-40:] if kayit != gor or ilk else None)
     ad = lambda L: ", ".join(L[:-1]) + (" ve " if len(L) > 1 else "") + L[-1] if L else ""
+    adi = lambda i: KRIZ_AD.get(i) or K["T"][i]["ad"]                          # taramada bulunan riskler adını ve yapılacağını kendi kaydından alır
+    yap = lambda i: KRIZ_YAP.get(i) or K["T"][i]["L"]["b"][0]
     if kod_yeni:
         m = {"title": "Kırmızı kod: birden çok krizin işareti", "body": f"Son 30 günde {len(kod['tur'])} ayrı yerde sert hareket oldu: {ad([KRIZ_AD[i] for i in kod['tur']])}. Kural dışı işlem yapma. Yapılacaklar uygulamada."}
     else:
-        m = {"title": "Alarm: " + ad([KRIZ_AD[i] for i in yeni]), "body": ". ".join(dict.fromkeys(KRIZ_YAP[i] for i in yeni[:3])) + ". Sana etkisi ve yapılacaklar uygulamada."}
+        m = {"title": "Alarm: " + ad([adi(i) for i in yeni]), "body": ". ".join(dict.fromkeys(yap(i) for i in yeni[:3])) + ". Sana etkisi ve yapılacaklar uygulamada."}
     return {**m, "key": f"kriz-{K['t']}", "url": "./#bugun"}, kayit[-40:]
 
 

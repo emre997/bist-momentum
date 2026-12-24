@@ -7,6 +7,8 @@ Yalnız bilgi verir; listeyi, alım satım kararını ve boştaki para kuralın�
 - Yüzdeler, krizlerin geçmişte ne sıklıkta başladığıdır (kriz_gecmis.json → T). Sınavı geçen bir işaret yanınca o durumdaki sıklık kullanılır (ISARET).
 - Savaş, salgın, fon krizi, siyasi şok ve deprem fiyattan anlaşılmaz: kriz_haber.json'dan gelir (ayda iki kez haberlerden yenilenir);
   savaş için ayrıca gazetelerdeki savaş haberlerini sayan endeks (GPR; Caldara ve Iacoviello) kullanılır.
+- Bu on ikisinin dışındaki riskleri de aynı haber taraması bulur (kriz_haber.json → Y). Tarama her birine üç not verir (etki, yakınlık, kanıt);
+  önem puanını ve seviyeyi buradaki kural hesaplar (yeni_riskler). Geçmiş örnekleri sayılamadığı için yüzde verilmez.
 """
 import io
 import json
@@ -25,6 +27,7 @@ SAVAS = dict(a=2.0, b=3.0, k=1.75)                                              
 ISARET = {"yz": (45, 2), "petrol": (50, 10), "dunya": (30, 2), "kur": (80, 15)}   # işaret yanınca (1 yıl %, 1 ay %)
 TURLER = ("yz", "kur", "borsa", "petrol", "siyasi", "savas", "enf", "dunya", "konut", "fon", "salgin", "deprem")
 OLCULEN = ("kur", "borsa", "dunya", "yz", "petrol", "savas")
+EN_AZ, TAZE = 5, 45                                                               # taramada bulunan risk: listeye girme puanı (10 üzerinden), kaç gün doğrulanmazsa düşer
 
 
 def _r(x, n=1):
@@ -212,6 +215,49 @@ def kosu_basi(k):
 
 
 # ---------------------------------------------------------------- bugün
+def onem(p):
+    """Taramada bulunan riskin önemi, 10 üzerinden. p = [etki, yakınlık, kanıt], her biri 1-3. Etki küçükse yakın ve kanıtlı olması onu büyütmez."""
+    return int(10 * p[0] * (p[1] + p[2]) / 18 + .5)
+
+
+def yeni_riskler(haber, bugun):
+    """kriz_haber.json → Y: on iki türün dışında, taramanın kendi bulduğu riskler. {id: tür kaydı}, önem sırasıyla."""
+    L = []
+    for h in (haber or {}).get("Y") or []:
+        gun = lambda a: (bugun - pd.Timestamp(h[a])).days
+        if h["id"] in TURLER or (gun("bit") > 30 if h.get("bit") else not h.get("ol") and (gun("son") > TAZE or onem(h["p"]) < EN_AZ)):
+            continue
+        q = {"ek": 1, "hb": 1, "puan": onem(h["p"]), **{a: h[a] for a in ("ad", "kisa", "p", "kr", "et", "ilk", "son", "u")},
+             "L": {"g": h["g"], "b": h["b"], "k": h["x"]}, "h": {a: h[a] for a in ("k", "m", "e")}}
+        if h.get("bit"):
+            q.update(s=0, bit=h["bit"], bas=h.get("ol") or h["ilk"])
+        elif h.get("ol"):                                                         # Türkiye'de gerçekleşti: Alarm
+            q.update(s=3, bas=h["ol"], **({"b": h["b2"]} if h.get("b2") else {}))
+        else:
+            q["s"] = 2 if h["p"][0] == 3 and h["p"][1] == 3 and h["p"][2] >= 2 else 1
+        L.append((-q["s"], -q["puan"], h["id"], q))
+    return {i: q for _, _, i, q in sorted(L, key=lambda x: x[:3])}
+
+
+def yeni_mi(q, bugun):
+    return q["s"] == 3 and any(q.get(a) and (bugun - pd.Timestamp(q[a])).days < YENI for a in ("bas", "b"))
+
+
+def genel(T, kod):
+    return 4 if kod else max(3 if q.get("yeni") else min(q["s"], 2) if q["s"] < 3 else 0 for q in T.values())
+
+
+def risk_yaz(K, haber, bugun):
+    """data.json → kriz içindeki taranan riskleri yeniler; öbür türlere dokunmaz. Haber görevi de bunu kullanır, liste motorun akşamını beklemez."""
+    Y = yeni_riskler(haber, bugun)
+    for q in Y.values():
+        if yeni_mi(q, bugun):
+            q["yeni"] = 1
+    K["T"] = {**{i: q for i, q in K["T"].items() if not q.get("ek")}, **Y}
+    K["g"], K["tara"] = genel(K["T"], K.get("kod")), {"t": (haber or {}).get("t"), "el": (haber or {}).get("el") or []}
+    return K
+
+
 def uret(bugun, seri, xu, kiyas, duzen, haber, gecmis, eski=None):
     """seri: {ad: işlev() → günlük seri} (usd, dunya, yz, petrol, vade, gpr, egri, baa, nfci). Dönen: (kriz, kriz_gecmis, kaynak durumu)."""
     bugun = pd.Timestamp(bugun).normalize()
@@ -371,9 +417,8 @@ def uret(bugun, seri, xu, kiyas, duzen, haber, gecmis, eski=None):
         i = r.index.searchsorted(pd.Timestamp(x[0]))
         if x[2] is None and i > 0 and i + 63 < len(r):
             x[2] = _r(100 * (r.iloc[i + 63] / r.iloc[i] - 1), 0)
-    yeni = lambda q: q["s"] == 3 and any(q.get(a) and (bugun - pd.Timestamp(q[a])).days < YENI for a in ("bas", "b"))
     for q in T.values():
-        if yeni(q):
+        if yeni_mi(q, bugun):
             q["yeni"] = 1
     if len(AA) == len(OLCULEN):                                                   # eksik kaynakla karne değiştirilmez
         sinir = _g(bugun - pd.Timedelta(days=400))
@@ -382,6 +427,10 @@ def uret(bugun, seri, xu, kiyas, duzen, haber, gecmis, eski=None):
             if not L or (pd.Timestamp(x[0]) - pd.Timestamp(L[-1][0])).days > 45:
                 L.append(x)
         G["ikaz"] = L
-    out = {"t": _g(bugun), "g": 4 if kod else max(3 if q.get("yeni") else min(q["s"], 2) if q["s"] < 3 else 0 for q in T.values()), "kod": kod, "hbt": (haber or {}).get("t"), "sinir": (haber or {}).get("sinir"), "T": T}
+    out = {"t": _g(bugun), "g": genel(T, kod), "kod": kod, "hbt": (haber or {}).get("t"), "sinir": (haber or {}).get("sinir"), "T": T}
+    try:
+        risk_yaz(out, haber, bugun)
+    except Exception as e:                                                        # tarama kaydı bozuksa on iki tür yine çalışır
+        hata.append(f"taranan riskler: {type(e).__name__} {e}")
     json.dumps([out, G], allow_nan=False)
     return out, G, {"ok": not hata, "msg": "; ".join(hata)[:150] or None, "date": _g(bugun)}
