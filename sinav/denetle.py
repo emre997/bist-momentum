@@ -14,7 +14,7 @@ DURUM = {"bekliyor", "veri", "sende", "gecti", "umut", "kaldi", "deneme", "kulla
 GECIS = {("bekliyor", "gecti"), ("bekliyor", "umut"), ("bekliyor", "kaldi"), ("veri", "bekliyor"), ("bekliyor", "veri"), ("sende", "kullanimda"),
          ("gecti", "deneme"), ("umut", "deneme"), ("gecti", "vazgecildi"), ("umut", "vazgecildi"), ("deneme", "kullanimda"), ("deneme", "vazgecildi")}
 ONAYLI = {"deneme", "kullanimda", "vazgecildi"}                    # bu durumlara yalnız kullanıcının sohbetteki açık onayıyla geçilir
-KONTROL = ["motor", "kaynak", "liste", "karar", "kural", "deneme", "canli", "vergi", "borsa"]
+KONTROL = ["motor", "kaynak", "liste", "karar", "kural", "gecmis", "deneme", "canli", "vergi", "borsa"]
 
 
 def main():

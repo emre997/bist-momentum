@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 KOK = os.path.dirname(os.path.abspath(__file__))
 ESKI = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
-EKRAN = ('bugun', 'portfoy', 'liste', 'altin', 'kiyas', 'ogren', 'rapor', 'kriz', 'fikir')
+EKRAN = ('bugun', 'portfoy', 'liste', 'altin', 'kiyas', 'ogren', 'rapor', 'kriz', 'fikir', 'gecmis')
 PENCERE = ('ayarlar', 'saglik', 'karne', 'gecmis', 'sozluk', 'rehber')
 D = json.load(open(os.path.join(KOK, 'data.json'), encoding='utf8'))
 

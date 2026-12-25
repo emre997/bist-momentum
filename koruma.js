@@ -77,9 +77,10 @@ function krBakimlar() { // bu yıl ve gelecek yılın işleri, tarih sırasıyla
   const y = Number(bugunIso().slice(0, 4)), tY = Number([...TATILLER].sort().pop().slice(0, 4)), O = [];
   for (const v of [y, y + 1]) {
     O.push({ id: `vergi${v}`, t: `${v}-01-08`, ad: 'Vergi ve komisyon', ne: `PPF ve altın fonu vergisi uygulamada %${virgul(ayar.stopaj() * 100, 1)} ve %${virgul(ayar.altinStopaj(), 1)}, temettü vergisi %15. Yılbaşında değişmiş olabilir. Aracı kurumunun komisyonuna da bak; farklıysa Ayarlar’dan düzelt.` });
-    O.push({ id: `test${v}`, t: `${v}-07-01`, ad: 'Geçmiş testini yenile', ne: 'Sistem geçmişi sayfası sabit bir tarihte biter. Yılda bir yeni verilerle baştan hesaplanmalı. Claude’a “geçmiş testini yenile” yaz.' });
     if (v > tY) O.push({ id: `tatil${v}`, t: `${v - 1}-12-01`, ad: `${v} borsa tatilleri`, ne: `Uygulamanın tatil listesi ${tY} sonunda bitiyor. Eksik tatil karar gününü kaydırır. Borsa İstanbul tabloyu yayımlayınca Claude’a “${v} tatillerini ekle” yaz.` });
   }
+  const uy = GECMIS && GECMIS.uretim; // 15 günde bir kendiliğinden yenilenir; 45 gündür yenilenmediyse kart çıkar
+  if (uy) O.push({ id: `test${uy}`, t: iso(new Date(parseIso(uy).getTime() + 45 * 864e5)), oto: 1, ad: 'Geçmiş testini yenile', ne: `<a href="#gecmis/getiri">Sistem geçmişi</a> ayın 1’inde ve 16’sında yeni verilerle baştan hesaplanır. Son yenileme ${trTarih(uy)}. 45 günü geçerse görev aksamış demektir: Claude’a “geçmiş testini yenile” yaz.` });
   if (y <= 2027) O.push({ id: 'tablo2027', t: '2027-02-15', ad: '2027 tatil tablosu', ne: 'Borsa İstanbul 2027 tablosunu 22 Aralık 2026’da duyurdu. Uygulamadaki listeyle karşılaştırıldı, aynı çıktı: hafta içi 11 gün kapalı, 8 Mart ve 28 Ekim yarım gün. Yapman gereken bir şey yok.' });
   return O.filter((x) => x.t >= '2027-01-01').sort((a, b) => (a.t < b.t ? -1 : 1)); // liste Aralık 2026'da başladı
 }
@@ -92,7 +93,7 @@ function krBakimKart() {
 }
 function krBakimIc() {
   const Y = krYapilan(), b = bugunIso(), L = krBakimlar().filter((x) => !(Y[x.id] && x.t < b) && !(x.t < b && Math.round((parseIso(b) - parseIso(x.t)) / 864e5) >= 200)).slice(0, 5);
-  return `<div class="kr-b"><h4>Yıllık bakım</h4><div class="card tight">${L.map((x) => `<div class="row"><button class="dok" ${kt('bkm_' + x.id, x.ad, `<p>${x.ne}</p>`)}>${x.ad}</button><b class="${Y[x.id] ? 'up' : x.t <= b ? 'dn' : ''}">${Y[x.id] ? '✓ bakıldı' : x.t <= b ? 'zamanı geldi' : trTarih(x.t)}</b></div>`).join('')}</div></div>`;
+  return `<div class="kr-b"><h4>Yıllık bakım</h4><div class="card tight">${L.map((x) => `<div class="row"><button class="dok" ${kt('bkm_' + x.id, x.ad, `<p>${x.ne}</p>`)}>${x.ad}</button><b class="${Y[x.id] ? 'up' : x.t <= b ? 'dn' : ''}">${Y[x.id] ? '✓ bakıldı' : x.t <= b ? 'zamanı geldi' : x.oto ? 'kendiliğinden' : trTarih(x.t)}</b></div>`).join('')}</div></div>`;
 }
 
 document.addEventListener('click', (e) => {

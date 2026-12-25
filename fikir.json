@@ -1,5 +1,5 @@
 {
- "t": "2026-12-24",
+ "t": "2026-12-25",
  "L": [
   {
    "id": "komisyon",
@@ -905,7 +905,7 @@
   }
  ],
  "kontrol": {
-  "t": "2026-12-24",
+  "t": "2026-12-25",
   "L": [
    {
     "k": "motor",
@@ -917,7 +917,7 @@
     "k": "kaynak",
     "ad": "Veri kaynakları",
     "s": 0,
-    "m": "23 veri kaynağının hepsi çalışıyor."
+    "m": "24 veri kaynağının hepsi çalışıyor."
    },
    {
     "k": "liste",
@@ -938,6 +938,12 @@
     "m": "24 Aralık 2026 gününden beri değişmedi."
    },
    {
+    "k": "gecmis",
+    "ad": "Sistem geçmişi",
+    "s": 0,
+    "m": "Baştan hesaplandı: 17 yılın hepsi aynı çıktı."
+   },
+   {
     "k": "deneme",
     "ad": "Parasız deneme",
     "s": 0,
@@ -947,7 +953,7 @@
     "k": "canli",
     "ad": "Yayındaki uygulama",
     "s": 0,
-    "m": "Telefonuna gelen sürüm (11.0) ve veri güncel."
+    "m": "Telefonuna gelen sürüm (12.1) ve veri güncel."
    },
    {
     "k": "vergi",
@@ -998,6 +1004,11 @@
  "kontrolGec": [
   [
    "2026-12-24",
+   0,
+   1
+  ],
+  [
+   "2026-12-25",
    0,
    1
   ]

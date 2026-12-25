@@ -30,7 +30,7 @@ const $app = document.getElementById('app');
 const nf = (d) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const num = (x, d = 0) => (x === null || x === undefined || isNaN(x)) ? '–' : nf(d).format(x);
 const tl = (x) => num(x) + ' TL';
-const pct = (x, d = 1) => (x === null || x === undefined || isNaN(x)) ? '–' : (x >= 0 ? '+%' : '−%') + nf(d).format(Math.abs(x));
+const pct = (x, d = 1) => (x === null || x === undefined || isNaN(x)) ? '–' : (x >= 0 ? '+' : '−') + '\u2060%' + nf(d).format(Math.abs(x)); // \u2060: eksi işareti rakamdan ayrılıp alt satıra düşmesin
 const yuzde = (x) => '%' + nf(0).format(x);
 const yuzde1 = (x) => '%' + nf(1).format(Math.abs(x));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -190,7 +190,7 @@ async function gecmisYukle() {
   const vardi = !!GECMIS;
   try {
     const r = await fetch('gecmis.json', { cache: 'no-cache' });
-    if (r.ok) { GECMIS = await r.json(); store.set('gecmisKopya', GECMIS, true); if (!vardi && window.BM_CIZ) window.BM_CIZ(); }
+    if (r.ok) { const once = GECMIS && GECMIS.uretim; GECMIS = await r.json(); store.set('gecmisKopya', GECMIS, true); if (window.BM_CIZ && (!vardi || (GECMIS.uretim !== once && /^#gecmis(\/|$)/.test(location.hash) && !document.querySelector('#bk')))) window.BM_CIZ(); }
   } catch (e) { /* çevrimdışı: varsa son kopya kullanılır */ }
   return GECMIS;
 }
@@ -780,9 +780,9 @@ function dususDurumu(p) {
   }
   return { dd: (idx / pk - 1) * 100, zirve: pkT };
 }
-const DUSUS_OZET = () => { const o = GECMIS && GECMIS.dusus_ozet, k = GECMIS && GECMIS.mdd_k; return o ? `Testte sistem yılda ortalama ${virgul(o.yilda, 1)} kez %10'dan büyük düşüş yaşadı; bunların yarısı %${nf(0).format(Math.abs(o.medyan_derinlik))}'${sayiEk(nf(0).format(Math.abs(o.medyan_derinlik)), 'den')} derindi. En derini %${nf(0).format(Math.abs(o.en_derin))}: 2026’da üç hisse haftalarca tabanda kilitlendi ve satılamadı. Karar günü farklı olsaydı en kötü durumda %${nf(0).format(Math.abs(k.en_kotu))} olurdu.` : 'Testte sistem yılda ortalama 1 kez %10\'dan büyük düşüş yaşadı; bunların yarısı %14\'ten derindi, en derini %33 oldu.'; };
+const DUSUS_OZET = () => { const o = GECMIS && GECMIS.dusus_ozet, k = GECMIS && GECMIS.mdd_k; return o ? `Testte sistem yılda ortalama ${virgul(o.yilda, 1)} kez %10'dan büyük düşüş yaşadı; bunların yarısı %${nf(0).format(Math.abs(o.medyan_derinlik))}'${sayiEk(nf(0).format(Math.abs(o.medyan_derinlik)), 'den')} derindi. En derini %${nf(0).format(Math.abs(o.en_derin))}${(GECMIS.dususler || []).some((x) => x.d === o.en_derin && x.t !== '2026-10') ? '.' : ': 2026’da üç hisse haftalarca tabanda kilitlendi ve satılamadı.'} Karar günü farklı olsaydı en kötü durumda %${nf(0).format(Math.abs(k.en_kotu))} olurdu.` : 'Testte sistem yılda ortalama 1 kez %10\'dan büyük düşüş yaşadı; bunların yarısı %14\'ten derindi, en derini %33 oldu.'; };
 function dususKarti(dd, p, V) {
-  const derin = DUSUSLER.filter((x) => x.d <= dd).length, n = DUSUSLER.length;
+  const DL = (GECMIS && GECMIS.dususler) || DUSUSLER, derin = DL.filter((x) => x.d <= dd).length, n = DL.length;
   const u = uyumOzet(p);
   return `<div class="card calm">${kb('Düşüş modu: sakin ol')}
     <div class="buyuk">Portföy zirvesinden ${yuzde1(dd)} aşağıda</div>
@@ -932,9 +932,9 @@ function gecmisGrafik(seriler, ay) {
   const X = (i) => (i / (n - 1) * gw).toFixed(1), Y = (v) => (Hh - (Math.log(v) - lo) / (hi - lo) * Hh).toFixed(1);
   const izg = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter((v) => Math.log(v) > lo && Math.log(v) < hi)
     .map((v) => `<line class="gg" x1="0" y1="${Y(v)}" x2="${gw}" y2="${Y(v)}"/><text class="eks" x="2" y="${Number(Y(v)) - 3}">×${String(v).replace('.', ',')}</text>`).join('');
-  const yil = [2010, 2014, 2018, 2022, 2026].map((y) => { const i = ay.indexOf(y + '-01'); const j = y === 2010 ? 0 : i; return j < 0 ? '' : `<text class="eks" x="${X(j)}" y="${Hh + 15}" text-anchor="${y === 2010 ? 'start' : y === 2026 ? 'end' : 'middle'}">${y}</text>`; }).join('');
+  const yil = Array.from({ length: Math.floor((Number(ay[n - 1].slice(0, 4)) - 2010) / 4) + 1 }, (_, i) => 2010 + 4 * i).map((y) => { const i = ay.indexOf(y + '-01'); const j = y === 2010 ? 0 : i; return j < 0 ? '' : `<text class="eks" x="${X(j)}" y="${Hh + 15}" text-anchor="${y === 2010 ? 'start' : X(j) > gw - 20 ? 'end' : 'middle'}">${y}</text>`; }).join('');
   const cizgi = seriler.map((s) => `<polyline points="${s.v.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" class="${s.cls || ''}" style="${s.cls ? '' : `stroke:${s.renk}`}" stroke-width="${s.kalin || 1.6}" ${s.kesik ? 'stroke-dasharray="4 3"' : ''}/>`).join('');
-  const et = seriler.map((s) => ({ y: Number(Y(s.v[n - 1])), s })).sort((a, b) => a.y - b.y);
+  const et = seriler.map((s) => ({ y: Math.max(8, Number(Y(s.v[n - 1]))), s })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 12) et[i].y = et[i - 1].y + 12;
   const son = et.map((e) => `<text x="${gw + 4}" y="${(e.y + 3).toFixed(1)}" font-size="12" font-weight="700" ${e.s.cls ? 'class="gts"' : `style="fill:${e.s.yazi || e.s.renk}"`}>×${e.s.v[n - 1] >= 100 ? Math.round(e.s.v[n - 1]) : virgul(e.s.v[n - 1], 1)}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${Hh + 18}" width="100%" role="img" aria-label="Sistem, BIST100 ve PPF birikimli getirisi">${izg}${cizgi}${yil}${son}</svg>`;
@@ -956,12 +956,12 @@ function beklentiKarti(eg, tu) {
     <div class="card tight gtab"><div class="gth"><span>Süre</span><span>Kötü %5</span><span>%25</span><span>Orta</span><span>%75</span><span>İyi %5</span></div>${satir('1 yıl', b[12])}${satir('3 yıl*', b[36])}</div>
     <div class="note" style="margin-top:10px">Bir yıllık dönemlerin %${nf(0).format(b[12].neg)}'${sayiEk(nf(0).format(b[12].neg), 'si')} reel olarak eksi bitti, en kötüsü ${s1(b[12].min)}. ${dok('beklenti', 'Nasıl okunur?', 'Beklenti aralığı', `<p>Simülasyonda her başlangıç ayından 1 ya da 3 yıl ilerisine bakıldı (${b[12].n} ve ${b[36].n} kaydırmalı pencere).</p><p>* 3 yıl: yıllık ortalama. Pencereler üst üste biner; bağımsız 3 yıllık dönem sayısı 6 civarıdır, bu yüzden «3 yılda hiç kaybetmedi» bir garanti değildir.</p><p>Borsadan çıkan hisseler eksik olduğu için gerçek beklentiyi yılda yaklaşık 0,3–1,5 puan daha düşük tut. Yatırım tavsiyesi değildir.</p>`)}</div></div>`;
 }
-function gecmisHtml() {
-  if (!GECMIS) return '<h3>Sistem geçmişi</h3><div class="small sub">Yükleniyor… İnternet bağlantın yoksa bu sayfa ilk açılışta görünmez.</div>';
+function gecmisHtml() { // Sistem geçmişi › Getiri (ekranın kendisi yanilgi.js'te)
+  if (!GECMIS) return '<div class="card"><div class="small sub">Yükleniyor… İnternet bağlantın yoksa bu sayfa ilk açılışta görünmez.</div></div>';
   const g = GECMIS, kom = ayar.kom(), { eg, mdd, reelC, nomC, kisit } = gecmisEgri(kom), reel = store.get('gecmisReel', true);
   const ay = g.ay, tu = g.tufe_endeks, n = ay.length;
-  const yilSon = (s, y) => s[ay.indexOf(y + '-12')];
-  const YILLAR = []; for (let y = 2010; y <= 2026; y++) YILLAR.push(y);
+  const sonYil = Number(ay[n - 1].slice(0, 4)), yarim = g.veri_sonu < rpSonIsGunu(`${sonYil}-12`), yilSon = (s, y) => { const i = ay.indexOf(y + '-12'); return s[i < 0 ? n - 1 : i]; };
+  const YILLAR = []; for (let y = 2010; y <= sonYil; y++) YILLAR.push(y);
   const nom = YILLAR.map((y) => (yilSon(eg, y) / (y === 2010 ? 1 : yilSon(eg, y - 1)) - 1) * 100);
   const enf = g.tufe_yillik, rl = nom.map((x, i) => ((1 + x / 100) / (1 + enf[i] / 100) - 1) * 100);
   const yr = (parseIso(g.veri_sonu) - new Date(2009, 11, 31)) / 86400000 / 365.25;
@@ -971,10 +971,11 @@ function gecmisHtml() {
   const seri = [{ v: bol(g.xu100), renk: 'var(--mut)', kalin: 1.5 }, { v: bol(g.ppf), renk: 'var(--gold)', yazi: 'var(--goldt)', kalin: 1.5 }, { v: bol(eg), cls: 'gs', kalin: 2.4 }];
   if (!reel) seri.push({ v: tu, renk: 'var(--dn)', kesik: true, kalin: 1.3 });
   const kr = g.karar_gunu_reel, d1 = (x) => (x >= 0 ? '+' : '−') + nf(0).format(Math.abs(x));
-  const satir = (y, i) => `<div class="gtr"><span>${y}${y === 2026 ? '*' : ''}</span><b class="${nom[i] >= 0 ? 'up' : 'dn'}">${d1(nom[i])}</b><b class="${rl[i] >= 0 ? 'up' : 'dn'}">${d1(rl[i])}</b><span>${d1(xu[i])}</span><span>${d1(pp[i])}</span><span>${d1(enf[i])}</span></div>`;
+  const satir = (y, i) => `<div class="gtr"><span>${y}${y === sonYil && yarim ? '*' : ''}</span><b class="${nom[i] >= 0 ? 'up' : 'dn'}">${d1(nom[i])}</b><b class="${rl[i] >= 0 ? 'up' : 'dn'}">${d1(rl[i])}</b><span>${d1(xu[i])}</span><span>${d1(pp[i])}</span><span>${d1(enf[i])}</span></div>`;
   const mal = '%' + nf(2).format(kom * 100), sat = (a, b, cls = '') => `<div class="row"><span class="sub">${a}</span><b class="${cls}">${b}</b></div>`;
-  return `<h3>Sistem geçmişi</h3>
-    <div class="small sub">Kuralların 2010'dan ${trTarih(g.veri_sonu)}'${sayiEk(g.veri_sonu.slice(0, 4), 'e')} kadar geriye dönük uygulanması. Simülasyondur, gerçek sonuç değildir.</div>
+  const iyi = rl.indexOf(Math.max(...rl)), kotu = rl.indexOf(Math.min(...rl)), sg = g.saglama;
+  return `<div class="card">${kb('Ne kazandırdı?', { sag: `${gunEk(g.veri_sonu, 'e')} kadar` })}${ucSatir(`Sistem 2010’dan beri alım gücünü yılda %${nf(1).format(reelC)} artırdı. BIST100 ${pct(cgE(g.xu100), 1)}, PPF ${pct(cgE(g.ppf), 1)}.`, `Kazanç birkaç güçlü yılda toplanıyor: en iyisi ${YILLAR[iyi]} (reel ${pct(rl[iyi], 0)}), en kötüsü ${YILLAR[kotu]} (${pct(rl[kotu], 0)}).`, 'Bu gerçek sonuç değil. Kuralı geçmişe bakarak seçtiğimiz için ileride daha azını bekle.')}</div>
+    <div class="small sub">Kuralların 2010'dan ${trTarih(g.veri_sonu)}'${sayiEk(g.veri_sonu.slice(0, 4), 'e')} kadar geriye dönük uygulanması. Simülasyondur, gerçek sonuç değildir.${g.canli ? ` ${trTarih(g.canli)} gününden sonrası canlı denemedir: kararlar o gün verildi.` : ''}</div>
     <div class="seg"><button class="${reel ? 'on' : ''}" aria-pressed="${reel}" data-act="gecmisMod" data-v="reel">Reel</button><button class="${!reel ? 'on' : ''}" aria-pressed="${!reel}" data-act="gecmisMod" data-v="nom">Nominal</button></div>
     <div class="card">${gecmisGrafik(seri, ay)}
       <div class="leje" style="margin:10px 0 0"><span><i></i>Sistem</span><span><i style="border-color:var(--mut)"></i>BIST100</span><span><i style="border-color:var(--gold)"></i>PPF</span>${reel ? '<span>1 = enflasyon</span>' : '<span><i class="kes" style="border-color:var(--dn)"></i>Enflasyon</span>'}</div></div>
@@ -983,14 +984,15 @@ function gecmisHtml() {
       ${sat('BIST100 ve PPF, yıllık reel', `${pct(cgE(g.xu100), 1)} ve ${pct(cgE(g.ppf), 1)}`)}
       ${sat('1 TL bugün ne oldu?', `${num(eg[n - 1], 0)} TL <span class="small muted">(reel ${num(eg[n - 1] / tu[n - 1], 0)})</span>`)}
       ${sat('En büyük düşüş', `−%${nf(1).format(Math.abs(mdd))}`, 'dn')}${sat('En kötü yıl (reel)', pct(Math.min(...rl), 0), 'dn')}</div>
-    <a class="lnk" href="#kiyas/sistem">Altın, konut ve dolarla karşılaştır</a>
-    <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu.</div>
-    <div class="note">Buradaki PPF getirisi temkinlidir: 2019-2025'te gerçek fonlar yılda 1-7 puan daha çok kazandırdı. Gerçek fon getirisiyle sistemin yıllık reel getirisi %25,7 yerine %25,4 çıkıyor (maliyet %0,20 için), çünkü beş ay boştaki para altın yerine PPF'de dururdu.</div>
+    <div class="lnk-d"><a class="lnk" href="#kiyas/sistem">Altın, konut ve dolarla karşılaştır</a><a class="lnk" href="#gecmis/karar">Nerede yanıldı, neden?</a></div>
+    <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu. <a href="#gecmis/duzeltme">Bütün düzeltmeler</a></div>
+    <div class="note">Buradaki PPF getirisi temkinlidir: 2019-2025'te gerçek fonlar yılda 1-7 puan daha çok kazandırdı. Gerçek fon getirisiyle sistemin yıllık reel getirisi 0,4 puan düşük çıkıyor (maliyet %0,20 için), çünkü yedi ay boştaki para altın yerine PPF'de dururdu.</div>
     <div class="kr-b"><h4>Yıl yıl, yüzde</h4><div class="card tight gtab"><div class="gth"><span>Yıl</span><span>Sistem</span><span>Reel</span><span>BIST100</span><span>PPF</span><span>TÜFE</span></div>${YILLAR.map((y, i) => satir(y, i)).join('')}</div>
-    <div class="note" style="margin-top:10px">* 2026: ${gunEk(g.veri_sonu, 'e')} kadar. Ayarlar'daki işlem maliyetin (${mal}, her alış ve satışta) kullanıldı${kisit ? '; değer simülasyonun sınırına (0 ile %0,6) çekildi' : ''}. Maliyeti değiştirirsen sayfa yeniden hesaplanır.</div></div>
+    <div class="note" style="margin-top:10px">${yarim ? `* ${sonYil}: ${gunEk(g.veri_sonu, 'e')} kadar. ` : ''}Ayarlar'daki işlem maliyetin (${mal}, her alış ve satışta) kullanıldı${kisit ? '; değer simülasyonun sınırına (0 ile %0,6) çekildi' : ''}. Maliyeti değiştirirsen sayfa yeniden hesaplanır.</div></div>
     ${beklentiKarti(eg, tu)}
     <div class="note">Karar gününü ayın son gününden farklı seçseydin reel getiri yılda %${nf(0).format(kr.min)} ile %${nf(0).format(kr.max)} arasında değişirdi (22 farklı günün ortalaması %${nf(0).format(kr.ort)}; maliyet %0,20 için). Burada gösterilen, kuralın uyguladığı ay sonu günüdür. Bu fark şans payıdır, tekrarlanmasını beklemek yanlış olur.</div>
-    <details class="ky-det"><summary><span class="ky-sum-t">Varsayımlar</span><i class="ky-chev"></i></summary><div class="ky-det-b"><ul class="gvar">${g.varsayim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="note">Hazırlanma: ${trTarih(g.uretim)}. Kurallar değişince bu simülasyon yeniden hazırlanır; tarih eskiyse güncel kurallarla uyuşmayabilir.</div></div></details>
+    <details class="ky-det"><summary><span class="ky-sum-t">Varsayımlar</span><i class="ky-chev"></i></summary><div class="ky-det-b"><ul class="gvar">${g.varsayim.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="note">Hazırlanma: ${trTarih(g.uretim)}. Ayın 1’inde ve 16’sında baştan hesaplanır, yeni günler eklenir. Kurallar değişince bu simülasyon yeniden hazırlanır; tarih eskiyse güncel kurallarla uyuşmayabilir.</div></div></details>
+    ${sg ? `<div class="note">${trTarih(sg.t)}: ${esc(sg.m)}</div>` : ''}
     <div class="note">Geçmiş getiri geleceği garanti etmez. Simülasyonda gerçek hayattaki gecikmeler, aracı kurum farkları ve geçmiş tedbir kararları tam yansımaz. Yatırım tavsiyesi değildir.</div>`;
 }
 const NORMAL_DUSUS = 33; // testte (gerçekçi emirlerle) ay sonu kuralının en derin düşüşü
@@ -1155,7 +1157,7 @@ function ekranBugun() {
   h += kararYolu(P, V, B);
 
   // 6) takip: başlıktan özeti okunur, istenirse açılır; önce kendi sonucun ve tarihler, sonra öğrenme
-  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V), typeof rpSatir === 'function' ? rpSatir() : '', typeof fkBugun === 'function' ? fkBugun() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', // öğrenme sorusu tek satır, iş varken çıkmaz
+  h += '<div class="bolum"><h2>Takip</h2></div>' + grup(...(typeof tkHafta === 'function' ? [tkHafta(p, V, P, B, kalan.length > 0), tkGunler(V, B)] : []), karneSatiri(p, V), typeof rpSatir === 'function' ? rpSatir() : '', typeof fkBugun === 'function' ? fkBugun() : '', typeof ygBugun === 'function' ? ygBugun() : '', hzSatir(), typeof ogBugun === 'function' ? ogBugun(kalan.length > 0) : '', // öğrenme sorusu tek satır, iş varken çıkmaz
     '<button class="kr-git" data-act="bulAc"><span class="ct">Nerede ne var?</span><small>bütün bölümler</small></button>');
   return h;
 }
@@ -1337,7 +1339,7 @@ function ekranPortfoy() {
   })());
   const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t, i) => `<button class="row kyt-s" data-act="islemAc" data-i="${i}"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</button>`).join('')}</div><div class="note" style="margin-top:8px">Yanlış yazdığın kaydı düzeltmek ya da silmek için satıra dokun.</div>`);
   const git = (act, ad, oz) => `<button class="kr-git" data-act="${act}"><span class="ct">${ad}</span><small>${oz}</small></button>`;
-  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), `<a class="kr-git" href="#kiyas/sistem"><span class="ct">Sistem nerede duruyor?</span><small>${kySisKisa()}</small></a>`, aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
+  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), `<a class="kr-git" href="#kiyas/sistem"><span class="ct">Sistem nerede duruyor?</span><small>${kySisKisa()}</small></a>`, typeof ygGit === 'function' ? ygGit() : '', aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
   return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V)]], 'varlik');
 }
 let KAPANAN_TUM = false;
@@ -1393,7 +1395,7 @@ function ayarlarHtml() {
       ${bulut ? `<div class="row" style="margin-top:10px"><span class="small sub">${kul ? 'Bulut yedeği: ' + esc(kul.email || 'açık') : 'Bulut yedeği kapalı'}</span>${kul ? '<button class="btn xs ghost" data-act="cikisYap">Çıkış</button>' : '<button class="btn xs" data-act="girisYap">Google ile gir</button>'}</div>
       ${kul ? `<div class="row"><span class="small sub">Telefon bildirimleri: ${window.BMCloud.bildirimDurumu()}</span><button class="btn xs" data-act="bildirimAc">Aç</button></div>` : ''}` : '<div class="note" style="margin-top:12px">Bulut yedeği ve bildirimler için bir kerelik Firebase kurulumu gerekiyor (10-15 dakika). <a class="lnk" href="https://github.com/emre997/bist-momentum/blob/main/KURULUM.md" target="_blank" rel="noopener">Adımları aç</a></div>'}</div>
     <div class="sh-g">Diğer</div>
-    <div class="card tight">${git('gecmis', 'Sistem geçmişi', '2010’dan bugüne simülasyon')}${git('saglik', 'Sistem durumu', 'Veri kaynakları ve yıllık bakım')}${git('takvim', 'Karar günlerini takvime ekle')}${git('sozluk', 'Terimler sözlüğü')}</div>`;
+    <div class="card tight"><a class="ay ay-l" href="#gecmis/getiri"><span>Sistem geçmişi<small>2010’dan bugüne getirisi, yanılgıları ve nedenleri</small></span></a>${git('saglik', 'Sistem durumu', 'Veri kaynakları ve yıllık bakım')}${git('takvim', 'Karar günlerini takvime ekle')}${git('sozluk', 'Terimler sözlüğü')}</div>`;
 }
 
 let LISTE_MOD = null;
@@ -1609,7 +1611,6 @@ function pencereCiz() {
   } else if (tip === 'karne') { ic = karneHtml(veri.yil); kaydetYok = true;
   } else if (tip === 'saglik') { ic = saglikHtml(); kaydetYok = true;
   } else if (tip === 'pfgrafik') { ic = grPortfoy(); kaydetYok = true;
-  } else if (tip === 'gecmis') { ic = gecmisHtml(); kaydetYok = true;
   } else if (KYT_PENCERE[tip]) { [ic, kaydetYok] = KYT_PENCERE[tip].ciz(veri); }
   const eski = s.querySelector('.sheet'), kay = eski && s.dataset.tip === tip ? eski.scrollTop : 0; s.dataset.tip = tip; s.classList.toggle('sabit', !!eski);
   ic = ic.replace(/^<h3>([\s\S]*?)<\/h3>/, `<div class="sh-b"><h3 id="shB">$1</h3><button class="bk-x" data-act="kapat" aria-label="Kapat">${CARPI}</button></div>`);
@@ -1854,7 +1855,7 @@ function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   kutuKapat(false);
-  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz', 'fikir'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz', 'fikir', 'gecmis'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!D) { $app.innerHTML = `<div class="head"><div><h1>İvme</h1></div></div><div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
   const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) { SEK[tab] = yer[0]; if (yer[2]) yer[2](); }
@@ -1968,8 +1969,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'farkTur') { const g = (id) => (document.getElementById(id) || {}).value; Object.assign(SHEET.veri, { farkTur: b.dataset.v, yPpf: g('shPpf'), yAdet: g('shAdet'), yAltin: g('shAltin') }); return pencereCiz(); }
   if (act === 'karne') { const p = pfOku(); p.tips['karne-' + D.dataDate.slice(0, 4)] = true; pfYaz(p); return pencereAc('karne', { yil: D.dataDate.slice(5, 7) === '01' ? String(Number(D.dataDate.slice(0, 4)) - 1) : D.dataDate.slice(0, 4) }); }
   if (act === 'saglik') return pencereAc('saglik', {});
-  if (act === 'gecmis') { gecmisYukle().then(() => { if (SHEET && SHEET.tip === 'gecmis') pencereCiz(); }); return pencereAc('gecmis', {}); }
-  if (act === 'gecmisMod') { store.set('gecmisReel', b.dataset.v === 'reel', true); return pencereCiz(); }
+  if (act === 'gecmisMod') { store.set('gecmisReel', b.dataset.v === 'reel', true); return ciz(); }
   if (act === 'ayarlar') return pencereAc('ayarlar', {});
   if (act === 'bulAc') return pencereAc('bul', {});
   if (act === 'listeMod') { LISTE_MOD = b.dataset.v; return ciz(); }

@@ -384,10 +384,10 @@ function kyNotlar(C) {
 }
 /* ---------- sistem öbür araçların yanında ---------- */
 function kySisSeri() { // { '2010-01': değer, … süren ay: bugünkü değer }. Aralık 2026 sonuna kadar kuralların geçmişe uygulanması (gecmis.json), sonrası motorun her akşam yürüttüğü canlı deneme (D.shadow)
-  const G = GECMIS; if (!G || !Array.isArray(G.ay) || !G.sistem || !G.veri_sonu) return null; const e = gecmisEgri(ayar.kom()).eg, o = {}, n = G.ay.length - 1, a = G.ay[n], son = rpSonIsGunu(a);
-  G.ay.forEach((x, i) => { o[x] = e[i]; });
-  if (G.veri_sonu < son) o[a] = e[n] * (1 + ppfDonem(G.veri_sonu, D.dataDate < son ? D.dataDate : son) / 100); // benzetim 11 Aralık 2026'da bitiyor; o ayın kalanında para PPF'deydi
-  if (D.shadow && D.shadow.started) { const g = golgeHarita(); let v = o[a]; for (const m of Object.keys(g).sort()) if (m > a && typeof g[m] === 'number') { v *= 1 + g[m] / 100; o[m] = v; } }
+  const G = GECMIS; if (!G || !Array.isArray(G.ay) || !G.sistem || !G.veri_sonu) return null; const cb = D.shadow && D.shadow.started ? D.shadow.start.slice(0, 7) : null, i = cb ? G.ay.indexOf(cb) : -1, e = gecmisEgri(ayar.kom()).eg, o = {}, n = i < 0 ? G.ay.length - 1 : i, a = G.ay[n], son = rpSonIsGunu(a);
+  G.ay.forEach((x, i) => { if (x <= a) o[x] = e[i]; });
+  if (G.veri_sonu < son) o[a] = e[n] * (1 + ppfDonem(G.veri_sonu, D.dataDate < son ? D.dataDate : son) / 100); // dosyanın son gününden sonrası: para PPF'deydi
+  if (cb) { const g = golgeHarita(); let v = o[a]; for (const m of Object.keys(g).sort()) if (m > a && typeof g[m] === 'number') { v *= 1 + g[m] / 100; o[m] = v; } }
   return o;
 }
 const KY_SIS_SIRA = ['', 'birinci', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci'], KY_SIS_AD = { ...KY_KISA, sis: 'Sistem' }, KY_SIS_RENK = 'var(--yan)';
@@ -417,7 +417,7 @@ function kySisKart(C, reel) { // bu yıl ve 1, 3, 5, 10 yıl yan yana; satırlar
     ${Y.L.length >= 3 && yS ? `<h4 class="ks-h">${Y.y}, şu ana kadar <small>TL olarak</small></h4>${rpCubuk(Y.L.map(([k, v]) => [k === 'sis' ? '<b class="ks-b">Sistem</b>' : KY_SIS_AD[k], v, k === 'sis' ? KY_SIS_RENK : KY_RENK[k]]), Y.enf)}${enfN}` : ''}
     <h4 class="ks-h">Daha uzun sürede <small>${reel ? 'alım gücü' : 'TL olarak'}, %</small></h4><div class="ks-t h"><span></span>${V.map((y, i) => `<span${i === sn ? ' class="on"' : ''}>${y} yıl</span>`).join('')}</div>
     ${M.map(([k, v]) => `<div class="ks-t${k === 'sis' ? ' sis' : ''}"><span><i style="background:${k === 'sis' ? KY_SIS_RENK : KY_RENK[k]}"></i>${KY_SIS_AD[k]}</span>${v.map(say).join('')}</div>`).join('')}
-    <div class="note" style="margin-top:10px">${V[sn]} yıla göre sıralı. Sistemin rakamı ${sg ? 'Aralık 2026’ya kadar geçmişe uygulama, sonrası canlı deneme' : 'geçmişe uygulamadır, gerçek sonuç değil; canlı deneme 31 Aralık’ta başlıyor'}.</div><button class="lnk" data-act="gecmis">Sistem geçmişini aç</button></div>`;
+    <div class="note" style="margin-top:10px">${V[sn]} yıla göre sıralı. Sistemin rakamı ${sg ? 'Aralık 2026’ya kadar geçmişe uygulama, sonrası canlı deneme' : 'geçmişe uygulamadır, gerçek sonuç değil; canlı deneme 31 Aralık’ta başlıyor'}.</div><div class="lnk-d"><a class="lnk" href="#gecmis/getiri">Sistem geçmişini aç</a><a class="lnk" href="#gecmis/karar">Nerede yanıldı, neden?</a></div></div>`;
 }
 function kyIvmeSatiri() {
   try {

@@ -75,6 +75,23 @@ def k_kaynak(D):
     return (2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}.") if bozuk else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 
+def son_gun_tamamla(H, g):
+    """Yahoo bir önceki günün satırını sabah boş döndürür, ancak gün içinde doldurur. Eksik kapanışlar motorun o akşam yazdığı kayıttan
+    (sonfiyat.json) tamamlanır; işlem tutarı bir önceki günkü sayılır. Kaç hissenin tamamlandığını döndürür."""
+    K, C, gun = M.oku("sonfiyat.json"), H["C"], g.date().isoformat()
+    if gun not in K["g"] or not len(C) or C.index[-1] > g:
+        return 0
+    q, once = K["g"].index(gun), C.index[C.index < g][-1]
+    if g not in C.index:
+        for a in "OHLCV":
+            H[a].loc[g] = np.nan
+    n = 0
+    for k, v in K["c"].items():
+        if k in C.columns and pd.isna(H["C"].at[g, k]) and pd.notna(H["C"].at[once, k]) and q < len(v) and v[q]:
+            H["C"].at[g, k], H["V"].at[g, k], n = float(v[q]), H["V"].at[once, k], n + 1
+    return n
+
+
 def k_liste(D, H=None):
     """Canlı listeyi, ayrı yazılmış bir programla ve yeniden indirilen fiyatlarla baştan hesaplar."""
     g, yok = pd.Timestamp(D["list"]["date"]), ((1, "Fiyatların hepsi yeniden indirilemedi, bu kez karşılaştırılamadı."), (1, "Aynı nedenle bu kez karşılaştırılamadı."))
@@ -83,6 +100,9 @@ def k_liste(D, H=None):
         if H is None:
             H = M.ham_indir((g - pd.Timedelta(days=1000)).date().isoformat(), (g + pd.Timedelta(days=1)).date().isoformat())
             H["usd"], H["ons"] = M.tek("TRY=X", "2005-01-03"), M.tek("GC=F", "2004-01-02")
+            n = son_gun_tamamla(H, g)
+            if n:
+                print(f"Yahoo'da {tr(D['list']['date'])} gününün satırı eksikti; {n} hissenin kapanışı motorun kaydından alındı")
         son = H["C"].loc[:g].iloc[-1].dropna()
         if len(son) < 0.97 * len(set(M.oku("semboller.json"))) or not set(canli) <= set(son.index):
             print("eksik indirme:", len(son), "hisse")
@@ -145,6 +165,16 @@ def k_kural():
     return (2, f"Onaysız değişiklik var: {', '.join(fark)[:80]}.") if fark else (0, f"{tr(E['t'], True)} gününden beri değişmedi.")
 
 
+def k_gecmis():
+    """Sistem geçmişi son yenilemede baştan hesaplanınca yayımlananla aynı çıktı mı? Hesabı sinav/gecmis_yenile.py yapar, burada yalnız sonucu okunur."""
+    S = json.loads(metin("gecmis.json")).get("saglama")
+    if not S:
+        return 1, "Sistem geçmişi henüz baştan hesaplanmadı."
+    if (date.today() - date.fromisoformat(S["t"])).days > 20:
+        return 1, f"Son yenileme {tr(S['t'])} gününden; bu kez yenilenemedi."
+    return S["s"], S["m"] if len(S["m"]) <= 170 else S["m"][:169].rsplit(" ", 1)[0] + "…"
+
+
 def k_deneme(D):
     S = D.get("shadow") or {}
     if S.get("error"):
@@ -172,7 +202,7 @@ def k_canli(D):
 
 
 AD = {"motor": "Akşam çalışmaları", "kaynak": "Veri kaynakları", "liste": "Hisse listesi", "karar": "Borsa ve altın kararı", "kural": "Al sat kuralı",
-      "deneme": "Parasız deneme", "canli": "Yayındaki uygulama", **ELLE}
+      "gecmis": "Sistem geçmişi", "deneme": "Parasız deneme", "canli": "Yayındaki uygulama", **ELLE}
 
 
 def calistir(ham=None):
@@ -181,7 +211,7 @@ def calistir(ham=None):
     D, bugun = M.oku("data.json"), date.today()
     eski = {x["k"]: x for x in (F.get("kontrol") or {}).get("L", [])}
     r1, r2 = k_liste(D, ham)
-    S = {"motor": k_motor(D), "kaynak": k_kaynak(D), "liste": r1, "karar": r2, "kural": k_kural(), "deneme": k_deneme(D), "canli": k_canli(D)}
+    S = {"motor": k_motor(D), "kaynak": k_kaynak(D), "liste": r1, "karar": r2, "kural": k_kural(), "gecmis": k_gecmis(), "deneme": k_deneme(D), "canli": k_canli(D)}
     L = [{"k": k, "ad": AD[k], "s": s, "m": m} for k, (s, m) in S.items()]
     for k in ELLE:
         x = dict(eski.get(k) or {"k": k, "ad": AD[k], "s": 1, "m": "Henüz bakılmadı.", "t": "2026-01-01"})
