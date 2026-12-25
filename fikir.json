@@ -570,6 +570,16 @@
    "n": "2026 sonbaharında fonlar kapatılırken birçok hisse aynı anda kilitlendi. Toplu taban, satamama riskinin arttığını gösterebilir."
   },
   {
+   "id": "sicrama",
+   "ad": "Altın sıçrayınca PPF’ye geçmek",
+   "a": "para",
+   "d": "bekliyor",
+   "ilk": "2026-12-25",
+   "f": "Boştaki para altındayken gram 10 iş gününde %20’den çok artarsa, sıçrama sönene kadar PPF’de bekler.",
+   "n": "Kur krizlerinde altın birkaç günde fırlayıp bir kısmını geri verdi. Bugün ekranı şimdiden uyarır, kararı sen verirsin.",
+   "y": "Ön denemede yılda 1,1 puan kazandırdı ama neredeyse hepsi iki olaydan: Ağustos 2018 ve Aralık 2021."
+  },
+  {
    "id": "dolasim",
    "ad": "Dolaşımı dar hisseye yarım pay",
    "a": "risk",
@@ -607,6 +617,21 @@
     "d": 11.0
    },
    "y": "Her yıl o güne kadarki birinci seçilseydi, görmediği yıllarda yılda %17 kazandırırdı; mevcut kural %25. Bu yüzden yalnız izleniyor."
+  },
+  {
+   "id": "altin-kural",
+   "ad": "Altın için açık/kapalı kuralı",
+   "a": "para",
+   "d": "deneme",
+   "ilk": "2026-12-25",
+   "onay": "2026-12-25",
+   "f": "Boştaki para, ons yükselişteyken ya da dolar PPF’yi geçerken altında durur; ikisi de bozulunca PPF’ye geçer.",
+   "n": "Altın için denenen 360 binden çok kuraldan iki dönemde de işe yarayanların ortası. ABD faizli ve faizsiz hâli yan yana yürür.",
+   "h": {
+    "g": 0.8,
+    "d": 0.7
+   },
+   "y": "Şimdiki kuralın yerine konunca 2018’den sonra iyi, 2010–2017’de kötü sonuç verdi. Bu yüzden kurala girmedi, parasız izleniyor."
   }
  ],
  "E": [

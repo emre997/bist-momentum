@@ -133,6 +133,7 @@ def uret(gun, tek_seri, endeks_duzelt, xu, don, eski, olaylar=None, kiyas=None, 
     gram = (S["ons"].reindex(gx).ffill() * S["usd"].reindex(gx).ffill() / 31.1035).dropna()
     gram = gram[gram.index.dayofweek < 5]
     out = {"t": gun.date().isoformat(), "xu": seri_ozet(U), "gram": seri_ozet(gram), "acik": acik_gunler(U)}
+    out["ons"] = {"h": seri_ozet(S["ons"][S["ons"].index.dayofweek < 5])["h"]}            # Altın ekranındaki açık/kapalı grafiği: yalnız haftalık 10 yıl
     e = (eski or {}).get("dus") or {}
     B, A = (don or {}).get("borsa") or {}, (don or {}).get("altin") or {}
     d = {}

@@ -111,8 +111,8 @@ function ucGrafik(tip) {
   return ucSatir(ne, olSonIki('a'), ''); // «Benim için ne demek?» Altın › Nabız'da
 }
 function anAltin() {
-  const S = anDurum(), T = D.gold && D.gold.trigger, sec = altinSecimi(); if (sec === null) return '';
-  const s = sec === 'ALTIN' ? 'Boştaki paranın yeri altın' : "Boştaki paranın yeri PPF, altın almıyorsun";
+  const S = anDurum(), T = D.gold && D.gold.trigger, sec = kuralSecimi(); if (sec === null) return '';
+  const s = sec === 'ALTIN' ? `Boştaki paranın yeri altın${altinSecimi() === 'PPF' ? '; sen sıçrama sönene kadar PPF’de bekliyorsun' : ''}` : "Boştaki paranın yeri PPF, altın almıyorsun";
   return `${s}. ${T ? `${kisaTarih(T.date)} kapanışında gram altın ${num(T.need)} TL'nin ${T.side === 'giris' ? 'altındaysa' : 'üstündeyse'} bu değişmez.` : S.is ? anIs(S) : ''}`;
 }
 function anAltinNeden(O, t, uf, df) { // altını zorlayan ve taşıyan iki dış etken + PPF

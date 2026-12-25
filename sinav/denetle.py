@@ -89,8 +89,8 @@ def main():
                 elif y["d"] in ONAYLI and not gun(y.get("onay")):
                     H.append(f"{k}: {y['d']} için kullanıcının onay günü (onay) gerekir")
         for r in N["L"]:
-            if r["id"] not in eski and r["d"] not in ("bekliyor", "veri", "sende"):
-                H.append(f"{r['id']}: yeni fikir «bekliyor», «veri» ya da «sende» ile başlar")
+            if r["id"] not in eski and r["d"] not in ("bekliyor", "veri", "sende") and not (r["d"] == "deneme" and gun(r.get("onay"))):
+                H.append(f"{r['id']}: yeni fikir «bekliyor», «veri» ya da «sende» ile başlar; doğrudan denemeye yalnız kullanıcının onay günüyle (onay) girer")
         if N["E"] != E["E"]:
             H.append("E (daha önce sınananlar) değiştirilemez")
         if (N.get("sinav") or {}) != (E.get("sinav") or {}) and (N.get("sinav") or {}).get("t") != bugun and E.get("sinav"):

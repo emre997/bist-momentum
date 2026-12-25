@@ -408,7 +408,7 @@ function kySisKart(C, reel) { // bu yıl ve 1, 3, 5, 10 yıl yan yana; satırlar
   const grp = {}; sira.forEach((s, i) => { (grp[s] = grp[s] || []).push(V[i]); }); const uz = Object.keys(grp).map(Number).sort((a, b) => a - b).map((s) => `${grp[s].length > 1 ? `${grp[s].slice(0, -1).join(', ')} ve ${grp[s][grp[s].length - 1]}` : grp[s][0]} yılda ${KY_SIS_SIRA[s]}`).join(', ');
   const ne = `${f === null ? '' : f === 0 ? 'Sistem bu yıl PPF ile başa baş. ' : `Sistem bu yıl PPF'nin ${Math.abs(f)} puan ${f > 0 ? 'önünde' : 'gerisinde'}. `}${buyukHarf(uz)}.`;
   const aylik = Object.keys(S).filter((a) => a > Y.a0 && S[rpEk(a, -1)]).map((a) => [a, (S[a] / S[rpEk(a, -1)] - 1) * 100]).sort((p, q) => p[1] - q[1]), adA = (x) => `${AYLAR[Number(x[0].slice(5)) - 1].toLocaleLowerCase('tr')} (${nbIsaretli(x[1])})`, sg = D.shadow && D.shadow.started ? D.shadow : null, hs = sg ? sg.holdings || [] : null;
-  const neden = aylik.length > 2 ? `Yılın en kötü ayı ${adA(aylik[0])}, en iyi ayı ${adA(aylik[aylik.length - 1])}.` : '', altinda = (sg ? sg.idle : altinSecimi()) === 'ALTIN';
+  const neden = aylik.length > 2 ? `Yılın en kötü ayı ${adA(aylik[0])}, en iyi ayı ${adA(aylik[aylik.length - 1])}.` : '', altinda = (sg ? sg.idle : kuralSecimi()) === 'ALTIN';
   const ben = hs && hs.length ? `Sistem şu an ${hs.length} hissede; getirisi borsayla birlikte oynar.` : `Sistem şu an hisse tutmuyor, para ${altinda ? "altın fonunda. Altınla aynı hızda kazanıyor ya da kaybediyor" : "PPF'de. PPF ile aynı hızda kazanıyor"}; fark, hisse alımı açılınca oluşur.`;
   const kon = Y.ek ? `; konut ${AYLAR[Number(Y.ek.slice(5)) - 1].toLocaleLowerCase('tr')} sonuna kadar` : '', enfN = Y.enf === null ? '' : isrt('en', `${Y.enfAy === Y.sim ? '' : `${AYLAR[Number(Y.enfAy.slice(5)) - 1].toLocaleLowerCase('tr')} sonuna kadar `}enflasyon${kon && Y.ek === Y.enfAy && Y.enfAy !== Y.sim ? '; konut da aynı aya kadar' : kon}`);
   const say = (v) => `<span class="${Math.abs(v) < 0.5 ? '' : kySinif(v)}">${Math.abs(v) < 0.5 ? '0' : `${v > 0 ? '+' : '−'}${nf(0).format(Math.abs(v))}`}</span>`;
@@ -421,7 +421,7 @@ function kySisKart(C, reel) { // bu yıl ve 1, 3, 5, 10 yıl yan yana; satırlar
 }
 function kyIvmeSatiri() {
   try {
-    const sec = typeof altinSecimi === 'function' ? altinSecimi() : null;
+    const sec = typeof kuralSecimi === 'function' ? kuralSecimi() : null;
     if (sec === null || sec === undefined) return '';
     return grup(`<a class="kr-git" href="#altin/karar" style="text-decoration:none"><span class="sub">Kurala göre boştaki para şu an</span><small><b>${sec === 'ALTIN' ? 'Altın fonunda' : 'PPF’de'}</b></small></a>`);
   } catch (e) { return ''; }

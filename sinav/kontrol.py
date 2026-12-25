@@ -175,17 +175,53 @@ def k_gecmis():
     return S["s"], S["m"] if len(S["m"]) <= 170 else S["m"][:169].rsplit(" ", 1)[0] + "…"
 
 
+def altin_saglama(D, gun=60):
+    """Altın kuralı denemesi: günlük kayıttaki durumlar, yeniden inen fiyatlarla ayrı yazılmış düz bir hesapla aynı mı? Sorun varsa cümlesi, yoksa None."""
+    L = json.loads(metin("altin_kural.json"))["gun"]
+    G = sorted(L)
+    if (date.fromisoformat(D["dataDate"]) - date.fromisoformat(G[-1])).days > 5:
+        return f"Altın denemesinin kaydı {tr(G[-1])} gününde kalmış."
+    try:
+        import yfinance as yf
+        F = {}
+        for t in ("GC=F", "TRY=X", "^TNX"):
+            x = yf.download(t, period="5y", auto_adjust=True, progress=False)["Close"]
+            x = (x.iloc[:, 0] if hasattr(x, "columns") else x).dropna()
+            F[t] = {d.date().isoformat(): float(v) for d, v in x.items() if d.weekday() < 5}
+        P, bas = D["ppf"]["idx"]["v"], date.fromisoformat(D["ppf"]["idx"]["from"])
+        g = [x for x in sorted(F["GC=F"]) if x <= G[-1]]
+        son = lambda t, x: F[t][max(y for y in F[t] if y <= x)]
+        ons, usd, faiz = [F["GC=F"][x] for x in g], [son("TRY=X", x) for x in g], [son("^TNX", x) for x in g]
+        ppf = [1 + (P[max(0, min(len(P) - 1, (date.fromisoformat(x) - bas).days))] - 1) * 0.825 for x in g]
+    except Exception as e:
+        print("Altın sağlaması yapılamadı:", type(e).__name__, e)
+        return None
+    K, ort = [x for x in G if x in g][-gun:], lambda i, n: sum(ons[i - n + 1:i + 1]) / n
+    durum, ayri = {h: L[K[0]][5 + j] for j, h in enumerate(("g", "gf", "o", "of"))}, 0
+    for x in K[1:]:
+        i = g.index(x)
+        tr_, fz = ort(i, 75) > ort(i, 250), faiz[i] < faiz[i - 126]
+        dl = usd[i] / ppf[i] > usd[i - 189] / ppf[i - 189]
+        for h, sart in (("g", tr_ or dl), ("gf", tr_ or dl or fz), ("o", tr_), ("of", tr_ or fz)):
+            durum[h] = int(sart and (durum[h] or ons[i] < ort(i, 75)))
+        ayri += [durum[h] for h in ("g", "gf", "o", "of")] != L[x][5:9]
+    return f"Altın kuralı son {len(K) - 1} günün {ayri} tanesinde ayrı hesapla tutmadı." if ayri > 2 else None
+
+
 def k_deneme(D):
     S = D.get("shadow") or {}
     if S.get("error"):
         return 1, "Parasız denemenin hesabı son akşam yapılamadı."
+    altin = altin_saglama(D)
+    if altin:
+        return 1, altin
     if not S.get("started"):
         return (2, "Başlangıç günü geçti ama deneme başlamadı.") if D["dataDate"] > S["start"] else (0, f"{tr(S['start'])} akşamı başlıyor.")
     K = json.loads(metin("golge_durum.json"))["kural"]
     G = [g for g in is_gunleri(S["start"], D["dataDate"])]
     eksik = {k: [g for g in G if g not in v["deger"]] for k, v in K.items()}
     n = max(map(len, eksik.values()))
-    return (1, f"{n} iş gününün kaydı eksik.") if n else (0, f"{len(K)} deneme de {len(G)} iş günüdür aksamadan yürüyor.")
+    return (1, f"{n} iş gününün kaydı eksik.") if n else (0, f"{len(K)} hisse denemesi ve altın denemesi {len(G)} iş günüdür aksamadan yürüyor.")
 
 
 def k_canli(D):

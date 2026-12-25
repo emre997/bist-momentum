@@ -45,6 +45,7 @@ import konut
 import nabiz
 import ongoru
 import altin_arac
+import altin_kural
 import donem
 import ogren
 import fiyat_yedek
@@ -1609,6 +1610,18 @@ def main():
     except Exception as e:
         print("Altın araçları hesaplanamadı:", type(e).__name__, e)
         kaynaklar["altinArac"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- altın açık mı, kapalı mı: parasız denenen kurallar ve sıçrama uyarısı (boştaki paranın yerini değiştirmez, hata ana akışı bozmaz)
+    altin_ac, altin_sic = (json_oku(CIKTI, {}).get("gold") or {}).get("kural"), None
+    try:
+        altin_sic = altin_kural.sicrama(gram, C.index[C.index <= gun])
+        def abd_gunluk(ticker, kod):
+            s = tek_seri(ticker, zorunlu=False)
+            return ongoru.fred(kod) if s is None else s
+        altin_ac, kaynaklar["altinKural"] = altin_kural.uret(bugun, ons, usdtry, abd_gunluk("^TNX", "DGS10"), abd_gunluk("^IRX", "DTB3"), ppf_net, altin_secimi, ayar)
+        print("Altın kuralı:", {k: v for k, v in altin_ac.items() if k != "acik"}, "| sıçrama", altin_sic, "|", kaynaklar["altinKural"])
+    except Exception as e:
+        print("Altın kuralı hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["altinKural"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- geçmişte benzer dönemler (yalnız bilgi kartı; karara girmez, hata ana akışı bozmaz)
     donem_cikti = json_oku(CIKTI, {}).get("donem")
     try:
@@ -1714,6 +1727,7 @@ def main():
         if (xu.index.year < veri_tarihi.year).any() else None,
         "gold": {"today": altin_durum(gun), "decision": altin_karar,
                  "altins1Limit": r2(float(gram.asof(gun)) * 1.04 / 100, 2), "funds": fon_fiyat, "arac": arac,
+                 "kural": altin_ac, "sic": altin_sic,
                  "analog": analog,
                  "trigger": tetik,
                  "chart": {"gram": [r2(x, 0) for x in haftalik.values], "sma": [r2(x, 0) for x in haftalik_sma.values],

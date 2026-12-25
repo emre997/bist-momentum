@@ -9,7 +9,7 @@ PAY, LIM, ALINAMAZ, PARCA, DILIM, aksam…) aynı dosyadaki Kural sınıfında."
 import numpy as np
 import pandas as pd
 
-from motor_sinav import Kural
+from motor_sinav import FON_GIDER, STOPAJ, YER_DEGIS, Kural
 
 FIKIR = {}                                                        # kimlik → (işlev, ana ayar, komşular)
 
@@ -136,4 +136,16 @@ def toplu_taban(V, a):
     pay = ((np.nan_to_num(V.RT) <= -V.ESIK) & ilk).sum(1) / np.maximum(1, ilk.sum(1))
     son5 = pd.Series(pay).rolling(5, min_periods=1).max().values
     K.ALINAMAZ = V.ALINAMAZ | np.r_[False, son5[:-1] >= a][:, None]
+    return K
+
+
+# ---------------------------------------------------------------- boştaki para (25 Aralık 2026; ön denemesi görüldü: EK 60 S1, yılda +1,1 puan, yalnız K6 eksik)
+@fikir("sicrama", (10, 0.20), (7, 0.20), (12, 0.20), (10, 0.15), (10, 0.25))
+def sicrama(V, a):
+    """Boştaki para altındayken gram altın a[0] iş gününde a[1]'den çok artmışsa para PPF'de bekler; artış sınırın altına inince altına döner."""
+    K = Kural(V)
+    gram = pd.Series(np.cumprod(1 + V.b["altin"] / (1 - STOPAJ) + FON_GIDER / 252))                 # fon getirisinden altının kendi fiyatına
+    w = np.where((gram / gram.shift(a[0]) - 1).values > a[1], 0.0, V.b["w0"])                       # akşam istenen altın payı
+    w = pd.Series(w).shift(2).fillna(0.0)                                                           # işlem ertesi gün, getiri ondan sonraki günden
+    K.rc = ((1 - w) * V.b["ppf"] + w * V.b["altin"] - w.diff().abs().fillna(0) * YER_DEGIS).values
     return K

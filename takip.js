@@ -9,7 +9,7 @@ const TK_FED = [['2027-01-27', '22.00'], ['2027-03-17', '21.00'], ['2027-04-28',
 /* ---------- yaklaşan günler ---------- */
 function tkOlaylar(V, B, gun = 60) {
   const b = bugunIso(), son = iso(new Date(parseIso(b).getTime() + gun * 86400000)), O = [], ek = (t, ad, ne, saat = '', tip = '') => { if (t >= b && t <= son) O.push({ t, ad, ne, saat, tip }); };
-  const M = D.market, F = (D.nabiz && D.nabiz.faiz && D.nabiz.faiz.simdi) || (B && B.reel), fark = F && F.real !== undefined && F.real !== null ? `${F.real >= 0 ? '+' : '−'}${nf(1).format(Math.abs(F.real))} puan` : null, altin = B && B.secim === 'ALTIN';
+  const M = D.market, F = (D.nabiz && D.nabiz.faiz && D.nabiz.faiz.simdi) || (B && B.reel), fark = F && F.real !== undefined && F.real !== null ? `${F.real >= 0 ? '+' : '−'}${nf(1).format(Math.abs(F.real))} puan` : null, altin = B && B.kural === 'ALTIN';
   for (const g of takvimGunleri(3)) ek(g, 'Sistemin karar günü', M.ok ? 'Borsa o gün de güçlüyse yeni liste alınır, listeden düşen satılır.' : V.hisseler.length ? 'Borsa o gün de zayıfsa eldeki hisseler satılır. Boştaki paranın yeri yeniden belirlenir.' : 'Borsa o güne kadar güçlenirse hisse alınır. Boştaki paranın yeri yeniden belirlenir.', 'akşam', 'karar');
   const y0 = Number(b.slice(0, 4)), m0 = Number(b.slice(5, 7));
   for (let i = 0; i < 4; i++) {
@@ -46,7 +46,7 @@ function tkHafta(p, V, P, B, isVar) {
   const onceOk = c.sma && c.sma[n - 2] ? c.xu[n - 2] > c.sma[n - 2] : null, dondu = onceOk !== null && onceOk !== M.ok;
   const uz = M.ok ? `ortalamasının ${yuzde1(M.diffPct)} üstünde` : `güçlenmesi için ${yuzde1((M.sma200 / M.xu100 - 1) * 100)} yükselmesi gerekiyor`;
   const durum = dondu ? `<b>Borsa bu hafta ${M.ok ? 'güçlendi' : 'zayıfladı'}.</b> ${M.ok ? 'Hisse alımı açıldı.' : 'Yeni hisse alımı kapandı.'}` : `Borsa hâlâ ${M.ok ? 'güçlü' : 'zayıf'}; ${uz}.`;
-  const yer = B.secim === null ? '' : P.transfer ? ` Boştaki para ${P.transfer.yon === 'altina' ? 'altına' : 'PPF\'ye'} geçecek.` : ` Boştaki para ${B.secim === 'ALTIN' ? 'altın fonunda' : 'PPF\'de'} kalıyor.`;
+  const yer = B.secim === null ? '' : P.transfer ? (P.transfer.kalan ? ` Boştaki para ${P.transfer.yon === 'altina' ? 'altına' : 'PPF\'ye'} geçecek.` : ' Altın fonu alımlar için satılacak.') : ` Boştaki para ${B.secim === 'ALTIN' ? 'altın fonunda' : 'PPF\'de'} kalıyor.`;
   const kg = D.nextMonthEnd, kyr = kg ? `${kisaTarih(kg)} ${GUNLER[parseIso(kg).getDay()]}` : '';
   const yap = isVar ? 'Yukarıdaki listede bekleyen işleri yap.' : `Bir şey yapmana gerek yok.${kg ? ` Sıradaki karar ${kyr} akşamı.` : ''}`;
   const id = bitti ? `hafta_${pzt}` : 'hafta', ad = bitti ? 'Haftanın özeti' : 'Bu hafta';

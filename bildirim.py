@@ -239,6 +239,10 @@ def mesaj_olustur(D, u, simdi):
     temettu = [e["code"] for e in D.get("events", {}).get("dividends", []) if e["date"] == veri_gunu and e["code"] in kodlar]
     if temettu:
         notlar.append(", ".join(temettu) + " temettü verdi, hesabına geçince uygulamaya yaz")
+    sic, sec_ = (D.get("gold") or {}).get("sic") or {}, pf.get("sic") or {}          # altın 10 iş gününde %20'den çok sıçradıysa: uygulamadaki soruyu haber verir, cevaplandıysa susar
+    cevap = sec_.get("g") and ((sic.get("bas") or "9") <= sonraki_is_gunu(date.fromisoformat(sec_["g"])).isoformat() or (sec_.get("s") == "kal" and is_gunu_farki(sec_["g"], veri_gunu) <= 30))
+    if sic.get("on") and not cevap and bosta(D, u, pf, ppf_esik(D, u)[1])[1] == "ALTIN":
+        notlar.append(f"Gram altın 10 iş gününde %{sic['x']:.0f} sıçradı: altında kalmak mı PPF'ye geçmek mi, uygulamada seç")
     if D.get("bekle"):
         notlar.insert(0, "BIST100 kapanışı gelmedi, alım kararı verilmedi: bekle")
     dd = dusus(pf)
