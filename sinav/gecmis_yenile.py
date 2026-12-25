@@ -396,15 +396,17 @@ def veri(ham):
                 pickle.dump(H, f)
     if H["C"].shape[1] < 0.97 * len(M.oku("semboller.json")) or pd.isna(H["xu"].iloc[-1]):
         sys.exit("DUR: fiyatların hepsi indirilemedi. Hiçbir dosya değişmedi; birkaç dakika sonra yeniden dene.")
-    dolu, son = H["C"].notna().sum(axis=1), H["C"].index[-1]
-    if son.date() < date.today() and dolu[son] < 0.9 * dolu.iloc[-30:].median() and H["xu"].index[-1] == son:   # sabah Yahoo'da dünün satırı boş olur
-        n = son_gun_tamamla(H, son)
-        print(f"{tr(son)} Yahoo'da eksikti; {n} hissenin kapanışı motorun kaydından alındı")
-        dolu = H["C"].notna().sum(axis=1)                          # gün sürerken gelen ya da hisselerin çoğu hâlâ eksik olan son gün alınmaz
-    while (son.date() == date.today() and time.gmtime().tm_hour < 16) or dolu[son] < 0.9 * dolu.iloc[-30:].median():
+    while True:                                                    # gün sürerken gelen ya da hisselerin çoğu eksik olan son gün alınmaz
+        dolu, son = H["C"].notna().sum(axis=1), H["C"].index[-1]
+        if son.date() < date.today() or time.gmtime().tm_hour >= 16:
+            alt = 0.9 * dolu.iloc[-30:].median()
+            if dolu[son] < alt and son in H["xu"].index:           # sabah Yahoo'da dünün satırı boş olur
+                n = son_gun_tamamla(H, son)
+                print(f"{tr(son)} Yahoo'da eksikti; {n} hissenin kapanışı motorun kaydından alındı")
+                dolu = H["C"].notna().sum(axis=1)
+            if dolu[son] >= alt:
+                return H
         H = {k: v[v.index < son] for k, v in H.items()}
-        dolu, son = dolu[dolu.index < son], H["C"].index[-1]
-    return H
 
 
 def main():
