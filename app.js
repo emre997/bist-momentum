@@ -983,6 +983,7 @@ function gecmisHtml() {
       ${sat('BIST100 ve PPF, yıllık reel', `${pct(cgE(g.xu100), 1)} ve ${pct(cgE(g.ppf), 1)}`)}
       ${sat('1 TL bugün ne oldu?', `${num(eg[n - 1], 0)} TL <span class="small muted">(reel ${num(eg[n - 1] / tu[n - 1], 0)})</span>`)}
       ${sat('En büyük düşüş', `−%${nf(1).format(Math.abs(mdd))}`, 'dn')}${sat('En kötü yıl (reel)', pct(Math.min(...rl), 0), 'dn')}</div>
+    <a class="lnk" href="#kiyas/sistem">Altın, konut ve dolarla karşılaştır</a>
     <div class="note">23 Aralık 2026’da düzeltildi: tabanda kilitlenen hisse artık satılmış, tavandaki alınmış sayılmıyor. Önceden yıllık reel %27,0, en büyük düşüş %22,3 yazıyordu.</div>
     <div class="note">Buradaki PPF getirisi temkinlidir: 2019-2025'te gerçek fonlar yılda 1-7 puan daha çok kazandırdı. Gerçek fon getirisiyle sistemin yıllık reel getirisi %25,7 yerine %25,4 çıkıyor (maliyet %0,20 için), çünkü beş ay boştaki para altın yerine PPF'de dururdu.</div>
     <div class="kr-b"><h4>Yıl yıl, yüzde</h4><div class="card tight gtab"><div class="gth"><span>Yıl</span><span>Sistem</span><span>Reel</span><span>BIST100</span><span>PPF</span><span>TÜFE</span></div>${YILLAR.map((y, i) => satir(y, i)).join('')}</div>
@@ -1336,7 +1337,7 @@ function ekranPortfoy() {
   })());
   const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t, i) => `<button class="row kyt-s" data-act="islemAc" data-i="${i}"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</button>`).join('')}</div><div class="note" style="margin-top:8px">Yanlış yazdığın kaydı düzeltmek ya da silmek için satıra dokun.</div>`);
   const git = (act, ad, oz) => `<button class="kr-git" data-act="${act}"><span class="ct">${ad}</span><small>${oz}</small></button>`;
-  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
+  h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), `<a class="kr-git" href="#kiyas/sistem"><span class="ct">Sistem nerede duruyor?</span><small>${kySisKisa()}</small></a>`, aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
   return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V)]], 'varlik');
 }
 let KAPANAN_TUM = false;

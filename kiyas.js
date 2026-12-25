@@ -382,6 +382,43 @@ function kyNotlar(C) {
     <p><b>BIST 100:</b> fiyat endeksi, temettü dahil değil. Endeksi doğrudan alamazsın; fon ya da ETF masrafı ayrıca vardır.</p>
     <p><b>Enflasyon:</b> TÜİK TÜFE (TCMB tablosu), son: ${son('tufe')}. Reel getiri bununla arındırılır.`, 'Veriler nasıl hesaplandı?');
 }
+/* ---------- sistem öbür araçların yanında ---------- */
+function kySisSeri() { // { '2010-01': değer, … süren ay: bugünkü değer }. Aralık 2026 sonuna kadar kuralların geçmişe uygulanması (gecmis.json), sonrası motorun her akşam yürüttüğü canlı deneme (D.shadow)
+  const G = GECMIS; if (!G || !Array.isArray(G.ay) || !G.sistem || !G.veri_sonu) return null; const e = gecmisEgri(ayar.kom()).eg, o = {}, n = G.ay.length - 1, a = G.ay[n], son = rpSonIsGunu(a);
+  G.ay.forEach((x, i) => { o[x] = e[i]; });
+  if (G.veri_sonu < son) o[a] = e[n] * (1 + ppfDonem(G.veri_sonu, D.dataDate < son ? D.dataDate : son) / 100); // benzetim 11 Aralık 2026'da bitiyor; o ayın kalanında para PPF'deydi
+  if (D.shadow && D.shadow.started) { const g = golgeHarita(); let v = o[a]; for (const m of Object.keys(g).sort()) if (m > a && typeof g[m] === 'number') { v *= 1 + g[m] / 100; o[m] = v; } }
+  return o;
+}
+const KY_SIS_SIRA = ['', 'birinci', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci'], KY_SIS_AD = { ...KY_KISA, sis: 'Sistem' }, KY_SIS_RENK = 'var(--yan)';
+function kySisYil(S) { // bu yıl şu ana kadar, TL olarak: { y, L: [[anahtar, %]], enf, ek }
+  const sim = rpSim(), y = sim.slice(0, 4), a0 = `${Number(y) - 1}-12`, ay = []; for (let a = sim; a > a0; a = rpEk(a, -1)) ay.push(a); let ek = '';
+  const L = ['altin', 'ppf', KY.hedef, 'usd', 'bist'].map((k) => { const s = ay.find((a) => rpDeg(k, a0, a) !== null); if (s && s !== sim) ek = s; return [k, s ? rpDeg(k, a0, s) : null]; }).concat([['sis', S[a0] && S[sim] ? (S[sim] / S[a0] - 1) * 100 : null]]).filter((x) => x[1] !== null).sort((p, q) => q[1] - p[1]);
+  const t = ay.find((a) => rpDeg('tufe', a0, a) !== null); return { y, a0, sim, L, enf: t ? rpDeg('tufe', a0, t) : null, enfAy: t, ek };
+}
+function kySisKisa() { // Portföy › Kazanç'taki bağlantının özeti: «bu yıl +%25»
+  try { const S = kySisSeri(), x = S && kySisYil(S).L.find((q) => q[0] === 'sis'); return x ? `bu yıl ${nbIsaretli(x[1])}` : 'altın, konut, dolarla'; } catch (e) { return ''; }
+}
+const kySisGuvenli = (C, reel) => { try { return kySisKart(C, reel); } catch (e) { console.warn('sistem kıyası', e); return ''; } }; // çizilemezse Kıyas yine açılır
+function kySisKart(C, reel) { // bu yıl ve 1, 3, 5, 10 yıl yan yana; satırlar üstte seçili süreye göre sıralı, sistemin sırası öyle görülür
+  const S = kySisSeri(); if (!S) return ''; const T = C.K.s.tufe, ay = C.K.ay, V = [1, 3, 5, 10].filter((y) => C.iT - 12 * y >= 0), sn = KY.donem === 'max' ? V.length - 1 : Math.max(0, V.indexOf(Number(KY.donem)));
+  const al = (k, y, r) => { const b = C.iT - 12 * y; if (k !== 'sis') { const v = kyGoreli(C, k, C.iT, b, r); return isFinite(v) ? (v - 1) * 100 : null; } const x = S[ay[C.iT]], z = S[ay[b]]; return x && z ? (x / z / (r ? T[C.iT] / T[b] : 1) - 1) * 100 : null; };
+  const L = ['sis'].concat(['altin', 'ppf', KY.hedef, 'usd', 'bist'].filter((k) => C.mevcut.includes(k))).map((k) => [k, V.map((y) => al(k, y, reel))]).filter((x) => x[1].every((v) => v !== null)); if (L.length < 3 || L[0][0] !== 'sis') return '';
+  const sira = V.map((_, i) => L.filter((x) => x[1][i] > L[0][1][i]).length + 1), M = L.slice().sort((p, q) => q[1][sn] - p[1][sn]), Y = kySisYil(S), yS = Y.L.find((x) => x[0] === 'sis'), yP = Y.L.find((x) => x[0] === 'ppf'), f = yS && yP ? Math.round(yS[1]) - Math.round(yP[1]) : null;
+  const grp = {}; sira.forEach((s, i) => { (grp[s] = grp[s] || []).push(V[i]); }); const uz = Object.keys(grp).map(Number).sort((a, b) => a - b).map((s) => `${grp[s].length > 1 ? `${grp[s].slice(0, -1).join(', ')} ve ${grp[s][grp[s].length - 1]}` : grp[s][0]} yılda ${KY_SIS_SIRA[s]}`).join(', ');
+  const ne = `${f === null ? '' : f === 0 ? 'Sistem bu yıl PPF ile başa baş. ' : `Sistem bu yıl PPF'nin ${Math.abs(f)} puan ${f > 0 ? 'önünde' : 'gerisinde'}. `}${buyukHarf(uz)}.`;
+  const aylik = Object.keys(S).filter((a) => a > Y.a0 && S[rpEk(a, -1)]).map((a) => [a, (S[a] / S[rpEk(a, -1)] - 1) * 100]).sort((p, q) => p[1] - q[1]), adA = (x) => `${AYLAR[Number(x[0].slice(5)) - 1].toLocaleLowerCase('tr')} (${nbIsaretli(x[1])})`, sg = D.shadow && D.shadow.started ? D.shadow : null, hs = sg ? sg.holdings || [] : null;
+  const neden = aylik.length > 2 ? `Yılın en kötü ayı ${adA(aylik[0])}, en iyi ayı ${adA(aylik[aylik.length - 1])}.` : '', altinda = (sg ? sg.idle : altinSecimi()) === 'ALTIN';
+  const ben = hs && hs.length ? `Sistem şu an ${hs.length} hissede; getirisi borsayla birlikte oynar.` : `Sistem şu an hisse tutmuyor, para ${altinda ? "altın fonunda. Altınla aynı hızda kazanıyor ya da kaybediyor" : "PPF'de. PPF ile aynı hızda kazanıyor"}; fark, hisse alımı açılınca oluşur.`;
+  const kon = Y.ek ? `; konut ${AYLAR[Number(Y.ek.slice(5)) - 1].toLocaleLowerCase('tr')} sonuna kadar` : '', enfN = Y.enf === null ? '' : isrt('en', `${Y.enfAy === Y.sim ? '' : `${AYLAR[Number(Y.enfAy.slice(5)) - 1].toLocaleLowerCase('tr')} sonuna kadar `}enflasyon${kon && Y.ek === Y.enfAy && Y.enfAy !== Y.sim ? '; konut da aynı aya kadar' : kon}`);
+  const say = (v) => `<span class="${Math.abs(v) < 0.5 ? '' : kySinif(v)}">${Math.abs(v) < 0.5 ? '0' : `${v > 0 ? '+' : '−'}${nf(0).format(Math.abs(v))}`}</span>`;
+  const nas = `<b>Sistemin rakamı gerçek sonuç değil.</b> Aralık 2026 sonuna kadarı bugünkü kuralların geçmişe uygulanmasıdır; sonrası motorun her akşam kâğıt üstünde yürüttüğü canlı denemeden gelir.</p><p>Kuralları geçmişe bakarak seçtik, bu yüzden ileride daha düşük getiri bekle. Testteki en derin düşüş %${NORMAL_DUSUS} oldu.</p><p><b>Tablo:</b> ${kyAy(ay[C.iT])} sonuna kadar. Hepsinde alım satım masrafı düşülmüştür; sistemde Ayarlar’daki işlem maliyetin kullanılır (%${nf(2).format(ayar.kom() * 100)}, her alış ve satışta). Konuta tahmini kira eklenir, BIST100'de temettü yoktur.</p><p><b>Çubuklar:</b> bu yılın başından bugüne, TL olarak. Sistemde işlem masrafı düşülmüş, öbürlerinde masraf yok.</p><p>Yatırım tavsiyesi değildir.`;
+  return `<div class="card" id="sistem">${kb('Sistem nerede duruyor?', { i: kyBi('sistem', nas) })}${ucSatir(ne, neden, ben)}
+    ${Y.L.length >= 3 && yS ? `<h4 class="ks-h">${Y.y}, şu ana kadar <small>TL olarak</small></h4>${rpCubuk(Y.L.map(([k, v]) => [k === 'sis' ? '<b class="ks-b">Sistem</b>' : KY_SIS_AD[k], v, k === 'sis' ? KY_SIS_RENK : KY_RENK[k]]), Y.enf)}${enfN}` : ''}
+    <h4 class="ks-h">Daha uzun sürede <small>${reel ? 'alım gücü' : 'TL olarak'}, %</small></h4><div class="ks-t h"><span></span>${V.map((y, i) => `<span${i === sn ? ' class="on"' : ''}>${y} yıl</span>`).join('')}</div>
+    ${M.map(([k, v]) => `<div class="ks-t${k === 'sis' ? ' sis' : ''}"><span><i style="background:${k === 'sis' ? KY_SIS_RENK : KY_RENK[k]}"></i>${KY_SIS_AD[k]}</span>${v.map(say).join('')}</div>`).join('')}
+    <div class="note" style="margin-top:10px">${V[sn]} yıla göre sıralı. Sistemin rakamı ${sg ? 'Aralık 2026’ya kadar geçmişe uygulama, sonrası canlı deneme' : 'geçmişe uygulamadır, gerçek sonuç değil; canlı deneme 31 Aralık’ta başlıyor'}.</div><button class="lnk" data-act="gecmis">Sistem geçmişini aç</button></div>`;
+}
 function kyIvmeSatiri() {
   try {
     const sec = typeof altinSecimi === 'function' ? altinSecimi() : null;
@@ -610,7 +647,7 @@ function kyBenKart(C) {
 }
 
 const kyAc = (sekme, ek) => () => { KY.sekme = sekme; store.set('kySekme', sekme, true); if (ek) ek(); }; // #kiyas/evim, #kiyas/fiyat gibi bağlantılar
-SEK_YER.kiyas = { getiri: [null, 0, kyAc('getiri')], risk: [null, 0, kyAc('risk')], birikim: [null, 0, kyAc('birikim')], evim: [null, 0, kyAc('evim', () => evBolum('al'))], fiyat: [null, 0, kyAc('evim', () => evBolum('fiyat'))], benim: [null, 0, kyAc('evim', () => evBolum('benim'))],
+SEK_YER.kiyas = { getiri: [null, 0, kyAc('getiri')], sistem: [null, 1, kyAc('getiri')], risk: [null, 0, kyAc('risk')], birikim: [null, 0, kyAc('birikim')], evim: [null, 0, kyAc('evim', () => evBolum('al'))], fiyat: [null, 0, kyAc('evim', () => evBolum('fiyat'))], benim: [null, 0, kyAc('evim', () => evBolum('benim'))],
   ihtimal: [null, 0, kyAc('senaryo', bolAc('senaryo', 'ihtimal'))], hesap: [null, 0, kyAc('senaryo', bolAc('senaryo', 'hesap'))], prova: [null, 0, kyAc('senaryo', bolAc('senaryo', 'kriz'))] };
 const kyEkKart = (ad, C) => { try { return typeof window[ad] === 'function' ? window[ad](C) : ''; } catch (e) { console.warn(ad, e); return ''; } }; // gecmisten.js'teki kartlar; biri çizilemezse ekran yine açılır
 function ekranKiyas() {
@@ -625,7 +662,7 @@ function ekranKiyas() {
   if (C.eksik.length) h += `<div class="banner warn">${ICON.warn}<span>${C.eksik.map((k) => KY_AD[k]).join(', ')} verisi şu an alınamadı; ekranda yok. Motor bir sonraki çalışmada yeniden dener.</span></div>`;
   if (sk === 'getiri') {
     const oz = kyOzet(C, b, reel);
-    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyEkKart('gcYilKart', C) + kyIvmeSatiri();
+    h += `<div class="ky-ust">${kySegDonem()}<div class="ky-iki">${kySegGor(reel)}${kyDahil()}</div></div>${oz.html}` + kyGrafikKart(C, b, reel) + kySisGuvenli(C, reel) + kySiraKart(C, b, reel, oz.ist, oz.rIst) + kyEkKart('gcYilKart', C) + kyIvmeSatiri();
   } else if (sk === 'risk') h += kySiklikKart(C) + kyEkKart('gcKorumaKart', C);
   else if (sk === 'birikim') h += `<div class="ky-ust">${kySegDonem()}</div>` + kyBirKart(C);
   else if (sk === 'evim') h += evEkrani(C);
