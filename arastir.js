@@ -1,4 +1,4 @@
-/* Araştır (#arastir): BIST 100 hisseleri, BIST100, ons ve gram altın için gösterge kartları; kural deneme, gösterge karnesi ve deneme defteri. Tanımlar EK 65 ve EK 66.
+/* Araştır (#arastir): BIST 100 hisseleri, BIST100, ons ve gram altın için gösterge kartları; kural deneme, gösterge karnesi ve deneme defteri. Tanımlar EK 65 ve EK 66; hisse kimliği kimlik.js'te.
    Veri: arastir.json ve seri/ klasörü (motor: arastir.py), hesap telefonda (dene.js). Denemeler (bm.arsDefter) ve notlar (bm.arsNot) telefonda ve yedekte durur.
    Yalnız araştırma içindir: listeyi, kararı ve emirleri değiştirmez. dene.js ve mercek.js'ten sonra yüklenir. */
 'use strict';
@@ -37,32 +37,32 @@ const arsBekle = (k, ne = 'Fiyat geçmişi') => (ARS_HAL[k] === 'hata' ? `<div c
    Karne EK 66 (25 Aralık 2026): bugünkü BIST 100'ün 2010–17 ve 2018–26'da ölçülebilen 71 hissesinin ortalaması.
    Sıra: tutmaya göre fark (yılda puan) iki dönem, tutmayı geçen hisse yüzdesi iki dönem, en derin düşüşlerin ortancası iki dönem, yılda alım, elde geçen süre % */
 const ARS_I = [
-  ['s20', 'Fiyat, SMA 20', 'yon', [[['fu', [20, 's', 0, 1]]]], [[['fa', [20, 's', 0, 1]]]], [-8.6, -1.7, 21, 45, -44, -41, 14, 55]],
-  ['s50', 'Fiyat, SMA 50', 'yon', [[['fu', [50, 's', 0, 1]]]], [[['fa', [50, 's', 0, 1]]]], [-6.6, 0.7, 24, 46, -39, -42, 8.4, 57]],
-  ['s200', 'Fiyat, SMA 200', 'yon', [[['fu', [200, 's', 0, 1]]]], [[['fa', [200, 's', 0, 1]]]], [-5.6, 0.2, 20, 44, -45, -46, 4, 66]],
-  ['e50', 'Fiyat, EMA 50', 'yon', [[['fu', [50, 'e', 0, 1]]]], [[['fa', [50, 'e', 0, 1]]]], [-7.6, -1, 17, 38, -45, -42, 9.6, 58]],
+  ['s20', 'Fiyat, SMA 20', 'yon', [[['fu', [20, 's', 0, 1]]]], [[['fa', [20, 's', 0, 1]]]], [-8.6, -1.5, 21, 45, -44, -41, 14, 55]],
+  ['s50', 'Fiyat, SMA 50', 'yon', [[['fu', [50, 's', 0, 1]]]], [[['fa', [50, 's', 0, 1]]]], [-6.6, 0.9, 24, 48, -39, -41, 8.4, 57]],
+  ['s200', 'Fiyat, SMA 200', 'yon', [[['fu', [200, 's', 0, 1]]]], [[['fa', [200, 's', 0, 1]]]], [-5.6, 0.2, 20, 44, -45, -45, 4, 66]],
+  ['e50', 'Fiyat, EMA 50', 'yon', [[['fu', [50, 'e', 0, 1]]]], [[['fa', [50, 'e', 0, 1]]]], [-7.6, -0.7, 17, 38, -45, -42, 9.6, 58]],
   ['k2050', 'SMA 20 ve 50', 'yon', [[['ou', [20, 50, 's']]]], [[['oa', [20, 50, 's']]]], [-5.1, 4.2, 25, 66, -41, -41, 2.7, 57]],
   ['k50200', 'SMA 50 ve 200', 'yon', [[['ou', [50, 200, 's']]]], [[['oa', [50, 200, 's']]]], [-4.7, 0.7, 20, 48, -41, -50, 0.8, 67]],
   ['k75250', 'SMA 75 ve 250', 'yon', [[['ou', [75, 250, 's']]]], [[['oa', [75, 250, 's']]]], [-3, 4, 31, 54, -42, -49, 0.5, 70]],
   ['e921', 'EMA 9 ve 21', 'yon', [[['ou', [9, 21, 'e']]]], [[['oa', [9, 21, 'e']]]], [-3.8, 2.3, 31, 56, -37, -41, 5.2, 56]],
-  ['e1226', 'EMA 12 ve 26', 'yon', [[['ou', [12, 26, 'e']]]], [[['oa', [12, 26, 'e']]]], [-3.7, 2.9, 31, 54, -38, -40, 4, 57]],
-  ['macd', 'MACD 12-26-9', 'yon', [[['mu', [12, 26, 9]]]], [[['ma', [12, 26, 9]]]], [-7.6, -5.9, 17, 27, -39, -47, 9.8, 52]],
-  ['st', 'Supertrend 10-3', 'yon', [[['su', [10, 3]]]], [[['sa', [10, 3]]]], [-4.2, 2.4, 31, 55, -36, -40, 3.5, 54]],
-  ['r50', 'RSI 14, 50 çizgisi', 'yon', [[['ru', [14, 50]]]], [[['ra', [14, 50]]]], [-8.3, -0.3, 17, 45, -42, -42, 13.2, 56]],
-  ['z250', '250 günün zirvesi, 100 günün dibi', 'yon', [[['zu', [250]]]], [[['zd', [100]]]], [-6.4, -1.9, 21, 42, -38, -47, 0.6, 51]],
+  ['e1226', 'EMA 12 ve 26', 'yon', [[['ou', [12, 26, 'e']]]], [[['oa', [12, 26, 'e']]]], [-3.7, 3, 31, 54, -38, -40, 4, 57]],
+  ['macd', 'MACD 12-26-9', 'yon', [[['mu', [12, 26, 9]]]], [[['ma', [12, 26, 9]]]], [-7.6, -5.8, 17, 27, -39, -47, 9.8, 51]],
+  ['st', 'Supertrend 10-3', 'yon', [[['su', [10, 3]]]], [[['sa', [10, 3]]]], [-4.2, 2.6, 31, 58, -36, -40, 3.5, 54]],
+  ['r50', 'RSI 14, 50 çizgisi', 'yon', [[['ru', [14, 50]]]], [[['ra', [14, 50]]]], [-8.3, -0.2, 17, 45, -42, -42, 13.2, 56]],
+  ['z250', '250 günün zirvesi, 100 günün dibi', 'yon', [[['zu', [250]]]], [[['zd', [100]]]], [-6.4, -2.5, 21, 39, -38, -47, 0.6, 51]],
   ['z55', '55 günün zirvesi, 20 günün dibi', 'yon', [[['zu', [55]]]], [[['zd', [20]]]], [-6.1, 2.6, 21, 56, -31, -34, 2.6, 38]],
   ['g250', '12 aylık getirisi artı', 'yon', [[['gu', [250, 0]]]], [[['gd', [250, 0]]]], [-5.9, 4, 10, 58, -47, -48, 2.7, 72]],
   ['p250', "12 ayda PPF'yi geçti", 'yon', [[['pu', [250]]]], [[['pd', [250]]]], [-5.9, 7.2, 15, 75, -45, -44, 3, 59]],
-  ['eg', "BIST100'e göre güçlü", 'yon', [[['eu', [200]]]], [[['ed', [200]]]], [-9.2, -4, 13, 31, -46, -45, 4.5, 52]],
+  ['eg', "BIST100'e göre güçlü", 'yon', [[['eu', [200]]]], [[['ed', [200]]]], [-9.2, -4.1, 13, 30, -46, -45, 4.5, 52]],
   ['bx', 'BIST100, SMA 200 üstünde', 'yon', [[['xu', [200]]]], [[['xd', [200]]]], [-2.3, 0.1, 34, 51, -42, -49, 4.1, 71]],
-  ['iki', 'BIST100 ve hisse, SMA 200 üstünde', 'yon', [[['xu', [200]], ['fu', [200, 's', 0, 1]]]], [[['xd', [200]]], [['fa', [200, 's', 0, 1]]]], [-4.1, -0.2, 25, 49, -37, -45, 4.9, 56]],
+  ['iki', 'BIST100 ve hisse, SMA 200 üstünde', 'yon', [[['xu', [200]], ['fu', [200, 's', 0, 1]]]], [[['xd', [200]]], [['fa', [200, 's', 0, 1]]]], [-4.1, -0.2, 25, 49, -37, -44, 4.9, 56]],
   ['iz', '250 günün zirvesi, zirveden %20 düşüş', 'yon', [[['zu', [250]]]], [[['iz', [20]]]], [-5.4, -2.1, 25, 39, -34, -37, 0.8, 41]],
-  ['r30', 'RSI 14: 30 al, 70 sat', 'dip', [[['ra', [14, 30]]]], [[['ru', [14, 70]]]], [-5.2, -9.2, 34, 34, -35, -43, 1, 35]],
-  ['r2', 'RSI 2: 10 al, 70 sat', 'dip', [[['ra', [2, 10]]]], [[['ru', [2, 70]]]], [-11.5, -17.6, 15, 4, -35, -38, 11, 26]],
-  ['sk', 'Stokastik 14: 20 al, 80 sat', 'dip', [[['ka', [14, 20]]]], [[['ku', [14, 80]]]], [-9, -13.3, 23, 14, -37, -45, 4.2, 48]],
-  ['bb', 'Bollinger 20-2: alt bant al, üst bant sat', 'dip', [[['ba', [20, 2]]]], [[['bu', [20, 2]]]], [-8.3, -15.3, 18, 6, -36, -43, 2.7, 42]],
-  ['r40', 'SMA 200 üstünde RSI 14: 40 al, 70 sat', 'dip', [[['fu', [200, 's', 0, 1]], ['ra', [14, 40]]]], [[['ru', [14, 70]]]], [-5.5, -9.7, 28, 27, -35, -46, 1.4, 46]],
-  ['geri', 'SMA 75 ve 250, geri çekilmede al', 'yon', [[['ou', [75, 250, 's']], ['fa', [75, 's', 0, 1]]]], [[['oa', [75, 250, 's']]]], [-4, 4.4, 27, 65, -40, -47, 0.5, 61]]
+  ['r30', 'RSI 14: 30 al, 70 sat', 'dip', [[['ra', [14, 30]]]], [[['ru', [14, 70]]]], [-5.2, -9, 34, 35, -35, -43, 1, 35]],
+  ['r2', 'RSI 2: 10 al, 70 sat', 'dip', [[['ra', [2, 10]]]], [[['ru', [2, 70]]]], [-11.5, -17.7, 15, 4, -35, -38, 10.9, 26]],
+  ['sk', 'Stokastik 14: 20 al, 80 sat', 'dip', [[['ka', [14, 20]]]], [[['ku', [14, 80]]]], [-9, -13.2, 23, 14, -37, -45, 4.1, 48]],
+  ['bb', 'Bollinger 20-2: alt bant al, üst bant sat', 'dip', [[['ba', [20, 2]]]], [[['bu', [20, 2]]]], [-8.3, -15.2, 18, 6, -36, -43, 2.7, 41]],
+  ['r40', 'SMA 200 üstünde RSI 14: 40 al, 70 sat', 'dip', [[['fu', [200, 's', 0, 1]], ['ra', [14, 40]]]], [[['ru', [14, 70]]]], [-5.5, -9.7, 28, 25, -35, -46, 1.4, 46]],
+  ['geri', 'SMA 75 ve 250, geri çekilmede al', 'yon', [[['ou', [75, 250, 's']], ['fa', [75, 's', 0, 1]]]], [[['oa', [75, 250, 's']]]], [-4, 4.3, 27, 65, -40, -47, 0.5, 61]]
 ];
 const ARS_HT = { n: 71, et: ['2010–17', '2018–26'], tut: [16.5, 34.5], dus: [-48, -57] }; // hisse karnesinde tutmanın sonucu
 const ARS_SANS = { ONS: 0.4, GRAM: 0.3, XU: 1.5, H: 6.9 }; // rastgele kurulan 100 kuraldan kaçı iki dönemde de tutmayı en az yarım puan geçti (EK 66)
@@ -135,7 +135,7 @@ function arsKanit(k) { // bilgi kutusu: sayım ne söylüyor, ne söylemiyor
 }
 
 /* ---------- 1) Varlıklar: sayımın listesi ---------- */
-let ARS_L = store.get('arsListe', '30') === '100' ? '100' : '30', ARS_SR = 0, ARS_ARA = '';
+let ARS_L = ['100', 'kim'].includes(store.get('arsListe', '30')) ? store.get('arsListe', '30') : '30', ARS_SR = 0, ARS_ARA = '';
 const ARS_SIRA = [['Sıra: çoğunluk', (a, b) => arsSon(ARS.v[b]) - arsSon(ARS.v[a]) || a.localeCompare(b)], ['Sıra: değişim', (a, b) => { const f = (k) => arsSon(ARS.v[k]) - arsOnce(ARS.v[k]); return f(b) - f(a) || a.localeCompare(b); }], ['Sıra: ad', (a, b) => a.localeCompare(b)]];
 function arsSatir(k) {
   const v = ARS.v[k], p = arsSon(v), o = arsOnce(v), f = o === null || o === undefined ? 0 : p - o;
@@ -143,17 +143,18 @@ function arsSatir(k) {
 }
 const arsHisseler = () => Object.keys(ARS.v).filter((k) => arsHs(k) && ARS.v[k].b);
 function arsListeIc() {
-  const q = bulDuz(ARS_ARA), L = arsHisseler().filter((k) => (q ? bulDuz(`${k} ${ARS.v[k].ad}`).split(' ').some((w) => w.startsWith(q)) || bulDuz(ARS.v[k].ad).includes(q) : ARS_L === '100' || ARS.v[k].b === 30)).sort(ARS_SIRA[ARS_SR][1]);
+  const q = bulDuz(ARS_ARA), L = arsHisseler().filter((k) => (q ? bulDuz(`${k} ${ARS.v[k].ad}`).split(' ').some((w) => w.startsWith(q)) || bulDuz(ARS.v[k].ad).includes(q) : ARS_L === 'kim' ? kimVar(k) : ARS_L === '100' || ARS.v[k].b === 30)).sort(ARS_SIRA[ARS_SR][1]);
   if (q && !L.length) return `<div class="note">«${esc(ARS_ARA.trim())}» BIST 100'de yok. Kartlar yalnız BIST 100 hisseleri için var.</div>`;
+  if (!q && ARS_L === 'kim') { const S = kimSirada(); return `<div class="ars-d"><div class="small sub">${L.length ? `${L.length} hissenin kimliği hazır: huyu, payına göre geçmişi, en sert günlerinin nedeni.` : KIM ? 'Henüz hazır kimlik yok.' : KIM_HATA ? 'Kimlikler inemedi. İnternet bağlantını kontrol et.' : 'Kimlikler yükleniyor.'}${S.length ? ` Ayın 1'inde ve 16'sında beş hisse ekleniyor; sırada ${S.slice(0, 5).join(', ')} var.` : ''}</div></div>${L.sort((a, b) => ARS.v[a].k.o[0] - ARS.v[b].k.o[0] || a.localeCompare(b)).map(kimSatir).join('')}`; }
   const u = L.filter((k) => arsSon(ARS.v[k]) >= 80).length, a = L.filter((k) => arsSon(ARS.v[k]) <= 20).length;
   return `${q ? '' : `<div class="ars-d"><div class="dag">${[[u, 'var(--up)'], [L.length - u - a, 'var(--surf3)'], [a, 'var(--dn)']].filter((x) => x[0]).map((x) => `<i style="flex:${x[0]};background:${x[1]}"></i>`).join('')}</div><div class="small sub">${L.length} hissenin ${u ? arsInde(u) : 'hiçbirinde'} çoğunluk yukarı ${u ? 'diyor' : 'demiyor'}${a ? `, ${arsInde(a)} aşağı` : ''}${L.length - u - a ? `, ${arsSayi(L.length - u - a, 'si')} karışık` : ''}.</div></div>`}${L.map(arsSatir).join('')}`;
 }
 function arsListe() {
   const not = `<p>Her varlıkta bilinen gösterge ayarlarının yüzde kaçı bugün «yukarı» diyor. Alttaki sayı, dört hafta öncesine göre değişim.</p><p>Yeşil: en az %80. Kırmızı: en çok %20.</p><p>Bu bir al sat listesi değil. BIST 30 hisselerinde çoğunluğun yukarı demesi sonraki 3 ay için güvenilir bir şey söylemedi; satıra dokununca o varlıkta neyin işe yaradığını görürsün.</p>`;
   return `<div class="card"><div class="small sub" style="margin-bottom:4px">Bilinen göstergelerin yüzde kaçı bugün yukarı diyor? Altta dört haftalık değişimi.</div><div class="ars-l">${['ONS', 'GRAM', 'XU'].filter((k) => ARS.v[k]).map(arsSatir).join('')}</div></div>
-    <div class="card" id="arsHisse">${kb('Hisseler', { i: bi('ars_liste', 'Bu yüzde ne?', not), sag: `<button class="lnk ars-sr" data-act="arsSira" aria-label="Sıralamayı değiştir">${ARS_SIRA[ARS_SR][0]}</button>` })}
+    <div class="card" id="arsHisse">${kb('Hisseler', { i: bi('ars_liste', 'Bu yüzde ne?', not), sag: ARS_L === 'kim' ? 'sakinden oynağa' : `<button class="lnk ars-sr" data-act="arsSira" aria-label="Sıralamayı değiştir">${ARS_SIRA[ARS_SR][0]}</button>` })}
       <input class="in" id="arsAra" type="search" placeholder="Kod ya da şirket adı" aria-label="Hisse ara" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" value="${esc(ARS_ARA)}">
-      ${arsSeg('arsListe', [['30', 'BIST 30'], ['100', 'BIST 100']], ARS_L, 'Liste', 'ars-s')}
+      ${arsSeg('arsListe', [['30', 'BIST 30'], ['100', 'BIST 100'], ['kim', 'Kimlikler']], ARS_L, 'Liste', 'ars-s')}
       <div class="ars-l" id="arsL">${arsListeIc()}</div></div>`;
 }
 
@@ -193,7 +194,7 @@ function arsNeOynatir(k) {
   if (k === 'GRAM' || k === 'XU') return typeof mrLink === 'function' ? mrLink(...(k === 'XU' ? ['dunya', 'kachisse'] : ['lira'])) : '';
   const x = ARS.v[k].x; if (!x) return ''; const es = (x.es || []).filter((e) => ARS.v[e[0]]), B = [['dolarla', x.usd], ['altınla', x.ons]].filter((q) => q[1] !== null && Math.abs(q[1]) >= 0.25);
   const guc = x.r2 >= 60 ? 'Hareketinin çoğu borsadan geliyor' : x.r2 >= 40 ? 'Hareketinin yarısı borsadan, yarısı kendisinden geliyor' : x.r2 >= 25 ? 'Hareketinin çoğu kendisinden, bir kısmı borsadan geliyor' : 'Borsadan çok kendi haberleriyle oynuyor';
-  const not = '<p>Son iki yılın haftalık değişimlerinden. Borsa payı, hissenin haftalık hareketinin ne kadarının BIST100 ile açıklandığıdır.</p><p>Borsa payı yüksek hissede önce borsanın yönüne, düşük olanda şirketin haberlerine bakmak gerekir. Benzer hisselere borsanın etkisi çıkarıldıktan sonra bakılır.</p>';
+  const not = `<p>Son ${ARS.xy === 5 ? 'beş yılın haftalık değişimlerinden; yeni hisselerde daha kısa' : 'iki yılın haftalık değişimlerinden'}. Borsa payı, hissenin haftalık hareketinin ne kadarının BIST100 ile açıklandığıdır.</p><p>Borsa payı yüksek hissede önce borsanın yönüne, düşük olanda şirketin haberlerine bakmak gerekir. Benzer hisselere borsanın etkisi çıkarıldıktan sonra bakılır.</p>`;
   return `<div class="card">${kb('Fiyatı ne oynatıyor?', { i: bi('ars_oyn', 'Nasıl hesaplandı?', not) })}<div class="ars-o2"><div class="dag"><i style="flex:${Math.max(3, x.r2)};background:var(--yan)"></i><i style="flex:${Math.max(3, 100 - x.r2)};background:var(--surf3)"></i></div><div><span>Borsa %${x.r2}</span><span>Kendisi %${100 - x.r2}</span></div></div>
     <div class="small sub">${guc}. BIST100 bir haftada %10 oynadığında ${k} ${x.b >= 0 ? 'aynı' : 'ters'} yönde ortalama %${virgul(Math.abs(x.b) * 10, 1)} oynadı. Borsanın etkisi çıkarılınca ${es.length ? `en çok ${es.map((e) => `<a href="#arastir/${e[0]}">${e[0]}</a>`).join(', ').replace(/, (?=[^,]*$)/, ' ve ')} ile birlikte hareket ediyor` : 'belirgin biçimde birlikte hareket ettiği hisse kalmıyor'}. ${B.length ? `${arsBuyuk(B.map((q) => `${q[0]} ${q[1] > 0 ? 'aynı' : 'ters'} yönde`).join(', '))} bir bağı da var.` : 'Dolar ve altınla belirgin bir bağı yok.'}</div></div>`;
 }
@@ -207,7 +208,7 @@ function arsIgneKart(k) { // karta sabitlenen kurallar: bugün ne diyorlar
   return `<div class="card">${kb('Kuralların bugün ne diyor?')}${L.map((x) => { const r = A && arsKos(k, x); return `<button class="ars-w" data-act="arsAc" data-i="${x.i}"><span>${esc(arsDefAd(x))}</span><b class="${r ? (r.simdi.h ? 'up' : 'dn') : ''}">${r ? (r.simdi.h ? 'elinde olurdu' : 'dışarıda') : '…'}</b><small>${r ? `${arsGunDen(r.simdi.t)} beri` : 'hesaplanıyor'}</small></button>`; }).join('')}</div>`;
 }
 function arsBugun(k) {
-  return `${arsHalKart(k)}${arsIgneKart(k)}${arsHs(k) ? arsIvKart(k) : ''}${arsNeOynatir(k)}${grup(`<a class="kr-git" href="#arastir/dene" data-act="arsGit" data-k="${k}"><span class="ct">${arsKod(k)} için kural dene</span><small>al sat şartını sına</small></a>`, arsAltin(k) ? '<a class="kr-git" href="#altin/altinkural"><span class="ct">İvme altını ne zaman alır?</span><small>altın kuralı</small></a>' : k === 'XU' ? '<a class="kr-git" href="#liste/nabiz"><span class="ct">Piyasa nabzı</span><small>borsada ne oluyor</small></a>' : '', `<a class="kr-git" href="https://tr.tradingview.com/chart/?symbol=${encodeURIComponent(arsTv(k))}" target="_blank" rel="noopener"><span class="ct">TradingView'de aç</span><small>${arsTv(k).split(':')[1]}</small></a>`)}${arsNotKart(k)}`;
+  return `${arsHalKart(k)}${arsIgneKart(k)}${arsHs(k) ? arsIvKart(k) : ''}${arsNeOynatir(k)}${grup(`<a class="kr-git" href="#arastir/dene" data-act="arsGit" data-k="${k}"><span class="ct">${arsKod(k)} için kural dene</span><small>al sat şartını sına</small></a>`, arsAltin(k) ? '<a class="kr-git" href="#altin/altinkural"><span class="ct">İvme altını ne zaman alır?</span><small>altın kuralı</small></a>' : k === 'XU' ? '<a class="kr-git" href="#liste/nabiz"><span class="ct">Piyasa nabzı</span><small>borsada ne oluyor</small></a>' : '', `<a class="kr-git" href="https://tr.tradingview.com/chart/?symbol=${encodeURIComponent(arsTv(k))}" target="_blank" rel="noopener"><span class="ct">TradingView'de aç</span><small>${arsTv(k).split(':')[1]}</small></a>`)}${arsNotKart(k)}${arsHs(k) && !kimVar(k) ? kimSiraNot(k) : ''}`;
 }
 
 /* gösterge tablosu: aynı 26 kural bu varlığın geçmişinde (kural denemenin motoruyla, aynı masrafla) */
@@ -236,7 +237,7 @@ function arsGosterge(k, yalniz = false) { // yalniz: Karne sekmesinde, tek tek g
   let ders = '';
   if (T.iki) { const S = T.L.slice().sort((a, b) => b.f[0] - a.f[0]), b = S[0], s = T.L.filter((x) => x.f[1] > b.f[1]).length + 1; ders = `${arsDe(T.et[0])} en iyisi «${b.ad}» idi; ${arsDe(T.et[1])} ${T.L.length} gösterge içinde ${s}. oldu.${arsHs(k) ? ' Hisselerin genelinde de ilk dönemin birincisi sonra ortalarda kaldı.' : ''}`; }
   const ne = !T.iki ? `${ad} borsaya yeni sayılır; tek dönem var, sonuçlara az güven.` : gec.length ? `${T.L.length} göstergenin ${arsSayi(gec.length, 'si')} ${arsAra(k)} için iki dönemde birden hep tutmayı geçti: ${gec.map((x) => x.ad).slice(0, 4).join('; ')}${gec.length > 4 ? ' ve öbürleri' : ''}.` : `${T.L.length} göstergenin hiçbiri ${arsAra(k)} için iki dönemde birden hep tutmayı geçmedi.`;
-  const zay = T.L[0].D.map((d, i) => (d.tut < d.nakit ? T.et[i] : '')).filter(Boolean), ben = arsHs(k) ? `${T.iki && gec.length > 2 && zay.length ? `${ad}, ${zay.map(arsDe).join(' ve ')} PPF'nin bile gerisinde kaldı; dışarıda bekleyen her kural bu yüzden iyi görünür. ` : T.iki && gec.length ? `Rastgele kurulan ${T.L.length} kuraldan 2’si de geçerdi; geçenlere «kanıtlandı» deme. ` : ''}Göstergenin asıl işi zararı sınırlamak: Düşüş farkına da bak.` : k === 'ONS' ? '75 ve 250 günlük ortalamayı izle, öbürleriyle vakit kaybetme: iki dönemde de hep tutmanın gerisine düşmeyen, üstelik düşüşü azaltan tek ikili bu.' : k === 'GRAM' ? 'Gramı girip çıkarak değil, uzun tutarak kullanmak daha iyi sonuç vermiş. Zamanlama için ons kartına bak.' : 'Temettü burada yok: tutan temettüsünü hep alır, girip çıkan bir kısmını kaçırır. Küçük farklara güvenme.';
+  const zay = T.L[0].D.map((d, i) => (d.tut < d.nakit ? T.et[i] : '')).filter(Boolean), ben = arsHs(k) ? `${T.iki && gec.length > 2 && zay.length ? `${ad}, ${zay.map(arsDe).join(' ve ')} PPF'nin bile gerisinde kaldı; dışarıda bekleyen her kural bu yüzden iyi görünür. ` : T.iki && gec.length ? `Rastgele kurulan ${T.L.length} kuraldan 2’si de geçerdi; geçenlere «kanıtlandı» deme. ` : ''}Düşüş farkına aldanma: onu gösterge değil, hisseyi daha az tutmak sağlıyor. Payını baştan küçük tutup hiç değiştirmemek 71 hissede daha az düşürdü.` : k === 'ONS' ? '75 ve 250 günlük ortalamayı izle, öbürleriyle vakit kaybetme: iki dönemde de hep tutmanın gerisine düşmeyen tek ikili bu. Düşüşü azaltması ise daha az ons tutmaktan geliyor.' : k === 'GRAM' ? 'Gramı girip çıkarak değil, uzun tutarak kullanmak daha iyi sonuç vermiş. Zamanlama için ons kartına bak.' : 'Temettü burada yok: tutan temettüsünü hep alır, girip çıkan bir kısmını kaçırır. Küçük farklara güvenme.';
   const not = `<p>Bilinen ${T.L.length} göstergeyi ${arsAra(k)} fiyatının geçmişinde aynı kurallarla çalıştırdık. İşaret kapanışta oluşur, işlem ertesi günün kapanışında yapılır.</p><p>Elde değilken para ${k === 'ONS' ? 'ABD 13 haftalık bonosunda' : "PPF'de"} durur. ${arsMasrafYz(k)} Vergi yok.${arsHs(k) ? ' Temettü dahil.' : ''}</p><p><b>Neden iki dönem?</b> Yalnız birinde işe yarayan gösterge çoğu zaman şanstır. Tablo, iki dönemin kötü olanına göre sıralı.</p>`;
   const O = arsOylar(k);
   return `<div class="card" id="arsTablo">${kb('Hangi gösterge işe yaradı?', { i: bi('ars_tb', 'Nasıl ölçüldü?', not) })}${arsUc([['Ne oluyor?', ne], ['En iyisi kalıcı mı?', ders], ['Benim için ne demek?', ben]])}${arsTabloHtml(T.L.map((x) => ({ ...x, alt: hal(x) })), T.et, kutu)}</div>${yalniz ? '' : grup(...[0, 1, 2].map((i) => { const L = O.filter((x) => x[1] === i).sort((a, b) => b[2] - a[2]); return katla(`ars_v${i}`, `${ARS_VD[i]} göstergeleri`, `${arsSayi(L.length, 'de')} ${L.filter((x) => x[2]).length} yukarı`, `<div class="ars-g">${L.map((x) => `<span class="${x[2] ? 'on' : ''}"><i aria-hidden="true">${x[2] ? '▲' : '▼'}</i>${x[0]}</span>`).join('')}</div>`); }))}`;
@@ -271,8 +272,8 @@ function arsYilKart(k) {
 }
 function arsGecmis(k) { return arsIste(k) ? arsFiyatKart(k) + arsYilKart(k) : arsBekle(k); }
 function arsAyrinti(k) {
-  const v = ARS.v[k], geri = `<a class="iconbtn" href="#arastir/varlik" data-act="geri" aria-label="Geri dön">${ARS_GERI}</a>`, F = { bugun: arsBugun, gosterge: arsGosterge, gecmis: arsGecmis }, s = F[BOL.arsD] ? BOL.arsD : 'bugun', L = [['bugun', 'Bugün'], ['gosterge', 'Göstergeler'], ['gecmis', 'Geçmiş']];
-  return `${head(arsKod(k), arsHs(k) ? `${esc(v.ad)}${v.b ? `, BIST ${v.b}` : ', artık BIST 100’de değil'}` : { ONS: 'Dünya fiyatı, dolarla', GRAM: 'Ons ile doların çarpımı', XU: 'Borsanın geneli' }[k], geri)}<div class="seg bol" data-bolum style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="${arsKod(k)} bölümleri">${L.map(([a, b]) => `<button class="${a === s ? 'on' : ''}" aria-pressed="${a === s}" data-act="bolum" data-b="arsD" data-v="${a}">${b}</button>`).join('')}</div>${F[s](k)}${ARS_NOT}`;
+  const v = ARS.v[k], geri = `<a class="iconbtn" href="#arastir/varlik" data-act="geri" aria-label="Geri dön">${ARS_GERI}</a>`, km = kimVar(k), F = { bugun: arsBugun, ...(km ? { kimlik: kimSekme } : {}), gosterge: arsGosterge, gecmis: arsGecmis }, s = F[BOL.arsD] ? BOL.arsD : 'bugun', L = [['bugun', 'Bugün'], ...(km ? [['kimlik', 'Kimlik']] : []), ['gosterge', 'Göstergeler'], ['gecmis', 'Geçmiş']];
+  return `${head(arsKod(k), arsHs(k) ? `${esc(v.ad)}${v.b ? `, BIST ${v.b}` : ', artık BIST 100’de değil'}` : { ONS: 'Dünya fiyatı, dolarla', GRAM: 'Ons ile doların çarpımı', XU: 'Borsanın geneli' }[k], geri)}<div class="seg bol${km ? ' ars-4' : ''}" data-bolum style="grid-template-columns:repeat(${L.length},minmax(0,1fr))" role="group" aria-label="${arsKod(k)} bölümleri">${L.map(([a, b]) => `<button class="${a === s ? 'on' : ''}" aria-pressed="${a === s}" data-act="bolum" data-b="arsD" data-v="${a}">${b}</button>`).join('')}</div>${F[s](k)}${ARS_NOT}`;
 }
 const ARS_GERI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>', ARS_NOT = '<div class="note ky-alt-not">Araştırma içindir, sistemin al sat kuralına girmez. Geçmiş sonuç geleceği garanti etmez. Yatırım tavsiyesi değildir.</div>';
 
@@ -412,11 +413,11 @@ async function arsOtuz() { // aynı kuralı bugünkü BIST 30'un geçmişi yeten
 let ARS_KV = 'H';
 function arsKarne() {
   const seg = arsSeg('arsKv', [['H', 'Hisse'], ['XU', 'BIST100'], ['ONS', 'Ons'], ['GRAM', 'Gram']], ARS_KV, 'Varlık');
-  if (ARS_KV !== 'H') return seg + arsGosterge(ARS_KV, true);
+  if (ARS_KV !== 'H') return seg + arsGosterge(ARS_KV, true) + kimKarne(ARS_KV);
   const L = ARS_I.map(([id, ad, tur, al, sat, h]) => ({ id, ad, tur, alt: tur === 'dip' ? 'dipten alır' : '', f: h.slice(0, 2), d: [h[4] - ARS_HT.dus[0], h[5] - ARS_HT.dus[1]], h, al, sat }));
   const kutu = (x) => `${arsKutuBas(x.id, '')}${[0, 1].map((i) => bks(`${ARS_HT.et[i]}, yılda`, arsY(ARS_HT.tut[i] + x.f[i]), arsRk(x.f[i]), `hep tutmak ${arsY(ARS_HT.tut[i])}; hisselerin ${arsInde(x.h[2 + i], '%')} öne geçti`)).join('')}${bks('En derin düşüş', `${arsY(x.h[4], 0)} ve ${arsY(x.h[5], 0)}`, '', `tutmak ${arsY(ARS_HT.dus[0], 0)} ve ${arsY(ARS_HT.dus[1], 0)}`)}${bks('Alım', arsSik(x.h[6]), '', `sürenin ${arsInde(x.h[7], '%')} elde`)}${arsDeneBag(x.id, arsHs(arsKur().k) ? arsKur().k : 'THYAO')}`;
   const not = `<p>Bugünkü BIST 100’den, 2010–17 ve 2018–26’da ölçülebilen ${ARS_HT.n} hissede aynı kural çalıştırıldı; tablo ortalamalarını gösterir. Boştaki para PPF'de, her alış ve satışta %0,2 masraf, temettü dahil, vergi yok.</p><p>Bugünkü listeye girenler geçmişte iyi giden şirketler. Batanlar burada yok; tutmanın gerçek sonucu daha zayıftı.</p><p>Ölçüm tarihi 25 Aralık 2026.</p>`;
-  return `${seg}<div class="card" id="arsKarne">${kb('Hissede hangi gösterge işe yarıyor?', { i: bi('ars_kn', 'Nasıl ölçüldü?', not) })}${ucSatir(`${ARS_I.length} göstergenin hiçbiri hisselerde iki dönemde birden hep tutmayı geçmedi. Dipten alanlar ikisinde de geride kaldı.`, 'Gösterge yönü gecikerek görür: yükselişin başını kaçırır, düşüşün başına yakalanır. 2018–26’da yükselişler sert ve uzun olduğu için bir bölümü işe yaradı.', 'Göstergeyi kazancı büyütmek için değil, zararı sınırlamak için kullan: Düşüş farkına bak. En iyi koruyan, 55 günün zirvesinde alıp 20 günün dibinde satan kural.')}${arsTabloHtml(L, ARS_HT.et, kutu)}</div>`;
+  return `${seg}<div class="card" id="arsKarne">${kb('Hissede hangi gösterge işe yarıyor?', { i: bi('ars_kn', 'Nasıl ölçüldü?', not) })}${ucSatir(`${ARS_I.length} göstergenin hiçbiri hisselerde iki dönemde birden hep tutmayı geçmedi. Dipten alanlar ikisinde de geride kaldı.`, 'Gösterge yönü gecikerek görür: yükselişin başını kaçırır, düşüşün başına yakalanır. 2018–26’da yükselişler sert ve uzun olduğu için bir bölümü işe yaradı.', 'Gösterge zararı da sınırlamıyor: 26’sı da, parayı baştan hisse ve PPF diye bölüp payını hiç değiştirmemekten daha derin düştü. Düşüşü azaltmak istiyorsan göstergeye değil, ne kadar koyduğuna bak.')}${arsTabloHtml(L, ARS_HT.et, kutu)}</div>${kimKarne('H')}`;
 }
 
 /* ---------- 5) Defterim ---------- */
@@ -431,10 +432,11 @@ function arsDefterim() {
 
 /* ---------- ekran ---------- */
 function ekranArastir() {
-  const alt = (location.hash || '').split('/')[1], bas = () => head('Araştır', 'Göstergeler ne diyor, kuralın tutar mıydı?', `<a class="iconbtn" href="#liste/hisse" data-act="geri" aria-label="Geri dön">${ARS_GERI}</a>`);
+  const [, alt, bol] = (location.hash || '').split('/'), bas = () => head('Araştır', 'Göstergeler ne diyor, kuralın tutar mıydı?', `<a class="iconbtn" href="#liste/hisse" data-act="geri" aria-label="Geri dön">${ARS_GERI}</a>`);
   if (!ARS) { const bek = !!ARS_BEK || Date.now() - ARS_SAAT > 8000; if (bek) arsYukle(); return `${bas()}<div class="card"${bek ? ' aria-busy="true"' : ''}><div class="small sub${bek ? ' ars-bk' : ''}">${bek ? 'Kartlar yükleniyor' : 'Kartlar inemedi. İnternet bağlantını kontrol et.'}</div>${bek ? '' : '<button class="btn ghost sm" style="margin-top:12px" data-act="arsYeniden">Yeniden dene</button>'}</div>`; }
   if (ARS.t < D.dataDate && Date.now() - ARS_SAAT > 6e5) arsYukle();
-  if (alt && ARS.v[alt]) return arsAyrinti(alt);
+  kimIste();
+  if (alt && ARS.v[alt]) { if (bol && (bol !== 'kimlik' || KIM)) { BOL.arsD = bol; history.replaceState(history.state, '', `#arastir/${alt}`); } return arsAyrinti(alt); } // doğrudan bölüme gelen bağlantı
   const yok = alt && !SEK_YER.arastir[alt] ? `<div class="banner">${ICON.warn}<span>${esc(decodeURIComponent(alt)).slice(0, 12)} için kart yok. Kartlar yalnız BIST 100 hisseleri, BIST100 ve altın için hazırlanıyor.</span></div>` : '';
   return `${bas()}${yok}${sekmeli('arastir', 'Araştır bölümleri', [['varlik', 'Varlıklar', true, arsListe], ['dene', 'Kural dene', true, arsDene], ['karne', 'Karne', true, arsKarne], ['defter', 'Defterim', true, arsDefterim]], 'varlik')}${ARS_NOT}`;
 }

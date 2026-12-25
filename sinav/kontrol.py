@@ -89,12 +89,22 @@ def arastir_eksik(D):
     return f"Araştır'da {len(yok)} hissenin fiyat dosyası eksik: {', '.join(yok[:4])}." if yok else None
 
 
+def kimlik_eksik():
+    """Hisse kimliklerinin elle araştırılan bölümü (kimlik.json) duruyor mu, sıradakiler zamanında ekleniyor mu? Sorun varsa cümlesi, yoksa None."""
+    A, K = json.loads(metin("arastir.json")), json.loads(metin("kimlik.json"))
+    yok = [k for k in K["v"] if k in A["v"] and "p" not in (A["v"][k].get("k") or {})]
+    if yok:
+        return f"Hisse kimliğinin sayıları eksik: {', '.join(yok[:4])}."
+    b30 = [k for k, v in A["v"].items() if v.get("b") == 30 and k not in K["v"]]
+    return f"Hisse kimliklerine {tr(K['t'])} gününden beri yenisi eklenmedi, {len(b30)} hisse bekliyor." if b30 and (date.today() - date.fromisoformat(K["t"])).days > 24 else None
+
+
 def k_kaynak(D):
     S = D["health"]["sources"]
     bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
     if bozuk:
         return 2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}."
-    eksik = mercek_eksik() or arastir_eksik(D)
+    eksik = mercek_eksik() or arastir_eksik(D) or kimlik_eksik()
     return (1, eksik) if eksik else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 

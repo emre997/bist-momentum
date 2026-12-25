@@ -13,6 +13,7 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - Mercek ekranındaki asgari ücret tablosu elle tutulur (`mercek.js`, `MR_ASG`): net ücret ocakta, ara zam olursa temmuzda bir satır eklenir; `kontrol.py` yeni yıl eksikse uyarır.
 - `karne.js` Araştır ekranındaki hisse karnesini ve şans oranlarını yeniden hesaplar (`node sinav/karne.js`). `--denetle` «YENİLE» derse satırlar `arastir.js`'e geçirilir; yılda bir, ocakta bakmak yeter.
 - Araştır ekranının uzun fiyat dosyaları `seri/` klasöründedir (motor: `arastir.py`); `kontrol.py` dosyaların birbirini tutup tutmadığına bakar.
+- Hisse kimliği (`../kimlik.py`, `../kimlik.json`): sayıları motor her akşam yeniler, haber bölümü aşağıdaki tarifle elle eklenir; `kontrol.py` 24 gündür eklenmediyse uyarır.
 - `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 
@@ -26,3 +27,16 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 
 Sonuçlar uygulamada «Fikir defteri» ve «Sistem geçmişi» ekranlarında görünür. Bir fikir sınavı geçse bile önce en az 12 ay parasız denenir;
 canlı kural yalnız kullanıcının onayıyla değişir. Yatırım tavsiyesi değildir.
+
+## Hisse kimliği ekleme (ayın 1'inde ve 16'sında beş hisse)
+
+Bütün hisselere aynı tarif uygulanır; ölçüler sonuç görülünce değiştirilmez (tanım: kimlik.py'nin başı).
+
+1. `python3 kimlik.py sirada 5` sıradaki beş hissenin taslağını yazar (`kimlik_taslak.json`): en sert 6 gün, o gün BIST100 ve benzer hisseler, neyle oynadığı. Sayılara dokunulmaz.
+2. Her sert gün için haber aranır: «KOD hisse 18 Şubat 2026 düşüş neden», «BIST 100 18 Şubat 2026 kapanış», şirketin bilanço günü. Benzerleri de aynı yönde oynadıysa haber sektörde, oynamadıysa şirkettedir.
+   - Bulununca `h: 1`, `n`: tek cümle, kendi sözlerinle; `k`: `[["Kaynak adı", "https://…"]]`, o günü anlatan sayfa. Güvenilir kaynak öncelikli (AA, Reuters, Bloomberg HT, CNBC-e, şirket sayfası).
+   - Bulunmazsa `h: 0` ve cümlede «Nedeni bulunamadı» ya da «Güne özel bir neden bulunamadı». Tahmin yazılmaz. Siyasi olaylar yalnız ne olduğuyla, yorumsuz yazılır.
+3. `ne`: taslaktaki ölçümlerden anlamlı 3–5 satır kalır; «var» olanların hepsi, herkesin merak ettiği «yok»lar (dolar, petrol) birleştirilerek. Haberle oynuyorsa `{"a": …, "h": "haber", "s": [null, null], "m": …}` eklenir ve kaç günün böyle olduğu listeden sayılarak yazılır. `kim`: şirketin ne iş yaptığı ve hisseyi neyin oynattığı, iki cümle. `bak`: izlenecek 2–4 şey.
+4. `python3 kimlik.py ekle kimlik_taslak.json` denetler; «eklenmedi» derse yazdığı kusur düzeltilip yeniden çalıştırılır. Ardından `python3 kimlik.py denetle` «TAMAM» demeli.
+5. `denetle` «YENİ SERT GÜN» yazarsa o hissenin `gun` listesine aynı biçimde eklenir, en eski gün çıkarılır, `t` bugüne çekilir. «BIST 30'a yeni girmiş» yazarsa kod `sira`nın sonuna eklenir.
+6. `kimlik.json` ve `arastir.json` birlikte gönderilir (`git add kimlik.json arastir.json`). Araya motor girip `arastir.json` çakışırsa uzaktaki alınır, `python3 kimlik.py sayilar` çalıştırılıp yeniden gönderilir. `sw.js` sürümü değişmez, dosyalar açılışta internetten istenir.

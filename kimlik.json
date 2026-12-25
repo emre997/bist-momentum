@@ -1,0 +1,997 @@
+{
+ "t": "2026-12-25",
+ "sira": [
+  "AKBNK",
+  "ISCTR",
+  "YKBNK",
+  "VAKBN",
+  "SAHOL",
+  "KCHOL",
+  "FROTO",
+  "TOASO",
+  "PGSUS",
+  "TAVHL",
+  "EREGL",
+  "KRDMD",
+  "SISE",
+  "ASTOR",
+  "SASA",
+  "TCELL",
+  "TTKOM",
+  "EKGYO",
+  "ENKAI",
+  "MGROS",
+  "PETKM",
+  "GUBRF",
+  "TRALT",
+  "TRMET",
+  "AEFES"
+ ],
+ "borsa": [
+  {
+   "g": "2022-02-24",
+   "x": -8.2,
+   "n": "Rusya, Ukrayna’ya saldırdı.",
+   "k": [
+    [
+     "Bloomberg HT",
+     "https://www.bloomberght.com/borsa-istanbul-da-harekat-etkisi-2299677"
+    ]
+   ]
+  },
+  {
+   "g": "2023-02-07",
+   "x": -8.6,
+   "n": "Kahramanmaraş depremlerinin ertesi günü. Bir gün sonra borsa beş iş günü kapandı.",
+   "k": [
+    [
+     "Dünya",
+     "https://www.dunya.com/finans/borsa/piyasalarda-son-durum-borsa-istanbulda-sert-dusus-7-ocak-2023-haberi-685241"
+    ],
+    [
+     "AA",
+     "https://www.aa.com.tr/tr/ekonomi/borsa-istanbul-islemlerin-5-is-gunu-kapatilmasina-ve-bugunku-islemlerin-iptaline-karar-verdi/2811814"
+    ]
+   ]
+  },
+  {
+   "g": "2023-10-25",
+   "x": -7.1,
+   "n": "Orta Doğu’daki savaşın büyüyeceği kaygısı.",
+   "k": [
+    [
+     "AA",
+     "https://www.aa.com.tr/tr/ekonomi/borsa-gunu-sert-dususle-tamamladi/3032574"
+    ]
+   ]
+  },
+  {
+   "g": "2025-03-19",
+   "x": -8.7,
+   "n": "İstanbul Büyükşehir Belediye Başkanı Ekrem İmamoğlu gözaltına alındı.",
+   "k": [
+    [
+     "CNBC-e",
+     "https://www.cnbce.com/borsa/borsa-istanbul-bist-100-endeksinde-son-durum-19-mart-2025-h10715"
+    ]
+   ]
+  }
+ ],
+ "v": {
+  "THYAO": {
+   "t": "2026-12-25",
+   "kim": "Gelirinin çoğu döviz, en büyük giderlerinden biri yakıt. Savaş ve hava sahası haberleri hisseyi birkaç saatte oynatıyor.",
+   "ne": [
+    {
+     "a": "Öbür havayolları",
+     "h": "var",
+     "s": [
+      0.48,
+      0.54
+     ],
+     "m": "Pegasus ve Lufthansa ile iki dönemde de birlikte gitti. Sektör haberi çıkınca hepsi birden oynuyor."
+    },
+    {
+     "a": "Savaş ve barış haberleri",
+     "h": "haber",
+     "s": [
+      null,
+      null
+     ],
+     "m": "En sert altı gününün üçü böyleydi: savaş haberinde düştü, barış görüşmesinde yükseldi."
+    },
+    {
+     "a": "Petrol",
+     "h": "degisken",
+     "s": [
+      0.07,
+      -0.25
+     ],
+     "m": "2018–21’de bağ yoktu. 2022’den beri petrol pahalanınca biraz geriliyor, ucuzlayınca biraz yükseliyor."
+    },
+    {
+     "a": "Dolar/TL",
+     "h": "yok",
+     "s": [
+      -0.06,
+      0.12
+     ],
+     "m": "Geliri döviz olsa da haftalık hareketinde dolarla belirgin bir bağ çıkmadı."
+    }
+   ],
+   "gun": [
+    {
+     "g": "2022-02-28",
+     "d": -6.2,
+     "x": -0.3,
+     "b": [
+      [
+       "PGSUS",
+       -7.0
+      ],
+      [
+       "TAVHL",
+       -6.9
+      ]
+     ],
+     "h": 1,
+     "n": "Avrupa hava sahasını Rus uçaklarına kapattı, Rusya da 36 ülkeye aynısını yaptı.",
+     "k": [
+      [
+       "DW",
+       "https://www.dw.com/tr/hava-sahas%C4%B1n%C4%B1n-rusyaya-kapat%C4%B1lmas%C4%B1-havayolu-%C5%9Firketlerini-nas%C4%B1l-etkiledi/a-60947291"
+      ]
+     ]
+    },
+    {
+     "g": "2022-03-29",
+     "d": 8.9,
+     "x": 1.6,
+     "b": [
+      [
+       "PGSUS",
+       6.3
+      ],
+      [
+       "TAVHL",
+       5.7
+      ]
+     ],
+     "h": 1,
+     "n": "İstanbul’daki Rusya–Ukrayna görüşmesinde o güne kadarki en büyük ilerleme açıklandı.",
+     "k": [
+      [
+       "Reuters",
+       "https://www.reuters.com/world/europe/turkey-says-russia-ukraine-talks-istanbul-mark-most-significant-progress-yet-2022-03-29"
+      ]
+     ]
+    },
+    {
+     "g": "2022-12-05",
+     "d": 8.0,
+     "x": -0.1,
+     "b": [
+      [
+       "PGSUS",
+       4.4
+      ],
+      [
+       "TAVHL",
+       1.0
+      ]
+     ],
+     "h": 0,
+     "n": "Güne özel bir neden bulunamadı. 2022 boyunca rekor kırıyordu; o gün piyasa değeri Lufthansa’yı geçti.",
+     "k": [
+      [
+       "AA",
+       "https://www.aa.com.tr/tr/ekonomi/thy-nin-piyasa-degeri-almanya-nin-havayolu-sirketi-lufthansa-yi-geride-birakti/2756348"
+      ]
+     ]
+    },
+    {
+     "g": "2023-05-16",
+     "d": 9.2,
+     "x": 2.0,
+     "b": [
+      [
+       "PGSUS",
+       7.1
+      ],
+      [
+       "TAVHL",
+       4.5
+      ]
+     ],
+     "h": 1,
+     "n": "Seçimin ilk turundan sonraki ikinci gün: bankalar %9–10 düştü, havacılık ve ihracatçı hisseleri yükseldi.",
+     "k": [
+      [
+       "Reuters",
+       "https://www.reuters.com/world/middle-east/turkeys-lira-sinks-two-month-low-post-election-trade-2023-05-14"
+      ]
+     ]
+    },
+    {
+     "g": "2024-04-04",
+     "d": -3.3,
+     "x": 2.1,
+     "b": [
+      [
+       "PGSUS",
+       -1.7
+      ],
+      [
+       "TAVHL",
+       0.1
+      ]
+     ],
+     "h": 0,
+     "n": "Nedeni bulunamadı. Üç aracı kurum aynı gün olumlu görüşünü yinelemişti; o gün alım bankalara gitti.",
+     "k": [
+      [
+       "Borsatek",
+       "https://www.borsatek.com/thyao-hiseleri-icin-hedef-fiyat-ve-tavsiyeler-degisti-3445g"
+      ]
+     ]
+    },
+    {
+     "g": "2026-02-18",
+     "d": -4.8,
+     "x": 0.2,
+     "b": [
+      [
+       "PGSUS",
+       -5.4
+      ],
+      [
+       "TAVHL",
+       -6.2
+      ]
+     ],
+     "h": 1,
+     "n": "ABD ile İran arasında savaş kaygısı büyüdü, petrol ekimden beri en sert günlük yükselişini yaptı.",
+     "k": [
+      [
+       "Bloomberg",
+       "https://www.bloomberg.com/news/articles/2026-02-18/latest-oil-market-news-and-analysis-for-feb-19"
+      ],
+      [
+       "Türkiye Gazetesi",
+       "https://www.turkiyegazetesi.com.tr/ekonomi/piyasalar-savasi-fiyatladi-altin-yukseldi-abdnin-dev-ucak-sevkiyati-sonrasi-hareketle-1771745"
+      ]
+     ]
+    }
+   ],
+   "bak": [
+    "Brent petrol ve bölgedeki savaş haberleri.",
+    "Her ay KAP’ta yayımlanan yolcu sayıları.",
+    "Pegasus: ikisi birlikte oynuyorsa haber sektöre, yalnız THYAO oynuyorsa şirkete aittir."
+   ]
+  },
+  "ASELS": {
+   "t": "2026-12-25",
+   "kim": "Savunma elektroniği üreticisi. İşi uzun süreli devlet ve ihracat sözleşmelerinden geliyor; hisse savaş ve barış haberlerine hızlı tepki veriyor.",
+   "ne": [
+    {
+     "a": "Savaş ve barış haberleri",
+     "h": "haber",
+     "s": [
+      null,
+      null
+     ],
+     "m": "En sert altı gününün üçü böyleydi: iki savaşın başında yükseldi, fesih ve ateşkes haberlerinde düştü."
+    },
+    {
+     "a": "Avrupa savunma hisseleri",
+     "h": "degisken",
+     "s": [
+      0.02,
+      0.28
+     ],
+     "m": "Alman Rheinmetall ile 2022’den önce bağı yoktu; Ukrayna savaşından beri aynı yönde gidiyor."
+    },
+    {
+     "a": "Petrol, altın ve dolar",
+     "h": "yok",
+     "s": [
+      0.04,
+      0.09
+     ],
+     "m": "Üçüyle de haftalık hareketinde belirgin bir bağ çıkmadı."
+    }
+   ],
+   "gun": [
+    {
+     "g": "2022-02-28",
+     "d": 8.3,
+     "x": -0.3,
+     "b": [
+      [
+       "OTKAR",
+       -3.9
+      ]
+     ],
+     "h": 1,
+     "n": "Rusya’nın Ukrayna’ya saldırısından sonra üç gün üst üste %8 dolayında yükseldi.",
+     "k": [
+      [
+       "Bloomberg HT",
+       "https://www.bloomberght.com/borsa-istanbul-da-harekat-etkisi-2299677"
+      ]
+     ]
+    },
+    {
+     "g": "2022-09-14",
+     "d": 10.0,
+     "x": 0.6,
+     "b": [
+      [
+       "OTKAR",
+       0.4
+      ]
+     ],
+     "h": 0,
+     "n": "Nedeni bulunamadı. Aynı gün banka hisseleri taban olmuştu.",
+     "k": []
+    },
+    {
+     "g": "2023-10-09",
+     "d": 7.2,
+     "x": -3.2,
+     "b": [
+      [
+       "OTKAR",
+       5.4
+      ]
+     ],
+     "h": 1,
+     "n": "İsrail ile Hamas arasındaki savaş hafta sonu başladı; savunma hisseleri bütün dünyada yükseldi.",
+     "k": [
+      [
+       "AA",
+       "https://www.aa.com.tr/tr/ekonomi/israil-filistin-catismasi-dunya-genelinde-savunma-hisselerinde-yukselise-neden-oldu/3013853"
+      ]
+     ]
+    },
+    {
+     "g": "2025-03-25",
+     "d": -2.4,
+     "x": 4.5,
+     "b": [
+      [
+       "OTKAR",
+       7.3
+      ],
+      [
+       "ALTNY",
+       -0.3
+      ]
+     ],
+     "h": 0,
+     "n": "Nedeni bulunamadı. Bir gün önce %9 yükselmişti; borsa toparlanırken geride kaldı.",
+     "k": []
+    },
+    {
+     "g": "2025-05-12",
+     "d": -5.9,
+     "x": 3.8,
+     "b": [
+      [
+       "OTKAR",
+       2.3
+      ],
+      [
+       "ALTNY",
+       -2.5
+      ]
+     ],
+     "h": 1,
+     "n": "PKK kendini feshettiğini açıkladı; aynı günlerde Hindistan–Pakistan ateşkesi ve Ukrayna görüşmesi haberi geldi.",
+     "k": [
+      [
+       "Midas",
+       "https://www.getmidas.com/midasin-kulaklari/aselsan-neden-dusuyor-p-135813"
+      ],
+      [
+       "Turkish Minute",
+       "https://www.turkishminute.com/2025/05/13/turkish-stocks-soar-after-pkk-announcement-to-disband-defense-giant-aselsan-slips"
+      ]
+     ]
+    },
+    {
+     "g": "2026-01-21",
+     "d": -9.9,
+     "x": -0.6,
+     "b": [
+      [
+       "OTKAR",
+       -3.2
+      ],
+      [
+       "ALTNY",
+       -6.3
+      ]
+     ],
+     "h": 1,
+     "n": "Net bir haber yoktu. Aralık başından beri %84 yükselmişti; kâr satışı ve bir kurumun model portföyünden çıkması konuşuldu.",
+     "k": [
+      [
+       "Ekonomim",
+       "https://www.ekonomim.com/sirketler/son-donemin-roket-hissesi-taban-oldu-aselsanda-ne-oluyor-haberi-870373"
+      ]
+     ]
+    }
+   ],
+   "bak": [
+    "KAP’taki yeni sözleşme duyuruları.",
+    "Ateşkes ve barış görüşmeleri: hisse 12 Mayıs 2025’te borsa yükselirken düştü.",
+    "Kısa sürede çok yükseldiyse dikkat: 21 Ocak 2026’da ortada net bir haber yokken taban oldu."
+   ]
+  },
+  "TUPRS": {
+   "t": "2026-12-25",
+   "kim": "Türkiye’nin en büyük rafineri şirketi: ham petrol alıp benzin, motorin ve jet yakıtı satıyor. Hisse petrol fiyatıyla birlikte oynuyor.",
+   "ne": [
+    {
+     "a": "Petrol fiyatı",
+     "h": "var",
+     "s": [
+      0.24,
+      0.43
+     ],
+     "m": "İki dönemde de petrol yükselince yükseldi, düşünce düştü. Bağ 2022’den beri daha güçlü."
+    },
+    {
+     "a": "Savaş ve barış haberleri",
+     "h": "haber",
+     "s": [
+      null,
+      null
+     ],
+     "m": "En sert altı gününün beşi, petrolü oynatan savaş ve ateşkes haberleriydi."
+    },
+    {
+     "a": "Yabancı rafineriler",
+     "h": "var",
+     "s": [
+      0.19,
+      0.31
+     ],
+     "m": "ABD’li Valero ile iki dönemde de aynı yönde gitti."
+    },
+    {
+     "a": "Benzin ve motorin marjı",
+     "h": "yok",
+     "s": [
+      -0.1,
+      0.09
+     ],
+     "m": "Kârını en çok bu belirliyor, ama haftalık fiyatında görünmüyor; bilançoda ortaya çıkıyor."
+    }
+   ],
+   "gun": [
+    {
+     "g": "2022-02-28",
+     "d": 7.2,
+     "x": -0.3,
+     "b": [
+      [
+       "PETKM",
+       0.3
+      ],
+      [
+       "AYGAZ",
+       4.3
+      ]
+     ],
+     "h": 1,
+     "n": "Rusya’ya yaptırımlar açıklandı, petrol arz kaygısıyla sert yükseldi.",
+     "k": [
+      [
+       "NTV",
+       "https://www.ntv.com.tr/ntvpara/brent-petrol-bugun-ne-kadar-28-subat-2022petrol-fiyatlari%2CTsKKddJ9zUSd6ilESSJi4A"
+      ]
+     ]
+    },
+    {
+     "g": "2023-02-16",
+     "d": 9.6,
+     "x": 1.2,
+     "b": [
+      [
+       "PETKM",
+       -0.4
+      ],
+      [
+       "AYGAZ",
+       -2.0
+      ]
+     ],
+     "h": 1,
+     "n": "Yıl sonu bilançosu borsanın kapandığı 8 Şubat’ta açıklanmıştı; işlemler 15 Şubat’ta başlayınca iki gün üst üste %10’a yakın yükseldi.",
+     "k": [
+      [
+       "Tüpraş",
+       "https://www.tupras.com.tr/tr/sonuc-aciklama"
+      ]
+     ]
+    },
+    {
+     "g": "2025-06-24",
+     "d": -7.5,
+     "x": 3.4,
+     "b": [
+      [
+       "PETKM",
+       0.7
+      ],
+      [
+       "AYGAZ",
+       -4.5
+      ]
+     ],
+     "h": 1,
+     "n": "İsrail ile İran arasında ateşkes açıklandı, petrol geriledi; borsa yükselirken Tüpraş düştü.",
+     "k": [
+      [
+       "Euronews",
+       "https://tr.euronews.com/2025/06/24/trumpin-israil-iran-ateskesini-aciklamasiyla-petrol-fiyatlari-dustu-hisseler-yukseldi"
+      ]
+     ]
+    },
+    {
+     "g": "2026-03-03",
+     "d": 4.5,
+     "x": -3.1,
+     "b": [
+      [
+       "PETKM",
+       7.3
+      ],
+      [
+       "AYGAZ",
+       2.7
+      ]
+     ],
+     "h": 1,
+     "n": "İran, Hürmüz Boğazı’nı fiilen kapattığını açıkladı; borsa düşerken petrol hisseleri yükseldi.",
+     "k": [
+      [
+       "CNBC-e",
+       "https://www.cnbce.com/emtia/korfezdeki-petrol-ve-lng-tesislerine-saldiri-sonrasi-petkim-ve-tuprasta-mini-ralli-h26044"
+      ]
+     ]
+    },
+    {
+     "g": "2026-04-17",
+     "d": -5.6,
+     "x": 2.7,
+     "b": [
+      [
+       "PETKM",
+       -3.1
+      ],
+      [
+       "AYGAZ",
+       -7.2
+      ]
+     ],
+     "h": 1,
+     "n": "ABD ile İran arasındaki görüşmelerden olumlu haber geldi, Brent petrol gün içinde %10 düştü.",
+     "k": [
+      [
+       "Paratic",
+       "https://paratic.com/borsa-ucusa-gecerken-tupras-tuprs-hisseleri-cakildi"
+      ]
+     ]
+    },
+    {
+     "g": "2026-08-25",
+     "d": -6.7,
+     "x": -0.2,
+     "b": [
+      [
+       "PETKM",
+       -5.1
+      ],
+      [
+       "AYGAZ",
+       -4.1
+      ]
+     ],
+     "h": 1,
+     "n": "İran’dan anlaşma sinyali geldi, Hürmüz’ün açılması konuşuldu; Brent petrol sert geriledi.",
+     "k": [
+      [
+       "CNBC-e",
+       "https://www.cnbce.com/enerji/irandan-anlasma-sinyali-petrol-fiyatlarinda-sert-dusus-kritik-esigin-altina-geriledi-h35758"
+      ]
+     ]
+    }
+   ],
+   "bak": [
+    "Brent petrol, özellikle İran ve Hürmüz haberleri.",
+    "Barış haberi: borsa yükselirken bu hisse düştü (24 Haziran 2025, 17 Nisan 2026).",
+    "Üç ayda bir bilançodaki rafineri marjı."
+   ]
+  },
+  "GARAN": {
+   "t": "2026-12-25",
+   "kim": "Büyük özel bankalardan. Yaklaşık %86’sı İspanyol BBVA’nın, borsada dolaşan payı az. Hareketinin çoğu bütün bankalarla ortak.",
+   "ne": [
+    {
+     "a": "Öbür bankalar",
+     "h": "var",
+     "s": [
+      0.75,
+      0.67
+     ],
+     "m": "Akbank, İş Bankası ve Yapı Kredi ile iki dönemde de birlikte gitti. Dördünü birden almak riski pek dağıtmaz."
+    },
+    {
+     "a": "Faiz, seçim ve düzenleme",
+     "h": "haber",
+     "s": [
+      null,
+      null
+     ],
+     "m": "En sert günleri Merkez Bankası kararında, seçim ertesinde ve 2022’deki vadeli işlem krizinde yaşandı."
+    },
+    {
+     "a": "Dolar/TL",
+     "h": "degisken",
+     "s": [
+      -0.44,
+      -0.12
+     ],
+     "m": "2018–21’de dolar yükselince belirgin biçimde düşüyordu. 2022’den beri bu bağ çok zayıfladı."
+    },
+    {
+     "a": "Ana ortağı BBVA",
+     "h": "degisken",
+     "s": [
+      0.19,
+      -0.04
+     ],
+     "m": "İspanya’daki hissesiyle 2018–21’de zayıf bir bağı vardı, 2022’den beri o da kalmadı."
+    }
+   ],
+   "gun": [
+    {
+     "g": "2022-05-23",
+     "d": -6.6,
+     "x": 0.4,
+     "b": [
+      [
+       "AKBNK",
+       1.5
+      ],
+      [
+       "YKBNK",
+       1.6
+      ]
+     ],
+     "h": 1,
+     "n": "BBVA’nın hisse başına 15 TL’lik çağrısı 18 Mayıs’ta bitti. Dolaşımdaki pay %14’e indi, hisse ay sonunda MSCI endeksinden çıkarıldı.",
+     "k": [
+      [
+       "Bloomberg HT",
+       "https://www.bloomberght.com/bbvanin-gonullu-pay-alim-teklifi-sonuclandi-2306732"
+      ],
+      [
+       "Aracı kurum raporu",
+       "https://news-files.foreks.com/attachment/1673851524858_4092c1d8-3edf-429c-8506-bf80d8716cc7.pdf"
+      ]
+     ]
+    },
+    {
+     "g": "2022-08-23",
+     "d": 9.9,
+     "x": 1.9,
+     "b": [
+      [
+       "AKBNK",
+       6.7
+      ],
+      [
+       "YKBNK",
+       8.5
+      ]
+     ],
+     "h": 1,
+     "n": "Banka hisselerinde yaz boyu süren yükseliş; yurt dışından para geleceği söylentisi konuşuluyordu.",
+     "k": [
+      [
+       "Habertürk",
+       "https://www.haberturk.com/yazarlar/gokhan-sen/3514202-banka-hisseleri-yuzde-82-yukseldi-tamam-mi-devam-mi"
+      ]
+     ]
+    },
+    {
+     "g": "2022-09-14",
+     "d": -9.9,
+     "x": 0.6,
+     "b": [
+      [
+       "AKBNK",
+       -10.0
+      ],
+      [
+       "YKBNK",
+       -10.0
+      ]
+     ],
+     "h": 1,
+     "n": "Bankalar iki ayda %150 yükselmişti. Vadeli işlemde teminat artırıldı, borçla alınmış hisseler satıldı.",
+     "k": [
+      [
+       "Bloomberg",
+       "https://www.bloomberg.com/news/articles/2022-09-14/turkish-bank-shares-head-for-biggest-tumble-in-more-than-a-year"
+      ],
+      [
+       "ParaAnaliz",
+       "https://www.paraanaliz.com/yazarlar/doc-dr-evren-bolgun/doc-dr-evren-bolgun-borsada-temizlik-operasyonlari"
+      ]
+     ]
+    },
+    {
+     "g": "2023-03-08",
+     "d": 10.0,
+     "x": 1.0,
+     "b": [
+      [
+       "AKBNK",
+       7.0
+      ],
+      [
+       "YKBNK",
+       8.2
+      ]
+     ],
+     "h": 0,
+     "n": "Güne özel bir neden bulunamadı. O hafta seçim haberleri bütün bankaları oynatıyordu.",
+     "k": [
+      [
+       "Investing",
+       "https://tr.investing.com/news/stock-market-news/borsa-stanbul-gunun-siyasi-gelismelerine-olumlu-tepki-verdi-2443100"
+      ]
+     ]
+    },
+    {
+     "g": "2023-05-16",
+     "d": -9.6,
+     "x": 2.0,
+     "b": [
+      [
+       "AKBNK",
+       -9.2
+      ],
+      [
+       "YKBNK",
+       -9.5
+      ]
+     ],
+     "h": 1,
+     "n": "Seçim ikinci tura kaldı; piyasa düşük faiz politikasının süreceğini fiyatladı. Bankalar iki gün üst üste %9–10 düştü.",
+     "k": [
+      [
+       "Reuters",
+       "https://www.reuters.com/world/middle-east/turkeys-lira-sinks-two-month-low-post-election-trade-2023-05-14"
+      ]
+     ]
+    },
+    {
+     "g": "2023-08-24",
+     "d": 10.0,
+     "x": -1.4,
+     "b": [
+      [
+       "AKBNK",
+       10.0
+      ],
+      [
+       "YKBNK",
+       9.4
+      ]
+     ],
+     "h": 1,
+     "n": "Merkez Bankası faizi %17,5’ten %25’e çıkardı; beklenti %20 idi.",
+     "k": [
+      [
+       "BBC Türkçe",
+       "https://www.bbc.com/turkce/articles/cn37xezmdepo"
+      ]
+     ]
+    }
+   ],
+   "bak": [
+    "Merkez Bankası’nın faiz kararı günleri.",
+    "Bankacılık endeksi: bankalar topluca oynuyorsa haber Garanti’ye ait değildir.",
+    "Bankalara gelen kredi ve teminat düzenlemeleri."
+   ]
+  },
+  "BIMAS": {
+   "t": "2026-12-25",
+   "kim": "14 bini aşkın mağazası olan indirimli market zinciri; satışının çoğu temel gıda. Hisseyi en çok üç ayda bir gelen bilanço oynatıyor.",
+   "ne": [
+    {
+     "a": "Bilanço günleri",
+     "h": "haber",
+     "s": [
+      null,
+      null
+     ],
+     "m": "En sert altı gününün dördü bilanço günü ya da ertesiydi. Tek günde %8’e yakın düştüğü de oldu."
+    },
+    {
+     "a": "Migros",
+     "h": "degisken",
+     "s": [
+      0.12,
+      0.52
+     ],
+     "m": "2018–21’de bağ zayıftı. 2022’den beri iki market hissesi birlikte gidiyor."
+    },
+    {
+     "a": "Dolar, altın ve ABD borsası",
+     "h": "yok",
+     "s": [
+      0.14,
+      -0.07
+     ],
+     "m": "Hiçbiriyle haftalık hareketinde belirgin bir bağ çıkmadı."
+    }
+   ],
+   "gun": [
+    {
+     "g": "2022-08-18",
+     "d": -5.2,
+     "x": 1.3,
+     "b": [
+      [
+       "MGROS",
+       0.5
+      ],
+      [
+       "SOKM",
+       -3.4
+      ]
+     ],
+     "h": 1,
+     "n": "Bir gün önce ikinci çeyrek bilançosu açıklanmıştı; şirket satış hedefini yükselttiği hâlde hisse düştü.",
+     "k": [
+      [
+       "BİM sunumu",
+       "https://www.bim.com.tr/YatirimciSunumlari/2022/BIM%202Q22%20Yat%C4%B1r%C4%B1mc%C4%B1%20Sunumu.pdf"
+      ]
+     ]
+    },
+    {
+     "g": "2023-05-16",
+     "d": -4.8,
+     "x": 2.0,
+     "b": [
+      [
+       "MGROS",
+       1.7
+      ],
+      [
+       "SOKM",
+       2.5
+      ]
+     ],
+     "h": 1,
+     "n": "Seçim sonrası satış: hisse bir gün önce de %10 düşmüştü.",
+     "k": [
+      [
+       "Bloomberg HT",
+       "https://www.bloomberght.com/borsa-secim-sonrasi-dususle-acildi-2331422"
+      ]
+     ]
+    },
+    {
+     "g": "2023-08-09",
+     "d": 10.0,
+     "x": 2.5,
+     "b": [
+      [
+       "MGROS",
+       0.6
+      ],
+      [
+       "SOKM",
+       3.4
+      ]
+     ],
+     "h": 0,
+     "n": "Güne özel bir neden bulunamadı. O günlerde yabancı alımı bankalara ve gıda perakendesine geliyordu.",
+     "k": [
+      [
+       "Para Dergi",
+       "https://www.paradergi.com.tr/finans/2023/08/10/yabanci-yatirimcinin-almaya-basladigi-22-hisse"
+      ]
+     ]
+    },
+    {
+     "g": "2024-09-27",
+     "d": -7.5,
+     "x": -0.5,
+     "b": [
+      [
+       "MGROS",
+       -2.8
+      ],
+      [
+       "SOKM",
+       3.6
+      ]
+     ],
+     "h": 1,
+     "n": "İkinci çeyrek bilançosu geldi: net kâr beklentiye yakındı, faaliyet kâr marjı zayıf bulundu.",
+     "k": [
+      [
+       "CNBC-e",
+       "https://www.cnbce.com/sirket-haberleri/bilanco-sonrasi-sert-dusen-bimas-hisselerinde-ortak-alimi-h4602"
+      ],
+      [
+       "Halk Yatırım",
+       "https://www.paraborsa.net/i/bim-2024-2-ceyrek-bilanco-analizi-halk-yatirim-27-09-2024"
+      ]
+     ]
+    },
+    {
+     "g": "2026-03-11",
+     "d": 6.4,
+     "x": 0.2,
+     "b": [
+      [
+       "MGROS",
+       0.0
+      ],
+      [
+       "SOKM",
+       -2.6
+      ]
+     ],
+     "h": 1,
+     "n": "Yıl sonu bilançosunun açıklanacağı gündü; sonuç akşam geldi.",
+     "k": [
+      [
+       "CNBC-e",
+       "https://www.cnbce.com/piyasalar/bim-2025-yili-4-ceyrek-bilancosunu-acikladi-h26578"
+      ]
+     ]
+    },
+    {
+     "g": "2026-08-18",
+     "d": 6.0,
+     "x": 0.0,
+     "b": [
+      [
+       "MGROS",
+       1.1
+      ],
+      [
+       "SOKM",
+       4.6
+      ]
+     ],
+     "h": 1,
+     "n": "Bir akşam önce açıklanan ikinci çeyrek net kârı 8 milyar TL oldu, beklenti 5,7 milyar TL idi.",
+     "k": [
+      [
+       "Ekotürk",
+       "https://www.ekoturk.com/haberler/bimden-8-milyar-tl-net-kar-3-ayda-275-yeni-magaza-acti/"
+      ]
+     ]
+    }
+   ],
+   "bak": [
+    "Bilanço tarihi: genelde mart, mayıs, ağustos ve kasım.",
+    "Bilançoda net kâr kadar faaliyet kâr marjına da bak: Eylül 2024’te kâr beklentiye yakındı, marj zayıftı, hisse düştü.",
+    "Migros: ikisi birlikte oynuyorsa haber sektöre aittir."
+   ]
+  }
+ }
+}

@@ -24,6 +24,7 @@ BAS = pd.Timestamp("2008-12-01")                                             # h
 YUVA = 131                                                                   # dosya sayısı; iş akışı yalnız depodaki dosyaları kaydeder, o yüzden baştan açık durur
 ISLE = 130                                                                   # son.json bu kadar iş gününü bulunca dosyalara işlenir
 SICRAMA = 0.25                                                               # bir günde bundan büyük fark bölünmedir (günlük fiyat sınırı %10–20)
+IPTAL = pd.DatetimeIndex(["2023-02-08"])                                      # borsanın bütün işlemleri iptal ettiği gün; Yahoo'da gerçekmiş gibi durur
 
 # ---------------------------------------------------------------- sıkıştırma: 90 harf, JSON'da kaçış istemeyenler
 AL = [chr(i) for i in range(35, 127) if i != 92][:90]
@@ -97,7 +98,7 @@ def _kaydet(y, v):
 def temizle(d):
     """Yahoo tablosu (Open, High, Low, Close, Volume) → bölünme sıçraması düzeltilmiş O, H, L, C, V."""
     d = d.dropna(subset=["Close"])
-    d = d[d.Close > 0]
+    d = d[(d.Close > 0) & ~d.index.isin(IPTAL)]
     x, c = d[["Open", "High", "Low", "Close"]].values.astype(float).copy(), d.Close.values.astype(float)
     r = np.r_[1.0, c[1:] / c[:-1]]
     for i in np.flatnonzero(np.abs(r - 1) > SICRAMA):

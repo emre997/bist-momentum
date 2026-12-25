@@ -58,6 +58,7 @@ import beklenti
 import tahmin
 import mercek
 import arastir
+import kimlik
 import duzen
 import kriz
 from yfinance import EquityQuery
@@ -1645,8 +1646,16 @@ def main():
         ar_cikti, kaynaklar["arastir"] = arastir.uret(gun, bugun, C, xu, usdtry, lambda a, b: ppf_getiri(ppf_net, pd.Timestamp(a), pd.Timestamp(b), ayar["stopajPct"] / 100),
                                                       lambda g: arastir.uyelik(g, http_al), iv_sart, json_oku("arastir.json", {}), (json_oku(CIKTI, {}).get("ppf") or {}).get("idx"))
         ar_cikti["esik"] = None if es is None else r2(es * 100, 1)       # PPF eşiği bilinmiyorsa kart «geçti» demez
+        try:                                                             # hisse kimliğinin sayıları; aksarsa kartların kalanı yine yazılır
+            kaynaklar["kimlik"] = kimlik.isle(ar_cikti)
+        except Exception as e:
+            print("Kimlik hesaplanamadı:", type(e).__name__, e)
+            kaynaklar["kimlik"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+            for k_, v_ in (json_oku("arastir.json", {}).get("v") or {}).items():
+                if "k" in v_ and k_ in ar_cikti["v"]:
+                    ar_cikti["v"][k_]["k"] = v_["k"]                     # dünkü sayılar kalır
         json_yaz("arastir.json", ar_cikti)
-        print("Araştır:", len(ar_cikti["v"]), "kart | liste", ar_cikti["liste"], "|", kaynaklar["arastir"])
+        print("Araştır:", len(ar_cikti["v"]), "kart | liste", ar_cikti["liste"], "|", kaynaklar["arastir"], "| kimlik", kaynaklar["kimlik"])
     except Exception as e:
         print("Araştır hesaplanamadı:", type(e).__name__, e)
         kaynaklar["arastir"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
