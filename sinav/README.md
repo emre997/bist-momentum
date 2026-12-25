@@ -10,6 +10,7 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
   (`yanilgi.json`). Kapanmış aylar sessizce değişmez: tutmazsa eski rakam kalır, değişen işlemler listelenir; `--kabul "neden"` yalnız neden bulununca.
 - `gecmis_islem.csv` geçmişteki bütün alış satışların dökümü; geçmiş farklı çıkarsa neden buradan aranır.
 - `denetle.py` fikir.json yayımlanabilir mi? (`kontrol.py --denetle`): biçim, uzunluk, silinen ya da elle değiştirilen kayıt.
+- Mercek ekranındaki asgari ücret tablosu elle tutulur (`mercek.js`, `MR_ASG`): net ücret ocakta, ara zam olursa temmuzda bir satır eklenir; `kontrol.py` yeni yıl eksikse uyarır.
 - `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 

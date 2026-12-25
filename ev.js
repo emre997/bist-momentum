@@ -8,7 +8,7 @@ KY.ev = store.get('kyEv', 'al'); if (!EV_BOL.some(([k]) => k === KY.ev)) KY.ev =
 function evBolum(k) { KY.ev = k; store.set('kyEv', k, true); } // başka ekrandan gelen bağlantılar doğru bölümü açar
 function evEkrani(C) {
   const seg = (L, on, act, ad, c = '') => `<div class="seg ${c}"${act === 'evBolum' ? ' data-bolum' : ''} role="group" aria-label="${ad}">${L.map(([k, a]) => `<button class="${k === on ? 'on' : ''}" aria-pressed="${k === on}" data-act="${act}" data-v="${k}">${a}</button>`).join('')}</div>`;
-  const kart = { al: () => kyEkKart('evAlKart', C) || kyEkKart('evBozKart', C), fiyat: () => kyEkKart('konutNabzi', C) + kyEkKart('konutGrafik'), benim: () => kyBenKart(C) + kyKiraKart() };
+  const kart = { al: () => kyEkKart('evAlKart', C) || kyEkKart('evBozKart', C), fiyat: () => { const x = kyEkKart('konutNabzi', C) + kyEkKart('konutGrafik'); return x && typeof mrLink === 'function' ? x + mrLink('oran') : x; }, benim: () => kyBenKart(C) + kyKiraKart() };
   return `<div class="ky-ust">${seg(EV_BOL, KY.ev, 'evBolum', 'Evim bölümleri', 'ev-3')}<div class="ev-y"><span>Fiyat endeksi</span>${seg([['ist', 'İstanbul'], ['tr', 'Türkiye']], KY.hedef, 'kyHedef', 'Konut endeksi', 'ev-2')}</div></div>${kart[KY.ev]() || '<div class="card"><div class="small sub">Konut verisi şu an alınamadı. Motor bir sonraki çalışmada yeniden dener.</div></div>'}`;
 }
 

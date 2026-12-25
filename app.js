@@ -1156,7 +1156,8 @@ function ekranBugun() {
     () => (tip ? tipKart() : '')
   ];
   for (const f of sor) { const x = f(); if (x) { h += x; break; } }
-  // 4) piyasada ne oluyor: her varlık bir satır
+  // 4) günün merceği (günde tek satır, mercek.js) ve piyasada ne oluyor: her varlık bir satır
+  if (typeof mrBugun === 'function') h += mrBugun();
   if (typeof nabizOzet === 'function') h += nabizOzet();
 
   // 5) sistem bu karara nasıl vardı, ne olursa değişir
@@ -1347,7 +1348,7 @@ function ekranPortfoy() {
   const son = !p.trades.length ? '' : katla('sonislem', 'Son işlemler', kisaTarih(p.trades[0].date), `<div>${p.trades.slice(0, 12).map((t, i) => `<button class="row kyt-s" data-act="islemAc" data-i="${i}"><div><span class="small muted">${kisaTarih(t.date)}</span> <b>${esc(t.code)}</b> <span class="small sub">${t.side === 'TRANSFER' ? tl(t.amount) : (t.azalt ? 'AZALT' : t.side) + ' · ' + num(t.lot) + ' lot · ' + num(t.price, 2) + (t.how === 'limit' ? ' · limit' : '')}</span></div>${t.side === 'SAT' ? `<span class="small ${t.pl >= 0 ? 'up' : 'dn'}" style="font-weight:700">${t.pl >= 0 ? '+' : '−'}${tl(Math.abs(t.pl))}</span>` : ''}</button>`).join('')}</div><div class="note" style="margin-top:8px">Yanlış yazdığın kaydı düzeltmek ya da silmek için satıra dokun.</div>`);
   const git = (act, ad, oz) => `<button class="kr-git" data-act="${act}"><span class="ct">${ad}</span><small>${oz}</small></button>`;
   h += grup(karneSatiri(p, V) || git('karne', 'Karnem', 'ay sonunda başlar'), `<a class="kr-git" href="#kiyas/sistem"><span class="ct">Sistem nerede duruyor?</span><small>${kySisKisa()}</small></a>`, typeof ygGit === 'function' ? ygGit() : '', aylik, kapananlarHtml(p), son, dolumKarti(p), cikisKriteri(p), typeof fkGit === 'function' ? fkGit() : '', git('csv', 'İşlemleri indir', 'Excel için dosya'));
-  return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V)]], 'varlik');
+  return bas + sekmeli('portfoy', 'Portföy bölümleri', [['varlik', 'Varlıklar', true, () => varlik], ['kazanc', 'Kazanç', true, () => h], ['butce', 'Bütçe', typeof haneKarti === 'function', () => haneKarti(V) + (typeof mrLink === 'function' ? mrLink('maas') : '')]], 'varlik');
 }
 let KAPANAN_TUM = false;
 function kapananlar(p) {
@@ -1447,7 +1448,7 @@ function ekranListe() {
   const nabiz = typeof nabizKarti === 'function' ? nabizKarti() : '';
   const grafik = () => grSecili([['xu', 'BIST100', () => piyasaGrafigi() + (typeof borsaDonemKart === 'function' ? grup(typeof ogPiyasaSatir === 'function' ? ogPiyasaSatir() : '', borsaDonemKart()) : '')], ['dus', 'Düşüş', () => grDusKart('borsa')], ['sek', 'Sektörler', () => grHaritaKart()]]);
   const deneme = () => typeof golgeKart === 'function' ? grup(golgeKart()) : '';
-  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => bolumlu('nabiz', 'Nabız bölümleri', [['borsa', 'Borsa', () => nabiz], ['turkiye', 'Türkiye', () => (typeof dzKart === 'function' ? dzKart() : '')], ['krizler', 'Krizler', () => (typeof krzKart === 'function' ? krzKart() : '')]])], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
+  return head('Piyasa', trTarih(D.dataDate)) + uyari + sekmeli('liste', 'Piyasa bölümleri', [['nabiz', 'Nabız', nabiz, () => bolumlu('nabiz', 'Nabız bölümleri', [['borsa', 'Borsa', () => nabiz + (typeof mrLink === 'function' ? mrLink('dunya', 'kachisse') : '')], ['turkiye', 'Türkiye', () => { const x = typeof dzKart === 'function' ? dzKart() : ''; return x && typeof mrLink === 'function' ? x + mrLink('halk') : x; }], ['krizler', 'Krizler', () => (typeof krzKart === 'function' ? krzKart() : '')]])], ['ongoru', 'Öngörü', typeof ongoruEkrani === 'function' && otVar(), () => ongoruEkrani()], ['grafik', 'Grafikler', true, grafik], ['hisse', 'Hisseler', true, () => h + deneme()]],
     D.market.ok || K.isToday || K.kind === 'erken' ? 'hisse' : 'nabiz'); // alım varken liste öne gelir
 }
 
@@ -1526,7 +1527,7 @@ function ekranAltin() {
   const kay = P.kaynak === 'elle' ? `Senin girdiğin değer kullanılıyor (brüt %${virgul(P.brut, 1)}).` : P.kaynak === 'evds' ? (D.ppf && D.ppf.basis === 'tlref' ? `Otomatik değer TLREF'ten (Türk Lirası gecelik referans faizi) hesaplanıyor; para piyasası fonlarının getirisi bu faizi yakından izler.` : `Otomatik değer bir tahmin: EVDS mevduat faizinden, fonun gerçek getirisinin biraz altında kalacak şekilde hesaplandı.`) + ` Ay sonunda fon sayfasındaki gerçek 1 yıllık getiriyi girersen o ay için o kullanılır.` : `Otomatik değer alınamadı. Fon sayfasındaki 1 yıllık getiriyi gir.`;
   h += grup(katla('ppfgir', 'PPF getirisini elle gir', P.kaynak === 'elle' ? 'elle girildi' : P.kaynak ? 'otomatik' : 'gerekli', `${kaydetSatiri('ppfIn', P.kaynak === 'elle' ? virgul(P.brut, 1) : '', 'ör. 46,9', `${ppfEt()} fonunun son 1 yıllık getirisi (%)`)}
     <div class="note" style="margin-top:8px">${kay} Bu değer hem altın kararında hem de hisse seçiminde (12 aylık getiri PPF'yi geçmeli) kullanılır.</div>`, P.kaynak === null)).replace('class="card grup"', 'class="card grup" id="ppf"');
-  const gecmis = () => `<div class="card">${kb('Gram altın', { sag: `${num(G.today.gram)} TL` })}${ucGrafik('gram')}${grUzun('gram')}</div>` + grDusKart('altin') + grup(typeof ogSatir === 'function' ? ogSatir('altin') : '', typeof altinDonemKart === 'function' ? altinDonemKart() : '');
+  const gecmis = () => `<div class="card">${kb('Gram altın', { sag: `${num(G.today.gram)} TL` })}${ucGrafik('gram')}${grUzun('gram')}</div>` + grDusKart('altin') + grup(typeof ogSatir === 'function' ? ogSatir('altin') : '', typeof altinDonemKart === 'function' ? altinDonemKart() : '') + (typeof mrLink === 'function' ? mrLink('lira') : '');
   const an = typeof altinNabzi === 'function' ? altinNabzi() : '', dn = typeof dolarNabzi === 'function' ? dolarNabzi() : '';
   return bas + sekmeli('altin', 'Altın bölümleri', [['karar', 'Karar', true, () => h], ['nabiz', 'Nabız', an, () => an], ['dolar', 'Dolar', dn, () => dn], ['gecmis', 'Geçmiş', true, gecmis]], 'karar');
 }
@@ -1768,7 +1769,7 @@ function saglikHtml() {
       ${k.bulten ? sat('Resmi bülten kontrolü', k.bulten.ok ? `<span class="up">✓ ${k.bulten.son ? kisaTarih(k.bulten.son) : ''}${k.bulten.doldurulan && k.bulten.doldurulan.length ? ', ' + k.bulten.doldurulan.map(kisaTarih).join(', ') + ' tamamlandı' : ''}</span>` : `<span class="dn">✕ ${esc(k.bulten.msg || 'alınamadı')}</span>`) : ''}
       ${k.payAdedi ? sat('Pay adedi (piyasa değeri)', `${k.payAdedi.ok ? '✓' : '✕'} ${k.payAdedi.n} hisse`, k.payAdedi.ok ? 'up' : 'dn') : ''}
       ${pz ? sat('Pazar bilgisi (Borsa İstanbul)', pz.ok ? `<span class="up">✓ ${pz.date ? kisaTarih(pz.date) : ''}</span>` : `<span class="dn">✕ ${esc(pz.msg || 'alınamadı')}</span>`) : ''}
-      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.beklenti ? sat('Enflasyon anketi (TCMB)', durum(k.beklenti)) : ''}${k.tahmin ? sat('Beklenti ekranı (TCMB anketi)', durum(k.tahmin)) : ''}${k.uyari ? sat('Kilit riski işaretleri', durum(k.uyari)) : ''}${k.grafik ? sat('Uzun grafikler', durum(k.grafik)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}${k.konut ? sat('Konut verisi (satış, kredi, kira)', durum(k.konut)) : ''}${k.kriz ? sat('Kriz nöbeti (kur, borsalar, petrol, savaş endeksi)', durum(k.kriz)) : ''}${k.altinKural ? sat('Altın kuralı (ons, ABD faizi)', durum(k.altinKural)) : ''}${k.ongoru ? sat('Önümüzdeki dönem hesabı', durum(k.ongoru)) : ''}${k.ogren ? sat('Öğren sayımı (ayda bir)', durum(k.ogren)) : ''}${k.hafta ? sat('Haftanın zinciri', durum(k.hafta)) : ''}
+      ${td ? sat('Tedbirler (KAP)', durum(td)) : ''}${k.tufe ? sat('Enflasyon (TCMB)', durum(k.tufe)) : ''}${k.beklenti ? sat('Enflasyon anketi (TCMB)', durum(k.beklenti)) : ''}${k.tahmin ? sat('Beklenti ekranı (TCMB anketi)', durum(k.tahmin)) : ''}${k.uyari ? sat('Kilit riski işaretleri', durum(k.uyari)) : ''}${k.grafik ? sat('Uzun grafikler', durum(k.grafik)) : ''}${k.kiyas ? sat('Kıyas verisi (konut, altın…)', durum(k.kiyas)) : ''}${k.konut ? sat('Konut verisi (satış, kredi, kira)', durum(k.konut)) : ''}${k.kriz ? sat('Kriz nöbeti (kur, borsalar, petrol, savaş endeksi)', durum(k.kriz)) : ''}${k.altinKural ? sat('Altın kuralı (ons, ABD faizi)', durum(k.altinKural)) : ''}${k.ongoru ? sat('Önümüzdeki dönem hesabı', durum(k.ongoru)) : ''}${k.ogren ? sat('Öğren sayımı (ayda bir)', durum(k.ogren)) : ''}${k.hafta ? sat('Haftanın zinciri', durum(k.hafta)) : ''}${k.mercek ? sat('Mercek (dünya borsaları, hesaplar, borçlar)', durum(k.mercek)) : ''}
       ${sat('PPF getirisi (EVDS)', durum(k.evdsPpf))}${sat('Sağlama (EVDS)', durum(k.evdsKontrol))}
       ${c.xu100 ? sat('BIST100 resmi kapanışla fark', '%' + virgul(Math.abs(c.xu100.diffPct), 2), c.xu100.ok ? 'up' : 'dn') : ''}${c.gold ? sat('Gram altın resmi veriyle fark', '%' + virgul(Math.abs(c.gold.diffPct), 2), c.gold.ok ? 'up' : 'dn') : ''}
       ${(hl.missingDays || []).length ? sat('Verisi olmayan iş günleri', hl.missingDays.map(kisaTarih).join(', '), 'dn') : ''}
@@ -1863,7 +1864,7 @@ function ciz() {
   const [tab0, alt] = (location.hash || '#bugun').slice(1).split('/');
   const tab = tab0 === 'islem' ? 'bugun' : tab0;
   kutuKapat(false);
-  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz', 'fikir', 'gecmis'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tabbar a').forEach((a) => { const on = a.dataset.tab === (EKRAN[tab] && !['ogren', 'rapor', 'kriz', 'fikir', 'gecmis', 'mercek'].includes(tab) ? tab : 'bugun'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!D) { $app.innerHTML = `<div class="head"><div><h1>İvme</h1></div></div><div class="banner red">${ICON.warn}<span>Veri yüklenemedi. İnternet bağlantını kontrol et.</span></div>`; return; }
   if (!D.decision && tab !== 'portfoy') { $app.innerHTML = ekranBugun(); return; }
   const yer = alt && SEK_YER[tab] && SEK_YER[tab][alt]; if (yer) { SEK[tab] = yer[0]; if (yer[2]) yer[2](); }

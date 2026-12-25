@@ -69,10 +69,22 @@ def k_motor(D, gun=15):
     return 0, f"Son {len(G)} iş gününün hepsinde veri akşam geldi."
 
 
+def mercek_eksik(t=None):
+    """Mercek ekranının elle tutulan tek tablosu (mercek.js, MR_ASG: net asgari ücret) ve haftalık banka verisi güncel mi? Sorun varsa cümlesi, yoksa None."""
+    t = t or date.today()
+    yil, P = t.year + (t.month == 12 and t.day >= 28), json.loads(metin("mercek.json")).get("para") or {}
+    if f"['{yil}-01'," not in metin("mercek.js"):
+        return f"Mercek'teki asgari ücret tablosuna {yil} eklenmeli."
+    return f"Merkez Bankası'nın haftalık banka verisi {tr(P['t'])} haftasında kalmış." if P.get("t") and (t - date.fromisoformat(P["t"])).days > 24 else None
+
+
 def k_kaynak(D):
     S = D["health"]["sources"]
     bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
-    return (2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}.") if bozuk else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
+    if bozuk:
+        return 2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}."
+    eksik = mercek_eksik()
+    return (1, eksik) if eksik else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 
 def son_gun_tamamla(H, g):

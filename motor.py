@@ -56,6 +56,7 @@ import grafik
 import sektor_beklenti
 import beklenti
 import tahmin
+import mercek
 import duzen
 import kriz
 from yfinance import EquityQuery
@@ -1622,6 +1623,15 @@ def main():
     except Exception as e:
         print("Altın kuralı hesaplanamadı:", type(e).__name__, e)
         kaynaklar["altinKural"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- mercek: dünya borsaları, kaç hisse kazandırdı, herkesin parası (yalnız bilgi; hiçbir karara girmez, hata ana akışı bozmaz)
+    try:
+        mercek_cikti, kaynaklar["mercek"] = mercek.uret(gun, bugun, C, xu, usdtry, adet_s, lambda t: tek_seri(t, period="max", zorunlu=False),
+                                                        lambda a, b: ppf_getiri(ppf_net, pd.Timestamp(a), pd.Timestamp(b), ayar["stopajPct"] / 100), evds, json_oku("mercek.json", {}), donem.endeks_duzelt)
+        json_yaz("mercek.json", mercek_cikti)
+        print("Mercek:", (mercek_cikti.get("dunya") or {}).get("don"), (mercek_cikti.get("hisse") or {}).get("d"), (mercek_cikti.get("para") or {}).get("stok"), ((mercek_cikti.get("para") or {}).get("borc") or {}).get("son"), "|", kaynaklar["mercek"])
+    except Exception as e:
+        print("Mercek hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["mercek"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- geçmişte benzer dönemler (yalnız bilgi kartı; karara girmez, hata ana akışı bozmaz)
     donem_cikti = json_oku(CIKTI, {}).get("donem")
     try:
