@@ -57,6 +57,7 @@ import sektor_beklenti
 import beklenti
 import tahmin
 import mercek
+import arastir
 import duzen
 import kriz
 from yfinance import EquityQuery
@@ -1632,6 +1633,23 @@ def main():
     except Exception as e:
         print("Mercek hesaplanamadı:", type(e).__name__, e)
         kaynaklar["mercek"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+    # ---- araştır: BIST 100, ons ve gram kartları, uzun fiyat serileri (yalnız bilgi; hiçbir karara girmez, hata ana akışı bozmaz)
+    try:
+        hs, es = IS_HACMI.loc[gun].where(C.loc[gun].notna()).rank(ascending=False), ppf_esik(gun)
+
+        def iv_sart(k):                              # İvme'nin alım şartlarından tutmayanlar (bit) ve 12 aylık getiri (son ay hariç)
+            m, x = MOM.loc[gun, k], C.loc[gun, k]
+            yok = [not hs[k] <= ayar["universeTurnover"], PD_SIRA.loc[gun, k] > ayar["universeMcap"], izinli is not None and k not in izinli, not x > SMA200.loc[gun, k], not EMA9.loc[gun, k] > EMA21.loc[gun, k],
+                   not TAVAN.loc[gun, k] <= TAVAN_EN_FAZLA, not m == m or (es is not None and not m > es), tedbir_simdi.get(k, {}).get("lv", 0) >= ayar["tedbirMinLevel"]]
+            return [sum(1 << i for i, y in enumerate(yok) if y), None if m != m else r2(m * 100, 1)]
+        ar_cikti, kaynaklar["arastir"] = arastir.uret(gun, bugun, C, xu, usdtry, lambda a, b: ppf_getiri(ppf_net, pd.Timestamp(a), pd.Timestamp(b), ayar["stopajPct"] / 100),
+                                                      lambda g: arastir.uyelik(g, http_al), iv_sart, json_oku("arastir.json", {}), (json_oku(CIKTI, {}).get("ppf") or {}).get("idx"))
+        ar_cikti["esik"] = None if es is None else r2(es * 100, 1)       # PPF eşiği bilinmiyorsa kart «geçti» demez
+        json_yaz("arastir.json", ar_cikti)
+        print("Araştır:", len(ar_cikti["v"]), "kart | liste", ar_cikti["liste"], "|", kaynaklar["arastir"])
+    except Exception as e:
+        print("Araştır hesaplanamadı:", type(e).__name__, e)
+        kaynaklar["arastir"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
     # ---- geçmişte benzer dönemler (yalnız bilgi kartı; karara girmez, hata ana akışı bozmaz)
     donem_cikti = json_oku(CIKTI, {}).get("donem")
     try:

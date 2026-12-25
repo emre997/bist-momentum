@@ -78,12 +78,23 @@ def mercek_eksik(t=None):
     return f"Merkez Bankası'nın haftalık banka verisi {tr(P['t'])} haftasında kalmış." if P.get("t") and (t - date.fromisoformat(P["t"])).days > 24 else None
 
 
+def arastir_eksik(D):
+    """Araştır ekranının dosyaları birbirini tutuyor mu? (kartların günü, fiyat dosyalarının günü, her hissenin kendi dosyası) Sorun varsa cümlesi, yoksa None."""
+    A, T, S = (json.loads(metin(x)) for x in ("arastir.json", "seri/000.json", "seri/son.json"))
+    if A["t"] < D["dataDate"]:
+        return f"Araştır kartları {tr(A['t'])} gününde kalmış."
+    if S["e"] != T["e"] or (S["g"] or [T["e"]])[-1] != A["t"]:
+        return "Araştır'ın fiyat dosyaları kartlarla aynı günde değil."
+    yok = [k for k, v in A["v"].items() if v.get("b") and k not in A["yer"]] + [k for k, n in A["yer"].items() if json.loads(metin(f"seri/{n:03d}.json")).get("k") != k]
+    return f"Araştır'da {len(yok)} hissenin fiyat dosyası eksik: {', '.join(yok[:4])}." if yok else None
+
+
 def k_kaynak(D):
     S = D["health"]["sources"]
     bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
     if bozuk:
         return 2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}."
-    eksik = mercek_eksik()
+    eksik = mercek_eksik() or arastir_eksik(D)
     return (1, eksik) if eksik else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 

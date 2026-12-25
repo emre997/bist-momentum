@@ -1,0 +1,21 @@
+/* Araştır ekranındaki hisse karnesini (arastir.js, ARS_I) ve şans oranlarını (ARS_SANS) telefondaki motorla (dene.js) ve seri/ dosyalarıyla yeniden hesaplar.
+     node sinav/karne.js             yeni satırları yazar; arastir.js'e elle geçirilir, ölçüm tarihi değiştirilir
+     node sinav/karne.js --denetle   ekrandaki rakamlar hâlâ geçerli mi? (en büyük fark 2 puanı geçerse yenilenmeli)
+   Tanımlar değişmez: bugünkü BIST 100'den ölçümü 2012 sonundan önce başlayan hisseler, 2010–17 ve 2018–bugün, her yönde %0,2 masraf, boşta PPF. */
+'use strict';
+const fs = require('fs'), path = require('path'), K = path.join(__dirname, '..'), oku = (f) => JSON.parse(fs.readFileSync(path.join(K, f), 'utf8')), X = require(path.join(K, 'dene.js'));
+const AR = oku('arastir.json'), T = oku('seri/000.json'), A1 = oku('seri/001.json'), S = oku('seri/son.json'), seri = (k) => X.kdKur(k, { T, A: A1, S, H: AR.yer[k] ? oku(`seri/${String(AR.yer[k]).padStart(3, '0')}.json`) : null, p: AR.v[k].p });
+const js = fs.readFileSync(path.join(K, 'arastir.js'), 'utf8'), al = (ad) => new Function(`return ${js.match(new RegExp(`const ${ad} = ([\\s\\S]*?);(?: //.*)?\\n`))[1]}`)(), I = al('ARS_I'), HT = al('ARS_HT'), SANS = al('ARS_SANS');
+const ln = (x) => Math.log(1 + x / 100), ex = (x) => (Math.exp(x) - 1) * 100, ort = (a) => a.reduce((s, x) => s + x, 0) / a.length, med = (a) => { const b = [...a].sort((x, y) => x - y), n = b.length; return (b[n >> 1] + b[(n - 1) >> 1]) / 2; }, y1 = (x) => Math.round(x * 10) / 10;
+const H = Object.keys(AR.yer).filter((k) => AR.v[k] && AR.v[k].b).map(seri).filter((A) => { const d = X.kdDonem(A); return d.i1 !== null && A.t[d.i0] <= X.kdGunNo('2012-12-31'); });
+let en = 0, tut = null; const satir = I.map(([id, ad, tur, a, s, eski]) => {
+  const r = H.map((A) => X.kdKos(A, { al: a, sat: s })), D = [0, 1].map((d) => { const k = ex(ort(r.map((q) => ln(q.D[d].kural)))), t = ex(ort(r.map((q) => ln(q.D[d].tut)))); return { f: k - t, t, o: r.filter((q) => q.D[d].kural > q.D[d].tut).length / r.length * 100, d: med(r.map((q) => q.D[d].dus)), dt: med(r.map((q) => q.D[d].dusT)) }; });
+  tut = [D.map((x) => y1(x.t)), D.map((x) => Math.round(x.dt))]; const y = [...D.map((x) => y1(x.f)), ...D.map((x) => Math.round(x.o)), ...D.map((x) => Math.round(x.d)), y1(ort(r.map((q) => q.T.islem / 2 / q.T.y))), Math.round(ort(r.map((q) => q.T.ic)) * 100)]; en = Math.max(en, Math.abs(y[0] - eski[0]), Math.abs(y[1] - eski[1])); return `${id.padEnd(7)} ${ad.padEnd(44)} [${y.join(', ')}]`;
+});
+/* şans: rastgele kurulan kurallardan iki dönemde de en az yarım puan öne geçenler */
+let z = 2026; const rs = () => (z = (z * 1103515245 + 12345) % 2147483648) / 2147483648, sec = (a) => a[Math.floor(rs() * a.length)], KK = Object.keys(X.KD_K);
+const par = (x) => (x.k === 'tur' ? sec(['s', 'e', 'a']) : x.k === 'kap' ? sec([1, 1, 1, 2, 3]) : x.k === 'kat' ? sec([1.5, 2, 2.5, 3, 4]) : x.k === 'yuzde' ? (x.v === 0 ? sec([0, 0, 2, 5]) : Math.max(x.a, Math.round(x.v * (0.4 + 1.2 * rs())))) : x.k === 'deger' ? Math.round(20 + 60 * rs()) : Math.max(2, Math.round(x.v * (0.3 + 1.4 * rs()))));
+const sart = (A, s) => { const k = sec(KK.filter((q) => (X.KD_K[q].sat ? s : 1) && (!X.KD_K[q].hisse || A.tur === 'hisse'))); return [k, X.KD_K[k].p.map(par)]; }, grup = (A, s) => Array.from({ length: sec([1, 1, 2]) }, () => sart(A, s));
+const sans = (L, n) => { let iki = 0, top = 0; for (let q = 0; q < n; q++) { const A = L[q % L.length], r = X.kdKos(A, { al: [grup(A, 0)], sat: [grup(A, 1), ...(rs() < 0.3 ? [grup(A, 1)] : [])] }); if (r.T.islem < 6 || r.T.ic < 0.1 || r.T.ic > 0.97) continue; top++; if (r.D.every((d) => d.kural - d.tut >= 0.5)) iki++; } return y1(iki / top * 100); };
+const denet = process.argv.includes('--denetle'); if (!denet) { console.log(satir.join('\n')); console.log('tutmak', JSON.stringify(tut), 'hisse', H.length); console.log('şans', JSON.stringify({ ONS: sans([seri('ONS')], 2500), GRAM: sans([seri('GRAM')], 2500), XU: sans([seri('XU')], 2500), H: sans(H, 6000) }), 'ekrandaki', JSON.stringify(SANS)); }
+console.log(`ekrandaki karneden en büyük fark ${y1(en)} puan; hisse ${H.length} (ekranda ${HT.n}); tutmak ${tut[0].join(' / ')} (ekranda ${HT.tut.join(' / ')})`); console.log(en > 2 || Math.abs(H.length - HT.n) > 5 ? 'YENİLE' : 'TAMAM');

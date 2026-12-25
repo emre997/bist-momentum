@@ -11,6 +11,8 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - `gecmis_islem.csv` geçmişteki bütün alış satışların dökümü; geçmiş farklı çıkarsa neden buradan aranır.
 - `denetle.py` fikir.json yayımlanabilir mi? (`kontrol.py --denetle`): biçim, uzunluk, silinen ya da elle değiştirilen kayıt.
 - Mercek ekranındaki asgari ücret tablosu elle tutulur (`mercek.js`, `MR_ASG`): net ücret ocakta, ara zam olursa temmuzda bir satır eklenir; `kontrol.py` yeni yıl eksikse uyarır.
+- `karne.js` Araştır ekranındaki hisse karnesini ve şans oranlarını yeniden hesaplar (`node sinav/karne.js`). `--denetle` «YENİLE» derse satırlar `arastir.js`'e geçirilir; yılda bir, ocakta bakmak yeter.
+- Araştır ekranının uzun fiyat dosyaları `seri/` klasöründedir (motor: `arastir.py`); `kontrol.py` dosyaların birbirini tutup tutmadığına bakar.
 - `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 

@@ -48,6 +48,7 @@ function fkFikirler() {
   if (sira.length) h += `<div class="card">${kb('Sırada', { sag: `sınav ${fkGun(fkSinavGunu())}` })}${sira.map((r) => `<button class="fk-w" ${fkKutu(r)}><b>${esc(r.ad)}</b><em class="fk-c">${r.d === 'veri' ? 'veri yok' : FK_ALAN[r.a]}</em><small>${esc(r.f)}</small></button>`).join('')}</div>`;
   if (den.length) h += `<div class="card">${kb('Parasız denemede', { sag: S.started ? `${Math.max(1, glAy(S.start, D.dataDate) + 1)}. ay` : S.start ? `${kisaTarih(S.start)} başlıyor` : '' })}${den.map((r) => `<button class="fk-w" ${fkKutu(r)}><b>${esc(r.ad)}</b><small>${esc(r.f)}</small></button>`).join('')}<div class="lnk-d"><a class="lnk" href="#liste/hisse">Denemenin sonuçları</a>${den.some((r) => r.a === 'para') ? '<a class="lnk" href="#altin/akden">Altın denemesi</a>' : ''}</div></div>`;
   const kul = Q.filter((r) => r.d === 'kullanimda'); if (kul.length) h += `<div class="card">${kb('Kurala girenler')}${kul.map((r) => `<button class="fk-w" ${fkKutu(r)}><b>${esc(r.ad)}</b><small>${r.onay ? `${fkGun(r.onay)} günü onayladın. ` : ''}${esc(r.f)}</small></button>`).join('')}</div>`;
+  if (typeof arsLink === 'function') h += arsLink('#arastir/dene', 'Kendi kuralını dene', 'Araştır');
   return `${h}<div class="note ky-alt-not">Yeni fikirler ayın 1’i ve 16’sında aranır: araştırmalar, borsa kuralları, vergi ve komisyon.</div><div class="lnk-d fk-n">${fkNasil()}</div>`;
 }
 
