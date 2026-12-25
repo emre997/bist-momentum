@@ -203,9 +203,9 @@ def isle(ar, klasor="seri"):
             H[k] = huy(S, k, b30 if k in b30 else [*b30, k], K.get("borsa") or [])
         except Exception as e:
             eksik.append(f"{k}: {type(e).__name__}: {e}"[:60])
-    sira = sorted((v["o"][0], k) for k, v in H.items() if k in b30)
+    ham = {k: float(np.log(S["C"][k].dropna()).diff().iloc[-504:].std()) for k in H}                              # sıra yuvarlanmamış oynaklıktan: %33 yazan iki hisse eşit olmayabilir
     for k, v in H.items():
-        v["sr"] = 1 + sum(o < v["o"][0] for o, a in sira if a != k)
+        v["sr"] = 1 + sum(ham[a] < ham[k] for a in H if a in b30 and a != k)
         ar["v"][k]["k"] = v if k in hazir else {"o": v["o"][:1], "sr": v["sr"]}                                 # kimliği hazır olmayanın yalnız oynaklığı gerekir
     return {"ok": not eksik and len(H) >= 25, "msg": "; ".join(eksik)[:160] or None, "date": S["XU"].index[-1].date().isoformat(), "n": len(H)}
 
