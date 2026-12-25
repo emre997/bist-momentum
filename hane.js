@@ -93,7 +93,7 @@ function hnBes(P) { // bilgi satırı: hesaba girmez, uzun vadeli birikim için 
 function hnUyari(H) { // girilen borç, faiz ve vade taksitle uyuşuyor mu?
   const K = hnKredi({ ...H, kt: null }), vergi = !H.konut && H.fz > 0 ? `<div class="note" style="margin-top:6px">Konut dışı kredide faize vergi biner: girdiğin aylık %${virgul(H.fz, 2)}, KKDF ve BSMV ile <b>%${virgul(hnFz(H), 2)}</b> olur. Hesap bununla yapılır.</div>` : '';
   if (!K || Math.abs(K.taksit / H.taksit - 1) < 0.1) return vergi;
-  return `${vergi}<div class="is-uy" style="margin-top:8px">Bu borç, faiz ve vadeye göre taksit yaklaşık ${tl(Math.round(K.taksit))} olmalı. ${H.konut ? 'Rakamları kontrol et.' : 'Bankanın yazdığı vergisiz faizi gir; vergiyi ben ekliyorum.'}</div>`;
+  return `${vergi}<div class="hn-uy">Bu borç, faiz ve vadeye göre taksit yaklaşık ${tl(Math.round(K.taksit))} olmalı. ${H.konut ? 'Rakamları kontrol et.' : 'Bankanın yazdığı vergisiz faizi gir; vergiyi ben ekliyorum.'}</div>`;
 }
 function hnForm(H) {
   const gir = (k, et, mod = 'numeric', ph = '') => `<label class="f ky-f">${et}<input class="in" inputmode="${mod}" data-hn="${k}" value="${H[k] === null ? '' : mod === 'decimal' ? virgul(H[k], 3) : nf(0).format(H[k])}" placeholder="${ph}" aria-label="${et}"></label>`;

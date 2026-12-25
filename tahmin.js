@@ -78,8 +78,8 @@ function thYuz() {
     <div class="yol-k"><b>Geçmişin ortası:</b> tahminler eskisi kadar şaşarsa çıkacak rakam. Altın ve borsada, fiyatın kendi geçmiş hareketlerinin ortasıdır.</div>
     <div class="yol-k">PPF'de vergi düşüldü, faiz beklentiyle birlikte iner varsayıldı. Dolar, altın ve borsada alım satım masrafı ve vergi yok; borsada temettü de yok.</div>`;
   return `<div class="card" id="th-yuz">${kb('Beklentiler tutarsa', { i: bi('thyuz', 'Beklentiler tutarsa 100 TL', ic), sag: sure })}<p class="th-a">Bugünkü 100 TL kaç olur?</p>
-    <div class="th-y" style="--e:${y(en)}">${S.map((x) => `<div><span>${TH_AD[x[0]]}</span><span class="th-s" aria-hidden="true"><i class="r" style="left:${y(x[2])}%;width:${(y(x[3]) - y(x[2])).toFixed(1)}%"></i><u style="left:${y(x[4])}%"></u><em style="left:${y(x[1])}%"></em></span><b>${x[1]}</b><small>${x[2]}–${x[3]}</small></div>`).join('')}</div>
-    <div class="th-g"><span><em></em>tahmin tutarsa</span><span><u></u>geçmişin ortası</span><span><i></i>yanılma payı</span><span><s></s>enflasyon, ${en}</span></div>
+    <div class="th-y" style="--e:${y(en)}">${S.map((x) => `<div><span>${TH_AD[x[0]]}</span><span class="th-s" aria-hidden="true"><i class="r" style="left:${y(x[2])}%;width:${(y(x[3]) - y(x[2])).toFixed(1)}%"></i><u class="no" style="left:${y(x[4])}%"></u><em style="left:${y(x[1])}%"></em></span><b>${x[1]}</b><small>${x[2]}–${x[3]}</small></div>`).join('')}</div>
+    <div class="th-g"><span><em></em>tahmin tutarsa</span><span><u class="no"></u>geçmişin ortası</span><span><i></i>yanılma payı</span><span><s></s>enflasyon, ${en}</span></div>
     <div class="nb-k">${sag.length ? `Yanılma payının alt ucunda bile beklenen enflasyonun üstünde kalan: <b>${sag.join(', ')}</b>. ` : 'Yanılma payının alt ucunda beklenen enflasyonu geçen yok. '}Tahmin tutarsa alım gücü: ${L.filter((x) => x[0] === 'ppf' || x[0] === 'dolar').map((x) => `${TH_AD[x[0]]} ${nbIsaretli(rl(x[1]))}`).join(', ')}. Altın ve borsada tahmin yüksek, güven puanı düşük; bu kadar artış geçmişte az görüldü.${Y.basabas ? ` Enflasyon ${thEk(Y.basabas)} çıkarsa PPF de alım gücünü ancak korur.` : ''}</div></div>`;
 }
 
@@ -104,6 +104,6 @@ function beklentiEkrani() {
 }
 function thOzet() { // Bugün ekranındaki satır
   const T = THV(); if (!T) return ''; const e = thAna(T.L.enf), u = thAna(T.L.dolar), z = T.L.zam && T.L.zam.H[0];
-  return `<button class="nb-oz" data-act="thGit"><span><b>Beklentiler</b><small>dolar ${num(u.o, 0)} TL${z ? `, ${AYLAR[Number(z.h.slice(5)) - 1].toLocaleLowerCase('tr')} zammı ${thY(z.o)}` : ''}</small></span><span><b>${gvIsaret(thLv(e.g.p), false)}${thY(thDeg('enf', e), 0)}</b><small>${thSon(e.h)} enflasyon</small></span></button>`;
+  return `<button class="nb-oz" data-act="thGit"><span><b>Beklentiler ${gvIsaret(thLv(e.g.p), false)}</b><small>dolar ${num(u.o, 0)} TL${z ? `, ${AYLAR[Number(z.h.slice(5)) - 1].toLocaleLowerCase('tr')} zammı ${thY(z.o)}` : ''}</small></span><span><b>${thY(thDeg('enf', e), 0)}</b><small>${thSon(e.h)} enflasyon</small></span></button>`;
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-act="thGit"]')) location.hash = '#liste/beklenti'; });

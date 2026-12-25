@@ -108,7 +108,7 @@ function ucGrafik(tip) {
   const q = grDizi(tip, 1); if (!q || q.v.length < 30) return ''; const n = q.v.length - 1, f = (q.v[n] / q.o[n] - 1) * 100, a1 = olDeg(q, 30), y1 = olDeg(q, 365), M = D.market;
   const ne = `${tip === 'xu' ? 'BIST100' : 'Gram altın'} 1 ayda ${grP(a1, 1)}, 1 yılda ${grP(y1)}. 200 günlük ortalamasının %${nf(0).format(Math.abs(f))} ${f >= 0 ? 'üstünde' : 'altında'}.`;
   if (tip === 'xu') return ucSatir(ne, olSonIki('b'), M.ok ? `Kesikli çizginin (${num(M.sma200)}) üstünde olduğu sürece hisse alımı açık.` : `Kesikli çizginin (${num(M.sma200)}) üstünde kapatınca hisse alımı açılır. O güne kadar ${anDurum().n ? 'yeni hisse alınmıyor' : anDurum().yer}.`);
-  return ucSatir(ne, olSonIki('a'), anAltin());
+  return ucSatir(ne, olSonIki('a'), ''); // «Benim için ne demek?» Altın › Nabız'da
 }
 function anAltin() {
   const S = anDurum(), T = D.gold && D.gold.trigger, sec = altinSecimi(); if (sec === null) return '';

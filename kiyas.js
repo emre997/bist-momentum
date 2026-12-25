@@ -126,7 +126,7 @@ function kyGrafik(C, b, reel) {
   let tik = [10, 20, 30, 50, 70, 100, 150, 200, 300, 500, 700, 1000, 2000, 3000, 5000, 10000].filter((v) => Math.log(v) >= l0 && Math.log(v) <= l1);
   while (tik.length > 6) tik = tik.filter((v, i) => v === 100 || i % 2 === 0);
   const izgara = tik.map((v) => `<line x1="${SOL}" y1="${Y(v).toFixed(1)}" x2="${SOL + pw}" y2="${Y(v).toFixed(1)}" style="stroke:${v === 100 ? 'var(--mut)' : 'var(--line)'}" stroke-width="${v === 100 ? 1.2 : 1}" ${v === 100 ? 'stroke-dasharray="4 3"' : ''}/>`).join('');
-  const eksenYazi = tik.map((v) => `<text x="${SOL + 2}" y="${(Y(v) - 3).toFixed(1)}" class="ky-ey" font-size="11">${kyNokta(v)}</text>`).join('');
+  const eksenYazi = tik.map((v) => `<text x="${SOL + 2}" y="${(Y(v) - 3).toFixed(1)}" class="ky-ey" font-size="12">${kyNokta(v)}</text>`).join('');
   // yıl işaretleri
   const ay = C.K.ay; let ocak = [];
   for (let j = 3; j <= n - 3; j++) if (ay[b + j].endsWith('-01')) ocak.push(j);
@@ -139,7 +139,7 @@ function kyGrafik(C, b, reel) {
   const et = gor.map((k) => { const son = seri[k][seri[k].length - 1]; return { k, v: son, y: isFinite(son) ? Y(son) : null }; }).filter((x) => x.y !== null).sort((p, q) => p.y - q.y);
   for (let i = 1; i < et.length; i++) if (et[i].y - et[i - 1].y < 12.5) et[i].y = et[i - 1].y + 12.5;
   if (et.length) { et[et.length - 1].y = Math.min(et[et.length - 1].y, UST + ph + 4); for (let i = et.length - 2; i >= 0; i--) et[i].y = Math.min(et[i].y, et[i + 1].y - 12.5); }
-  const etiket = et.map((x) => `<circle cx="${(SOL + pw).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3" class="ky-gd" data-k="${x.k}" style="fill:${KY_RENK[x.k]}"/><text x="${SOL + pw + 6}" y="${(x.y + 3.5).toFixed(1)}" font-size="11.5" font-weight="600" style="fill:${KY_RENK[x.k]}">${KY_KISA[x.k]}</text>`).join('');
+  const etiket = et.map((x) => `<circle cx="${(SOL + pw).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3" class="ky-gd" data-k="${x.k}" style="fill:${KY_RENK[x.k]}"/><text x="${SOL + pw + 6}" y="${(x.y + 3.5).toFixed(1)}" font-size="12" font-weight="600" style="fill:${KY_RENK[x.k]}">${KY_KISA[x.k]}</text>`).join('');
   return `<svg class="ky-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Seçilen dönemde varlıkların bağıl değeri, başlangıç 100">${izgara}${yillar}${uclar}${cizgi}${eksenYazi}<line id="kyGL" x1="0" x2="0" y1="${UST}" y2="${UST + ph}" style="stroke:var(--txt);display:none" stroke-width="1"/>${etiket}</svg>`;
 }
 function kyGoster(j) { // grafikte seçilen ay: değerler düğmelerde güncellenir (j = null → son ay)

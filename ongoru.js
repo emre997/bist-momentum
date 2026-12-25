@@ -3,22 +3,21 @@
 'use strict';
 
 let OT_G = store.get('otGor', 'ivme');
-const OT_ORT = (a) => Math.round((a[0] + a[1]) / 2);
 function otSatirlar() { // [{ id, soru, p:[3,6,12 ay], ara:[[en az, en çok]], n: normal 12 ay, gv, git, ic }]
   const O = nbOn(), t = D.gold && D.gold.today, C = kyBaglam(), L = []; if (!O.borsa || !O.borsa.ih) return L;
   const I = O.borsa.ih, b = I.sim.map((x, i) => nbIhAra(I, i));
-  L.push({ id: 'borsa', soru: I.alt ? 'Hisse alımı açılır' : 'Borsa zayıflar', q: I.alt ? 'Hisse alımı açılır mı?' : 'Borsa zayıflar mı?', p: [b[1], b[2] && I.alt ? b[2] : null, null], n: null, gv: ['i63', 'i126'], git: ['#liste/nabiz'], gad: 'Piyasa nabzı', ne: I.alt ? `BIST100'ün 200 günlük ortalamasının (${num(I.sma)}) üstünde en az bir gün kapatma ihtimali. Sistem o zaman hisse almaya başlar.` : `BIST100'ün 200 günlük ortalamasının (${num(I.sma)}) altında en az bir gün kapatma ihtimali.` });
+  L.push({ id: 'borsa', soru: I.alt ? 'Hisse alımı açılır' : 'Borsa zayıflar', q: I.alt ? 'Hisse alımı açılır mı?' : 'Borsa zayıflar mı?', p: [b[1], b[2] && I.alt ? b[2] : null, null], n: null, gv: I.alt ? ['i21', 'i63', 'i126'] : ['i21', 'i63'], git: ['#liste/nabiz'], gad: 'Piyasa nabzı', ne: I.alt ? `BIST100'ün 200 günlük ortalamasının (${num(I.sma)}) üstünde en az bir gün kapatma ihtimali. Sistem o zaman hisse almaya başlar.` : `BIST100'ün 200 günlük ortalamasının (${num(I.sma)}) altında en az bir gün kapatma ihtimali.` });
   if (t && t.ppf12 !== null && t.ret12m !== null) { const on = t.ret12m > t.ppf12, B = nbTab(NB_ALTIN, on ? 'onde' : 'geride'), h = B.mod === 'hepsi'; L.push({ id: 'altin', soru: "Altın PPF'yi geçer", q: "Altın PPF'yi geçer mi?", p: B.v.p.map((x) => [x, x]), n: B.N, gv: h ? [] : ['altin3', 'altin6', 'altin12'], git: ['#altin/nabiz'], gad: 'Altın nabzı', ne: `Altın 12 ayda PPF'nin ${on ? 'önündeyken' : 'gerisindeyken'}${h ? '' : ` ve ${nbSozD(B.mod)}`}, sonraki aylarda PPF'yi hangi sıklıkta geçti? 2001'den beri ${B.v.n[0]} ay, ${B.v.n[1]} ayrı dönem.` }); }
   if (O.konut && C && C.iT > 60 && C.mevcut.includes(KY.hedef)) { const k = KY.hedef, h = nbKonutHal(C, k, O.konut.kredi.seri), B = nbTab(NB_KONUT[k], h.hal), S = B.v, N = B.N; L.push({ id: 'konut', soru: `${k === 'tr' ? 'Türkiye' : 'İstanbul'} konut enflasyonu geçer`, q: 'Konut fiyatı enflasyonu geçer mi?', p: [null, [S.a[0], S.a[0]], [S.b[0], S.b[0]]], n: [null, N[0], N[1]], gv: B.mod === 'hepsi' ? [] : [`${k}6`, `${k}12`], git: ['#kiyas/fiyat'], gad: 'Konut nabzı', ne: `${B.yakin ? 'Fiyat enflasyonun gerisindeyken' : 'Fiyatın hızı ve kredi faizi bugünkü gibiyken'}${B.mod === 'hepsi' ? '' : ` ve ${nbSozD(B.mod)}`}, sonrasında ne oldu? 2010'dan beri ${S.n[0]} ay, ${S.n[1]} ayrı dönem.` }); }
   if (O.dolar && t && t.real) { const d = NB_DOLAR[t.real.real >= 0 ? 'arti' : 'eksi']; L.push({ id: 'dolar', soru: "Dolar PPF'yi geçer", q: "Dolar PPF'yi geçer mi?", p: d.map((x) => [x[0], x[1]]), n: null, nY: `normalde, 12 ayda ${NB_DOLAR.normal[2]}`, gv: ['dolar3', 'dolar6', 'dolar12'], git: ['#altin/dolar'], gad: 'Dolar nabzı', ne: `Faiz enflasyonun ${t.real.real >= 0 ? 'üstündeyken' : 'altındayken'} dolar sonraki aylarda PPF'yi hangi sıklıkta geçti? İki rakam: 2001'den ve 2010'dan beri.` }); }
   return L;
 }
-function otHucre(a) { if (!a) return '<span class="ot-h bos">–</span>'; const m = OT_ORT(a); return `<span class="ot-h" style="--p:${(m / 100).toFixed(2)}">${nbPay(a[0], a[1])}</span>`; }
+function otHucre(a, im = '') { return a ? `<span class="ot-p"><b>${nbPay(a[0], a[1])}</b>${ihNk(a[0], a[1])}${im}</span>` : '<span class="ot-p bos">–</span>'; } // im: bu sürenin güven işareti sorununkinden farklıysa
 function otTablo(L) {
   const v = ['3 ay', '6 ay', '12 ay'];
-  return `<div class="ot-t h"><span></span>${v.map((x) => `<span>${x}</span>`).join('')}</div>${L.map((s) => { const g = s.gv.map(gvAl).filter(Boolean), lv = g.length ? gvGenel(g) : 0, G = gvBlok(s.gv, s.gv.map((k) => (/12$/.test(k) ? '12 ay' : /126$|6$/.test(k) ? '6 ay' : '3 ay')));
+  return `<div class="ot-t h"><span></span>${v.map((x) => `<span>${x}</span>`).join('')}</div>${L.map((s) => { const sure = (k) => (/126$|6$/.test(k) ? 1 : /21$/.test(k) ? -1 : /12$/.test(k) ? 2 : 0), G = gvBlok(s.gv, s.gv.map((k) => (sure(k) < 0 ? '1 ay' : v[sure(k)]))), kol = (i) => { const j = s.gv.findIndex((k) => sure(k) === i), g = j < 0 || !G.kol[j] ? null : gvAl(s.gv[j]); return g ? gvIsaret(g.lv, false) : ''; }; // aynı soru nabız kartıyla aynı işareti alır
     const ic = `<p>${s.ne}</p>${s.p.map((a, i) => (a ? bks(`${v[i]} içinde`.replace(' içinde', s.id === 'borsa' ? ' içinde' : ' sonra'), nbPay(a[0], a[1]), '', s.n && s.n[i] ? `normalde %${s.n[i]}` : '') : '')).join('')}${s.nY ? `<div class="yol-k">${buyukHarf(s.nY)}.</div>` : ''}${G.ic}<a class="btn ghost sm" style="margin-top:12px" href="${s.git[0]}">${s.gad} kartına git</a>`;
-    const son = s.n && s.n[2] ? `12 ayda normali %${s.n[2]}` : s.nY ? `12 ayda normali ${NB_DOLAR.normal[2]}` : ''; return `<button class="ot-t" ${kt('ot_' + s.id, s.q, ic)}><span><b>${s.soru}</b><small>${lv ? gvIsaret(lv) : ''}${son ? `<em>${son}</em>` : ''}</small></span>${s.p.map(otHucre).join('')}</button>`; }).join('')}`;
+    const son = s.n && s.n[2] ? `12 ayda normali %${s.n[2]}` : s.nY ? `12 ayda normali ${NB_DOLAR.normal[2]}` : ''; return `<button class="ot-t" ${kt('ot_' + s.id, s.q, ic)}><span><b>${s.soru}</b><small>${G.im}${son ? `<em>${son}</em>` : ''}</small></span>${s.p.map((a, i) => otHucre(a, kol(i))).join('')}</button>`; }).join('')}`;
 }
 function otGorunum() { // tek cümle: borsanın kapısı ve öndeki varlık
   const O = nbOn().borsa, M = D.market, t = D.gold && D.gold.today; if (!O || !O.ih) return null; const p = nbOrta(O.ih, 1);
@@ -38,13 +37,6 @@ function otTetik() { // tabloyu ne değiştirir? [olay, sonuç, uzaklık]
   if (Z && Z.hal === 'er') L.push(['Rezerv erirken Merkez Bankası parayı ucuzlatırsa', 'doların sıçrama riski artar', Z.uyari ? 'oldu' : Z.fon ? `şimdi ${dzE(Z.fon.v)}` : '']);
   return L;
 }
-function otDegisti() {
-  const E = nbOn().gecen, O = nbOn(), L = [], t = D.gold && D.gold.today; if (!E) return ''; const b = E.borsa, a = E.altin, d = E.dolar;
-  if (O.borsa && b) { L.push(nbHafta(O.borsa.p, b.p, 'BIST100')); if (b.ih && O.borsa.ih.alt === b.ih.alt) { const x = Math.round(nbOrta(b.ih, 1)), y = Math.round(nbOrta(O.borsa.ih, 1)); L.push([y - x, x === y ? `3 ayda ${O.borsa.ih.alt ? 'alım' : 'zayıflama'} ihtimali aynı: <b>%${y}</b>` : `3 ayda ${O.borsa.ih.alt ? 'alım' : 'zayıflama'} ihtimali: %${x} → <b>%${y}</b>`]); } else if (b.ih) L.push([O.borsa.ih.alt ? -1 : 1, `Borsa ortalamasının <b>${O.borsa.ih.alt ? 'altına indi' : 'üstüne çıktı'}</b>`]); }
-  if (O.altin && a) { L.push(nbHafta(O.altin.p, a.p, 'Gram altın')); const g = E.gt; if (g && t && g.ppf12 !== null && t.ppf12 !== null) { const x = g.ret12m - g.ppf12, y = t.ret12m - t.ppf12; if (Math.abs(y - x) >= 1) L.push([y - x, `Altının PPF'ye farkı: ${nf(0).format(Math.abs(x))} → <b>${nf(0).format(Math.abs(y))} puan ${y > 0 ? 'önde' : 'geride'}</b>`]); } }
-  if (O.dolar && d) L.push(nbHafta(O.dolar.p, d.p, 'Dolar', 2));
-  return nbDegisti(nbBeri(E.t), L);
-}
 function otTuttu() {
   const K = nbOn().karne; if (!K || !K.b1) return ''; const s = (ad, k) => { const y = k && nbYuzde(k.g); return y === null || y === undefined || !k ? '' : bks(ad, `%${y}`, '', `${k.g[1]} haftanın ${k.g[0]} tanesi tuttu, beklenen %80`); }, I = K.ih && K.ih.alt63 && K.ih.alt63.g;
   const ic = `<p>Son 2 yılın her haftası için, yalnız o güne kadarki veriyle yeniden hesaplandı.</p>${s('BIST100, 1 ay sonraki aralık', K.b1)}${s('BIST100, 3 ay sonraki aralık', K.b3)}${s('Gram altın, 1 ay sonraki aralık', K.a1)}${I && I[2] >= 10 ? bks('Alım açılır mı, 3 ay', `%${I[0]} dendi, %${I[1]} oldu`, '', `${I[2]} hafta`) : ''}<div class="yol-k">Canlı kayıt ${kisaTarih(K.bas)} ${K.bas.slice(0, 4)} günü başladı; söylenen değiştirilmez. Konut ve doların ilk sonuçları 2027 içinde gelir.</div>`;
@@ -52,14 +44,16 @@ function otTuttu() {
 }
 function otKart() {
   const L = otSatirlar(), G = otGorunum(), O = nbOn(); if (L.length < 2 || !G) return ''; const B = O.borsa, A = O.altin, se = D.harita && D.harita.bek;
-  const nas = `<p>Borsa, altın, konut ve dolar kartlarındaki öngörülerin hepsi burada, yan yana.</p><p><b>Yüzdeler:</b> geçmişte bugünkü gibi dönemlerden sonra bunun ne sıklıkta olduğu. Kutu ne kadar parlaksa ihtimal o kadar yüksek. Yön ya da fiyat sözü değildir.</p><p><b>İşaret:</b> bu hesap geçmişte tuttu mu? Üç çubuk güvenilir, iki orta, bir zayıf.</p><p>Alım satım kuralların bu ekrana bakmaz. Yatırım tavsiyesi değildir.</p>`;
-  const ar = [B && B.ar ? ['BIST100, 1 ay sonra', B.ar[0], B.p, 'b1'] : null, B && B.ar ? ['BIST100, 3 ay sonra', B.ar[1], B.p, 'b3'] : null, A && A.ar ? ['Gram altın, 1 ay sonra', A.ar, A.p, 'a1'] : null].filter(Boolean);
-  const arS = ar.map(([ad, [a, u], p, k]) => { const lo = Math.min(a, p), hi = Math.max(u, p), y = (v) => (2 + (v - lo) / (hi - lo) * 96).toFixed(1), g = gvAl(k); return `<span class="nb-ar"><span>${ad} ${g ? gvIsaret(g.lv, false) : ''}</span><b>${nbYuv(a)} – ${nbYuv(u)}</b><i class="nb-iz"><i style="left:${y(a)}%;width:${(y(u) - y(a)).toFixed(1)}%"></i><u style="left:${y(p)}%"></u></i></span>`; }).join('');
+  const nas = `<p>Borsa, altın, konut ve dolar kartlarındaki öngörülerin hepsi burada, yan yana.</p><p><b>Yüzdeler:</b> geçmişte bugünkü gibi dönemlerden sonra bunun ne sıklıkta olduğu. On noktanın dolu olanları ihtimali, soluk olanları belirsizlik payını gösterir. Yön ya da fiyat sözü değildir.</p><p><b>İşaret:</b> bu hesap geçmişte tuttu mu? Üç çubuk güvenilir, iki orta, bir zayıf. Bir süreninki farklıysa kendi altında yazar.</p><p>Alım satım kuralların bu ekrana bakmaz. Yatırım tavsiyesi değildir.</p>`;
+  // fiyat aralıkları tek ölçekte: hepsi bugüne göre yüzde, bu yüzden «şimdi» aynı hizada durur ve çubuk boyları karşılaştırılabilir
+  const ar = [B && B.ar ? ['BIST100, 1 ay sonra', B.ar[0], B.p, 'b1'] : null, B && B.ar ? ['BIST100, 3 ay sonra', B.ar[1], B.p, 'b3'] : null, A && A.ar ? ['Gram altın, 1 ay sonra', A.ar, A.p, 'a1'] : null].filter(Boolean).map(([ad, [a, u], p, k]) => ({ ad, a, u, k, l: (a / p - 1) * 100, h: (u / p - 1) * 100 }));
+  const lo = Math.min(0, ...ar.map((x) => x.l)), hi = Math.max(0, ...ar.map((x) => x.h)), y = (v) => (1.5 + (v - lo) / (hi - lo || 1) * 97).toFixed(1);
+  const arS = ar.map((x) => { const g = gvAl(x.k); return `<button class="nb-ar ot-ar" ${x.k === 'a1' ? kt('nb_aAr', 'Gram altın nerede olur?', () => nbAltinArIc(A)) : kt('nb_oAr', 'BIST100 nerede olur?', () => nbBorsaArIc(B))}><span><span class="alt">${x.ad}</span> ${g ? gvIsaret(g.lv, false) : ''}</span><b>${nbYuv(x.a)} – ${nbYuv(x.u)}</b><i class="nb-iz"><i style="left:${y(x.l)}%;width:${(y(x.h) - y(x.l)).toFixed(1)}%"></i><u style="left:${y(0)}%"></u></i><span class="ot-u"><em style="left:${y(x.l)}%">${nbIsaretli(x.l)}</em><em class="s" style="left:${y(x.h)}%">${nbIsaretli(x.h)}</em></span></button>`; }).join('');
   const sekt = se && se.u && se.u.length ? `<button class="ot-s" data-act="otSektor"><span>Öne geçmesi beklenen sektörler ${gvIsaret((se.gv || { lv: 1 }).lv, false)}</span><b>${se.u.map(([k]) => `<i>${GR_SEK[k][0]}</i>`).join('')}</b></button>` : '';
   return `<div class="card" id="ongoru">${kb('Önümüzdeki dönem', { i: bi('otnot', 'Öngörü tablosu', nas), sag: kisaTarih(D.dataDate) })}
-    <div class="uc">${[['Görünüm', G.bir, 'ne'], ['Şimdi', G.iki, ''], ['Benim için ne demek?', anBorsa(), '']].map(([s, t, c]) => `<p${c ? ` class="${c}"` : ''}><b>${s}</b>${t}</p>`).join('')}</div>
-    ${otDegisti()}${nbKart('Ne kadar olası?', 'olasi')}${otTablo(L)}${sekt}${arS ? '' : otTuttu()}
-    ${arS ? `${nbKart('Fiyat nerede olabilir?')}<div class="ot-a">${arS}<div class="nb-a" style="margin-top:11px"><u class="nb-im"></u>kırmızı çizgi: şimdi</div></div>${otTuttu()}` : ''}
+    <div class="uc">${[['Görünüm', G.bir, 'ne'], ['Şimdi', G.iki, '']].map(([s, t, c]) => `<p${c ? ` class="${c}"` : ''}><b>${s}</b>${t}</p>`).join('')}</div>
+    <div class="ot-gt">Bu hafta ne değişti, senin için ne demek: <a href="#liste/nabiz">borsa</a>${A ? ', <a href="#altin/nabiz">altın</a>' : ''}${O.dolar ? ', <a href="#altin/dolar">dolar</a>' : ''}${O.konut ? ', <a href="#kiyas/fiyat">konut</a>' : ''}</div>${nbKart('Ne kadar olası?', 'olasi')}${otTablo(L)}${sekt}${arS ? '' : otTuttu()}
+    ${arS ? `${nbKart('Fiyat nerede olabilir?')}<div class="ot-a">${arS}${isrt('simdi', 'şimdi. Çubukların ölçeği aynı')}</div>${otTuttu()}` : ''}
     ${nbKart('Tabloyu ne değiştirir?')}${otTetik().map(([a, s, u]) => `<div class="ot-e"><span><b>${a}</b><small>${s}</small></span><em>${u}</em></div>`).join('')}</div>`;
 }
 function ongoruEkrani() { // iki görünüm tek sekmede: kendi hesabımız ve uzmanların tahmini

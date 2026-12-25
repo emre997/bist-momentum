@@ -29,7 +29,7 @@ function gsSinirKarar(H) { // karar kartındaki dördüncü soru: cümle ve kutu
 const GS_DONUS = { n: 13, kotu: 8 }; // 2010–2026: en az 20 iş günü zayıftan sonra güçlüye dönüş; 20 iş gününde yeniden bozulan
 const gsDonusSoz = `2010’dan beri böyle ${GS_DONUS.n} dönüşün ${GS_DONUS.kotu} tanesi 20 iş günü içinde geri bozuldu`;
 function gsDonus() { const d = D.market && D.market.ok && D.market.donus; return d && d.gun < 20 ? d : null; }
-function gsDonusNot() { // yapılacaklar kartında, alış varken
+function gsDonusNot() { // emirler kartında, alış varken
   const d = gsDonus(); if (!d) return '';
   return `<div class="kontrol"><b>Borsa ${d.gun === 0 ? 'yeni' : `${d.gun} iş günü önce`} güçlendi.</b> ${gsDonusSoz}. Kural yine almayı söyler; bozulursa hisseler satış sinyaliyle ya da ay sonunda çıkar. Erken bir satış seni şaşırtmasın.</div>`;
 }

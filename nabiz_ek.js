@@ -94,7 +94,7 @@ const nbSurgu = (id, ad, lo, hi, adim, v, yazi) => `<label class="nb-su"><span>$
 function nbAra(x, X, T, son) { // tabloda ara değer; null: şart zaten sağlanmış
   if (x <= X[0]) return T[0]; for (let i = 1; i < X.length; i++) if (x <= X[i]) { const a = T[i - 1], b = T[i] || son, k = (x - X[i - 1]) / (X[i] - X[i - 1]); return a === null ? null : a.map((v, j) => v + (b[j] - v) * k); } return T[T.length - 1];
 }
-const nbUc = (p, ad) => `<span class="nb-ih" style="grid-template-columns:repeat(${p.length},minmax(0,1fr))">${p.map((x, i) => `<span><b>${x < 1 ? "%1'den az" : '%' + Math.round(x)}</b><small>${ad[i]}</small><i class="nb-iz"><i style="left:0;width:${Math.max(1.5, x)}%"></i></i></span>`).join('')}</span>`;
+const nbUc = (p, ad) => `<span class="nb-ih" style="grid-template-columns:repeat(${p.length},minmax(0,1fr))">${p.map((x, i) => `<span><b>${x < 1 ? "%1'den az" : '%' + Math.round(x)}</b><small>${ad[i]}</small>${ihNk(x)}</span>`).join('')}</span>`;
 function nsBorsa(x) {
   const O = nbOn().borsa, S = O.ih.sen, sma = O.ih.sma + (x - O.p) / 200, y = (x / O.p - 1) * 100;
   if (x >= sma) return `<p class="nb-so"><b>Alım açılır.</b> BIST100 ${num(sma)} olan ortalamasının üstünde olurdu.</p>`;
@@ -116,8 +116,8 @@ function nsKonut() { // 3 ay sonrası: kredi faizi ve aylık fiyat artışı sen
   const C = kyBaglam(), k = KY.hedef, kr = nbOn().konut.kredi.seri, n = kr.length, T = C.iT, B = gcSeri(C), i0 = T + B.ay.length - (C.iT + 1), F = B.S.tufe, enf = (Math.exp((Math.log(F[i0] / F[i0 - 3]) - nbMevsim(F, i0) - nbMevsim(F, i0 - 1) - nbMevsim(F, i0 - 2)) / 3) - 1) * 100; // ocak etkisi ayıklanmış hız
   const iyi = NS.kp > enf, f = NS.kf - kr[n - 4], hal = iyi ? 'iyi' : f >= 1 ? 'kotu' : 'orta', TB = nbTab(NB_KONUT[k], hal), S = TB.v, N = TB.N, i = (y) => { const q = y / 1200; return (1 - Math.pow(1 + q, -120)) / q; }, bug = nbOn().konut.kredi.hafta ? nbOn().konut.kredi.hafta.v : kr[n - 1], kat = (i(NS.kf) / i(bug) - 1) * 100;
   return `<p class="nb-so"><b>3 ay sonra tablo ${NB_HAL[hal]} olur.</b> Fiyat enflasyonun (ayda %${nf(1).format(enf)}) ${iyi ? 'önünde' : 'gerisinde'}, kredi faizi 6 ay öncesine göre ${f >= 1 ? 'yüksek' : f <= -1 ? 'düşük' : 'aynı yerde'}.</p>
-    <span class="nb-ih" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['sonraki 6 ayda', S.a[0], N[0]], ['sonraki 12 ayda', S.b[0], N[1]]].map(([ad, p, q]) => `<span><b>%${p}</b><small>${ad}</small><i class="nb-iz"><i style="left:0;width:${p}%"></i><u style="left:${q}%"></u></i></span>`).join('')}</span>
-    <p class="nb-so"><u class="nb-im"></u>Böyle dönemlerde fiyatın enflasyonu geçme sıklığı; normalde %${N[0]}.${Math.abs(kat) >= 1 ? ` Aynı taksitle bugüne göre %${nf(0).format(Math.abs(kat))} daha ${kat > 0 ? 'çok' : 'az'} kredi çekilir (10 yıl).` : ''}</p>`;
+    <span class="nb-ih" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['sonraki 6 ayda', S.a[0], N[0]], ['sonraki 12 ayda', S.b[0], N[1]]].map(([ad, p, q]) => `<span><b>%${p}</b><small>${ad}</small>${ihNk(p, p, q)}</span>`).join('')}</span>
+    <p class="nb-so"><u class="nb-im no"></u>Böyle dönemlerde fiyatın enflasyonu geçme sıklığı; normalde %${N[0]}.${Math.abs(kat) >= 1 ? ` Aynı taksitle bugüne göre %${nf(0).format(Math.abs(kat))} daha ${kat > 0 ? 'çok' : 'az'} kredi çekilir (10 yıl).` : ''}</p>`;
 }
 function nbSenKonut(C, k, kr) {
   const P = C.K.s[k], T = C.iT, hf = nbOn().konut.kredi.hafta; if (NS.k !== k) { NS.k = k; NS.kp = Math.round((Math.pow(P[T] / P[T - 3], 1 / 3) - 1) * 1000) / 10; NS.kf = NS.kf || Math.round((hf ? hf.v : kr[kr.length - 1]) * 2) / 2; }
@@ -180,19 +180,20 @@ function nbCetvel(C) {
   const bas = en[3].p[1] < 50 ? 'Dördü de yarı yarıyanın altında: PPF önde.' : en[3].p[1] < 65 ? 'Hiçbiri belirgin önde değil.' : en[3].p[1] - ek[3].p[1] < 8 ? `${en[1]} ve ${ek[1].toLocaleLowerCase('tr')} önde.` : `${en[1]} önde.`;
   return `<div class="card" id="cetvel">${kb("12 ayda hangisi PPF'yi geçer?", { i: kyBi('cetvel', ic) })}<div class="small sub" style="margin-top:-4px">Bugünkü gibi dönemlerden sonra PPF'yi geçme sıklığı, 2010'dan beri.</div>${nbSecim()}
     <p class="nb-b" style="margin-top:12px">${bas} ${son[3].p[1] < 40 ? `${son[1]} zayıf.` : ''}</p>
-    ${L.map(([q, ad, d, x, n]) => `<div class="nb-ar"><span><i class="nb-nk" style="background:${KY_RENK[q]}"></i>${ad} <small>${d}</small></span><b>%${x.p[1]}</b><i class="nb-iz"><i style="left:0;width:${x.p[1]}%"></i>${n ? `<u style="left:${n[1]}%"></u>` : ''}</i></div>`).join('')}
-    <div class="nb-a" style="margin-top:12px"><u class="nb-im"></u>kırmızı çizgi: ${hepsi ? 'normalde' : 'bu düzende normalde'} ne kadardı</div></div>`;
+    ${L.map(([q, ad, d, x, n]) => `<div class="nb-ar"><span><i class="nb-nk" style="background:${KY_RENK[q]}"></i>${ad} <small>${d}</small></span><b>%${x.p[1]}</b>${ihNk(x.p[1], x.p[1], n ? n[1] : 0)}</div>`).join('')}
+    ${isrt('no', `${hepsi ? 'normalde' : 'bu düzende normalde'} ne kadardı`)}</div>`;
 }
 
 /* ---------- Bugün ekranında üç nabız ---------- */
-function nabizOzet() {
+function nabizOzet() { // Bugün: her varlık bir satır; ihtimal olanda on nokta, olmayanda yalnız söz ya da rakam
   const O = nbOn(), M = D && D.market, t = D && D.gold && D.gold.today, C = typeof kyBaglam === 'function' ? kyBaglam() : null, L = []; if (!M || !O.borsa || !O.borsa.ih) return '';
-  const I = O.borsa.ih, p = nbIhAra(I, 1), k = KY.hedef;
-  L.push(['liste', 'nabiz', 'nabiz', 'Borsa', M.ok ? 'güçlü, alım açık' : 'zayıf, alım kapalı', nbPay(...p), I.alt ? '3 ayda açılma ihtimali' : '3 ayda zayıflama ihtimali', 'i63']);
-  if (O.altin && t && t.ppf12 !== null) { const on = t.ret12m > t.ppf12; L.push(['altin', 'nabiz', 'altinnabiz', 'Altın', on ? "PPF'nin önünde" : "PPF'nin gerisinde", `%${nbTab(NB_ALTIN, on ? 'onde' : 'geride').v.p[2]}`, "12 ayda PPF'yi geçme", 'altin12']); }
-  if (O.konut && C && C.iT > 60 && C.mevcut.includes(k)) { const h = nbKonutHal(C, k, O.konut.kredi.seri); L.push(['kiyas', 'fiyat', 'konutnabiz', k === 'tr' ? 'Konut, Türkiye' : 'Konut, İstanbul', h.r3 > 0 ? 'enflasyonun önünde' : 'enflasyonun gerisinde', `%${nbTab(NB_KONUT[k], h.hal).v.a[0]}`, '6 ayda enflasyonu geçme', `${k}6`]); }
-  const Z = typeof DZ === 'function' ? DZ() : null; if (Z) L.unshift(['liste', 'turkiye', 'duzen', 'Bugünkü düzen', `${Z.faiz ? (Z.faiz.real >= 0 ? 'faiz yüksek, ' : 'faiz enflasyonun altında, ') : ''}dolar ${Z.kur && Z.kur.sakin ? 'sakin' : 'oynak'}`, DZ_HAL[Z.hal].toLocaleLowerCase('tr'), Z.uyari ? 'rezerv, karşılık yok' : Z.hal === 'er' && Z.fon && Z.fon.kar ? 'rezerv, karşılık verildi' : 'rezerv', '']);
-  return `<div class="card" id="nabizozet">${kb('Piyasa nabzı')}${typeof otOzet === 'function' ? otOzet() : ''}${L.map(([h, s, id, ad, d, y, a, gv]) => `<button class="nb-oz" data-act="nbGit" data-h="${h}" data-s="${s}" data-id="${id}"><span><b>${ad}</b><small>${d}</small></span><span><b>${gvAl(gv) ? gvIsaret(gvAl(gv).lv, false) : ''}${y}</b><small>${a}</small></span></button>`).join('')}${typeof thOzet === 'function' ? thOzet() : ''}</div>`;
+  const I = O.borsa.ih, k = KY.hedef, iht = (a, u, soz) => `${ihNk(a, u)}<small>${soz} <strong>${nbPay(a, u)}</strong></small>`, soz = (v, a) => `<b>${v}</b><small>${a}</small>`;
+  const ekle = (h, s, id, ad, d, sag, gv = '') => L.push(`<button class="nb-oz" data-act="nbGit" data-h="${h}" data-s="${s}" data-id="${id}"><span><b>${ad}${gvAl(gv) ? ` ${gvIsaret(gvAl(gv).lv, false)}` : ''}</b><small>${d}</small></span><span>${sag}</span></button>`);
+  const Z = typeof DZ === 'function' ? DZ() : null; if (Z) ekle('liste', 'turkiye', 'duzen', 'Bugünkü düzen', `${Z.faiz ? (Z.faiz.real >= 0 ? 'faiz yüksek, ' : 'faiz enflasyonun altında, ') : ''}dolar ${Z.kur && Z.kur.sakin ? 'sakin' : 'oynak'}`, soz(`rezerv ${DZ_HAL[Z.hal].toLocaleLowerCase('tr')}`, Z.uyari ? 'faizle karşılık yok' : Z.hal === 'er' && Z.fon && Z.fon.kar ? 'faizle karşılık verildi' : 'Merkez Bankası dövizi'));
+  ekle('liste', 'nabiz', 'nabiz', 'Borsa', M.ok ? 'güçlü, alım açık' : 'zayıf, alım kapalı', iht(...nbIhAra(I, 1), I.alt ? '3 ayda açılma' : '3 ayda zayıflama'), 'i63');
+  if (O.altin && t && t.ppf12 !== null) { const on = t.ret12m > t.ppf12, x = nbTab(NB_ALTIN, on ? 'onde' : 'geride').v.p[2]; ekle('altin', 'nabiz', 'altinnabiz', 'Altın', on ? "PPF'nin önünde" : "PPF'nin gerisinde", iht(x, x, "12 ayda PPF'yi geçme"), 'altin12'); }
+  if (O.konut && C && C.iT > 60 && C.mevcut.includes(k)) { const h = nbKonutHal(C, k, O.konut.kredi.seri), x = nbTab(NB_KONUT[k], h.hal).v.a[0]; ekle('kiyas', 'fiyat', 'konutnabiz', k === 'tr' ? 'Konut, Türkiye' : 'Konut, İstanbul', h.r3 > 0 ? 'enflasyonun önünde' : 'enflasyonun gerisinde', iht(x, x, '6 ayda enflasyonu geçme'), `${k}6`); }
+  return `<div class="card" id="nabizozet">${kb('Piyasa nabzı')}${typeof otOzet === 'function' ? otOzet() : ''}${L.join('')}${typeof thOzet === 'function' ? thOzet() : ''}</div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="nbGit"]'); if (!b) return;
