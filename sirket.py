@@ -13,6 +13,7 @@ Tanımlar (kriterler EK 70) değişmez: bütün hisselere aynı tarif uygulanır
     n   uygulamayan banka, sigorta ve aracı kurum: dönem aylarının ortalama TÜFE'siyle bugüne getirilir
     d   defterini dövizle tutan: her çeyrek kendi ortalama dolar kuruyla dolara çevrilir, dolar gösterilir"""
 import gzip
+import html
 import json
 import math
 import os
@@ -44,15 +45,39 @@ def al(adres, veri=None, sure=60):
     return (gzip.decompress(g) if g[:2] == b"\x1f\x8b" else g).decode("utf-8", "replace")
 
 
-def raporlar(bas, son, oidler):
-    """İki tarih arasındaki finansal raporlar: [{no, t (yayın anı), kod: [..], yil, ceyrek, eski}]. eski: sonradan düzeltilmiş sürüm; okunmaz, ama dönemin ilk açıklama günü odur."""
-    g = {"fromDate": str(bas), "toDate": str(son), "memberType": "", "mkkMemberOidList": list(oidler), "inactiveMkkMemberOidList": [], "disclosureClass": "FR", "subjectList": [], "isLate": "",
+def liste(bas, son, oidler, sinif):
+    """KAP bildirim listesi: iki tarih arası, seçilen şirketler, bir bildirim sınıfı (FR finansal rapor, DG diğer)"""
+    g = {"fromDate": str(bas), "toDate": str(son), "memberType": "", "mkkMemberOidList": list(oidler), "inactiveMkkMemberOidList": [], "disclosureClass": sinif, "subjectList": [], "isLate": "",
          "mainSector": "", "sector": "", "subSector": "", "marketOid": "", "index": "", "bdkReview": "", "bdkMemberOidList": [], "year": "", "term": "", "ruleType": "", "period": "",
          "fromSrc": False, "srcCategory": "", "disclosureIndexList": []}
     x = json.loads(al(KAP + "/api/disclosure/members/byCriteria", g))
     if not isinstance(x, list):
         raise ValueError("KAP beklenmeyen yanıt verdi")
-    return [{**rapor_satiri(q), "eski": q.get("modifyStatus") == "DUZELTILEN"} for q in x if q.get("subject") == "Finansal Rapor" and q.get("ruleType") in CEYREK]
+    return x
+
+
+def raporlar(bas, son, oidler):
+    """İki tarih arasındaki finansal raporlar: [{no, t (yayın anı), kod: [..], yil, ceyrek, eski}]. eski: sonradan düzeltilmiş sürüm; okunmaz, ama dönemin ilk açıklama günü odur."""
+    return [{**rapor_satiri(q), "eski": q.get("modifyStatus") == "DUZELTILEN"} for q in liste(bas, son, oidler, "FR") if q.get("subject") == "Finansal Rapor" and q.get("ruleType") in CEYREK]
+
+
+def duyurular(bas, son, oidler):
+    """Şirketin bilançosunu hangi gün açıklayacağını yazdığı «Finansal Takvim» bildirimleri: [(no, duyuru günü, [kodlar])]. Büyük şirketlerin çoğu 2-3 hafta önceden yayımlar."""
+    return [(q["disclosureIndex"], "-".join(reversed(q["publishDate"][:10].split("."))), [k for k in re.split(r"[,\s]+", q["stockCodes"] or "") if k])
+            for q in liste(bas, son, oidler, "DG") if q.get("subject") == "Finansal Takvim" and q.get("modifyStatus") != "DUZELTILEN"]
+
+
+def duyuru_oku(metin):
+    """Finansal Takvim bildiriminin tablosu: {'2026/4': '2027-02-04'}. Satırda dönem başı, dönem sonu ve kamuya açıklanma tarihi var."""
+    x = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", metin, flags=re.S))))
+    y, o = [(x.find(a + "|"), c) for a, c in (("oda_FirstQuarter", 1), ("oda_SecondQuarter", 2), ("oda_ThirdQuarter", 3), ("oda_Annual", 4))], {}
+    if all(i < 0 for i, _ in y):
+        raise ValueError("takvim tablosu bulunamadı")
+    for i, c in y:
+        g = [date(int(a[2]), int(a[1]), int(a[0])) for a in re.findall(r"(\d{1,2})/(\d{1,2})/(20\d\d)", x[i:min([k for k, _ in y if k > i] or [i + 400])])] if i >= 0 else []
+        if len(g) > 1 and 0 < (g[-1] - g[-2]).days <= 150:
+            o[f"{(g[-2].year * 12 + g[-2].month - 3 * c) // 12}/{c}"] = str(g[-1])      # hesap yılı, başladığı yılla anılır (FENER Haziran'da, MAVI Şubat'ta başlar)
+    return o
 
 
 CEYREK = {"3 Aylık": 1, "6 Aylık": 2, "9 Aylık": 3, "Yıllık": 4}
@@ -372,7 +397,7 @@ def hesapla(H, ar, S=None):
     ort = lambda ad, K: yv(np.median([O[k][ad] for k in K if k in O and O[k][ad]] or [np.nan]), 2 if ad == "pd" else 1)
     ayl = sorted(a for a in E if a >= "2010-01")
     x12 = lambda s: float(s.iloc[-1] / s.asof(s.index[-1] - pd.DateOffset(years=1)) - 1) * 100
-    return {"t": ar["t"], "ort": {"fk": ort("fk", b30), "pd": ort("pd", b30), "fkb": ort("fk", bnk), "pdb": ort("pd", bnk), **ozt},
+    return {"t": ar["t"], "ort": {"fk": ort("fk", b30), "pd": ort("pd", b30), "fkb": ort("fk", bnk), "pdb": ort("pd", bnk), **ozt, **takvim_ozet(H)},
             "g12": [round(x12(S["XU"]), 1), round((math.exp(S["PPF"].iloc[-1] - S["PPF"].asof(S["PPF"].index[-1] - pd.DateOffset(years=1))) - 1) * 100, 1)],
             "tufe": {"bas": ayl[0], "son": ayl[-1], "v": [round(E[a], 1) for a in ayl]}, "v": O}
 
@@ -382,11 +407,46 @@ def sonraki(yc):
     return f"{y + (c == 4)}/{c % 4 + 1}"
 
 
+ISTISNA = {"2020/1", "2023/4", "2024/1", "2024/2"}                           # salgın ve enflasyon muhasebesine geçişte ek süre verilen dönemler
+
+
+def tahmin_farki(gz):
+    """Geçen yılın aynı dönemine bakan tahmin, son beş yılda gerçek açıklama gününden kaç gün uzaktı: [gün, ...]"""
+    f = []
+    for d, t in gz.items():
+        y, c = d.split("/")
+        e = gz.get(f"{int(y) - 1}/{c}")
+        if e and d not in ISTISNA and f"{int(y) - 1}/{c}" not in ISTISNA and t[:10] >= str(date.today() - timedelta(days=5 * 366)):
+            a, b = date.fromisoformat(t[:10]), pd.Timestamp(e[:10]) + pd.DateOffset(years=1)
+            b += timedelta(days=max(0, 7 - b.weekday()) if b.weekday() > 4 else 0)
+            f.append(abs((pd.Timestamp(a) - b).days))
+    return f
+
+
+def sapma(gz):
+    """Tahmin bu hissede genelde kaç gün şaşıyor: farkların %80'inin içinde kaldığı gün sayısı (en az 2)"""
+    f = tahmin_farki(gz)
+    return max(2, int(math.ceil(np.quantile(f, .8)))) if len(f) >= 4 else None
+
+
+def takvim_ozet(H):
+    """Şirketlerin duyurduğu günlerin kaçı tuttu (rapor o gün ya da o gece, sabah altıdan önce); geçen yıla bakan tahminin yüzde kaçı 2 ve 7 gün içinde tuttu"""
+    G = {(k, d): t for k, L in H["gun"].items() for d, t in L}
+    D = [str(datetime.fromisoformat(G[(k, x[0])]) - timedelta(hours=6 if G[(k, x[0])][11:13] < "06" else 0))[:10] == x[1] for k, L in H["tak"].items() for x in L if (k, x[0]) in G and x[3] < G[(k, x[0])][:10]]
+    f = np.array([g for L in H["gun"].values() for g in tahmin_farki(dict(L))])
+    return {"dn": len(D), "dt": int(sum(D)), "t2": round(float((f <= 2).mean()) * 100) if len(f) else 0, "t7": round(float((f <= 7).mean()) * 100) if len(f) else 0}
+
+
 def siradaki(k, H, yc, gz):
-    """Sıradaki raporun dönemi, geçen yıl aynı dönemin açıklandığı gün, KAP'taki son gün"""
+    """Sıradaki raporun dönemi, geçen yıl aynı dönemin açıklandığı gün, KAP'taki son gün, şirketin duyurduğu gün, duyurunun bildirim no'su,
+    tahminin bu hissede kaç gün şaştığı, şirket son bir yılda kaç dönemin gününü duyurdu, ortanca kaç gün önce"""
     d = sonraki(yc)
     y, c = d.split("/")
-    return [d, (gz.get(f"{int(y) - 1}/{c}") or "")[:10] or None, H.get("bek", {}).get(k, {}).get(d)]
+    T = H["tak"].get(k, [])
+    e = next((x for x in T if x[0] == d), None)
+    yil = str(date.today() - timedelta(days=366))
+    once = [(date.fromisoformat(x[1]) - date.fromisoformat(x[3])).days for x in T if yil <= x[1] and x[3] < x[1]]
+    return [d, (gz.get(f"{int(y) - 1}/{c}") or "")[:10] or None, H.get("bek", {}).get(k, {}).get(d), e and e[1], e and e[2], sapma(gz), len(once), int(np.median(once)) if once else None]
 
 
 def beklenen(oid):
@@ -413,7 +473,7 @@ ALAN = ("no", "t", "yc", "b", "s", "k", "p", "e", "fin", "kar", "sat", "fav", "o
 def ham_oku():
     H = arastir._json(HAM) or {}
     H["r"] = {k: [dict(zip(ALAN, x)) for x in L] for k, L in H.get("r", {}).items()}
-    for a, b in (("oid", {}), ("gun", {}), ("bek", {}), ("kuyruk", [])):
+    for a, b in (("oid", {}), ("gun", {}), ("bek", {}), ("kuyruk", []), ("tak", {}), ("takk", [])):
         H.setdefault(a, b)
     return H
 
@@ -422,8 +482,8 @@ def ham_yaz(H):
     """Her hisse kendi satırında: git yalnız değişen satırı saklasın."""
     d = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     b = {k: [[o.get(a) for a in ALAN] for o in L] for k, L in sorted(H["r"].items())}
-    s = ["{" + ",\n".join([f'"{a}":{d(H.get(a))}' for a in ("alindi", "bekt", "kuyruk", "oid", "bek")]
-                          + ['"gun":{\n' + ",\n".join(f'"{k}":{d(v)}' for k, v in sorted(H["gun"].items())) + "}", '"r":{\n' + ",\n".join(f'"{k}":{d(v)}' for k, v in b.items()) + "}"]) + "}\n"]
+    s = ["{" + ",\n".join([f'"{a}":{d(H.get(a))}' for a in ("alindi", "bekt", "kuyruk", "takk", "oid", "bek")]
+                          + ['"tak":{\n' + ",\n".join(f'"{k}":{d(v)}' for k, v in sorted(H["tak"].items())) + "}", '"gun":{\n' + ",\n".join(f'"{k}":{d(v)}' for k, v in sorted(H["gun"].items())) + "}", '"r":{\n' + ",\n".join(f'"{k}":{d(v)}' for k, v in b.items()) + "}"]) + "}\n"]
     with open(HAM + ".yeni", "w", encoding="utf-8") as f:
         f.write(s[0])
     json.load(open(HAM + ".yeni", encoding="utf-8"))                         # bozuk dosya eskisinin yerine geçmesin
@@ -470,6 +530,13 @@ def rapor_ekle(H, x, yeni_hisse=False):
             H["kuyruk"].append([x["no"], k, x["t"], don])
 
 
+def duyuru_ekle(H, k, no, t, oku):
+    """Okunan takvimi yazar: tak[kod] = [[dönem, açıklama günü, bildirim no, duyuru günü]]. Aynı dönemin son duyurusu geçerlidir; iki yıldan eskisi atılır."""
+    L = [x for x in H["tak"].get(k, []) if not (x[0] in oku and x[2] <= no)]
+    L += [[d, g, no, t] for d, g in oku.items() if not any(x[0] == d for x in L)]
+    H["tak"][k] = sorted((x for x in L if x[1] >= str(date.today() - timedelta(days=760))), key=lambda x: x[1])
+
+
 def tazele(ar, en_cok=12, sure=70):
     """KAP'taki yeni raporlar okunur; sığmayan sonraki çalışmaya kalır. Döner: (okunan, uyarı)"""
     H, bas, uyari = ham_oku(), time.time(), []
@@ -491,14 +558,33 @@ def tazele(ar, en_cok=12, sure=70):
             H["bek"], H["bekt"] = beklenen(H["oid"]), str(bugun)
         except Exception as e:
             uyari.append(f"takvim {type(e).__name__}")
+    kalan, n, m = [], 0, 0
+    try:                                                                     # şirketlerin duyurduğu bilanço günleri
+        time.sleep(ARA_SN)
+        for no, t, kod in duyurular(ilk if H["tak"] else bugun - timedelta(days=100), bugun, [v[0] for v in H["oid"].values()]):
+            H["takk"] += [[no, k, t] for k in kod if k in H["oid"] and not any(x[2] == no for x in H["tak"].get(k, [])) and not any(x[0] == no and x[1] == k for x in H["takk"])]
+        sira, H["takk"] = sorted(H["takk"], reverse=True), []
+        for i, (no, k, t) in enumerate(sira):
+            if m >= en_cok or time.time() - bas > sure:
+                H["takk"] += sira[i:]
+                break
+            try:
+                time.sleep(ARA_SN)
+                duyuru_ekle(H, k, no, t, duyuru_oku(al(f"{KAP}/Bildirim/{no}")))
+                m += 1
+            except Exception as e:
+                uyari.append(f"{k} takvimi: {type(e).__name__} {e}"[:70])
+                if (bugun - date.fromisoformat(t)).days < 20:
+                    H["takk"].append([no, k, t])
+    except Exception as e:
+        uyari.append(f"duyurular {type(e).__name__}")
     H["kuyruk"].sort(key=lambda q: q[2], reverse=True)                      # en yeni rapor önce
-    kalan, n = [], 0
     for i, (no, k, t, don) in enumerate(H["kuyruk"]):
-        if n >= en_cok or time.time() - bas > sure or any("429" in u for u in uyari):
+        if n + m >= en_cok or time.time() - bas > sure or any("429" in u for u in uyari):
             kalan += H["kuyruk"][i:]
             break
         try:
-            time.sleep(ARA_SN if n else 0)
+            time.sleep(ARA_SN if n + m else 0)
             o = ozet(al(f"{KAP}/Bildirim/{no}"))
             H["r"].setdefault(k, []).append({**{a: o.get(a) for a in ALAN}, "no": no, "t": t, "yc": don})
             H["r"][k] = buda(k, H["r"][k], bugun)
@@ -555,8 +641,11 @@ def denetle():
         g = (H.get("bek", {}).get(k) or {}).get(sonraki(L[-1]["yc"]))
         if g and g < bugun:
             o.append(f"{k}: {sonraki(L[-1]['yc'])} raporunun son günü {g} geçti, rapor okunmadı")
-    if H["kuyruk"]:
-        o.append(f"{len(H['kuyruk'])} rapor sırada bekliyor")
+        e = next((x for x in H["tak"].get(k, []) if x[0] == sonraki(L[-1]["yc"])), None)
+        if e and e[1] < str(date.today() - timedelta(days=3)):
+            o.append(f"{k}: {e[0]} raporu {e[1]} günü açıklanacaktı, okunmadı")
+    if H["kuyruk"] or H["takk"]:
+        o.append(f"{len(H['kuyruk'])} rapor, {len(H['takk'])} takvim duyurusu sırada bekliyor")
     return o
 
 
