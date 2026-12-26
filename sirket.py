@@ -31,6 +31,7 @@ import arastir
 HAM, DOSYA = "sirket_ham.json", "sirket.json"
 KAP = "https://www.kap.org.tr/tr"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36"
+SAYFA = {}                                                                   # bu akşam bilanco.py'nin zaten okuduğu rapor sayfaları: aynı sayfa iki kez istenmez
 ARA_SN = 3                                                                   # iki rapor arasında bekleme: KAP dakikada 15-20 istekten sonrasını geri çeviriyor
 ARACI = {"ISMEN", "GEDIK", "INFO", "OSMEN"}                                  # aracı kurum: tablosu sanayi şirketininkiyle aynı, satışı anlamsız
 
@@ -585,7 +586,7 @@ def tazele(ar, en_cok=12, sure=70):
             break
         try:
             time.sleep(ARA_SN if n + m else 0)
-            o = ozet(al(f"{KAP}/Bildirim/{no}"))
+            o = ozet(SAYFA.pop(no, None) or al(f"{KAP}/Bildirim/{no}"))
             H["r"].setdefault(k, []).append({**{a: o.get(a) for a in ALAN}, "no": no, "t": t, "yc": don})
             H["r"][k] = buda(k, H["r"][k], bugun)
             n += 1

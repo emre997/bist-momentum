@@ -251,6 +251,9 @@ def mesaj_olustur(D, u, simdi):
     riskli = [k for k in alis if S.get(k, {}).get("tr")]
     if riskli:
         notlar.append(", ".join(riskli) + " son 10 günde çok yükseldi, kontrol et")
+    geriledi = [k for k in satis if (S.get(k) or {}).get("kg") and not (S.get(k) or {}).get("xe")]
+    if geriledi:
+        notlar.append(", ".join(geriledi) + ": son bilançosunda kârı geriledi")
     tedbirli = [f"{k} {TEDBIR_KISA.get(tedbir_seviye(D, u, k), 'tedbir')}" for k in kodlar if tedbir_seviye(D, u, k) >= esik_lv]
     if tedbirli:
         notlar.append("Tedbir: " + ", ".join(tedbirli))

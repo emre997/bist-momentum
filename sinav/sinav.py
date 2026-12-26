@@ -39,7 +39,8 @@ warnings.filterwarnings("ignore")
 KG, MASRAF, ZOR = 22, 0.002, 0.004
 ONCEKI = 40                                                       # bu programdan önce sınanan fikir ailesi (K6 düzeltmesi buradan başlar)
 DEFTER = os.path.join(M.DEPO, "fikir.json")
-REF = {"gun": "2026-12-24", "yil": 52.51, "dusus": -34.38, "kat3": [0.78, 11.48]}        # bu güne kadarki bilinen sonuç; program ya da veri bozulursa buradan anlaşılır
+REF = {"gun": "2026-12-24", "yil": 52.51, "dusus": -34.38, "kat3": [0.78, 11.48],         # bu güne kadarki bilinen sonuç (kâr şartından önceki kural); program ya da veri bozulursa buradan anlaşılır
+       "yeni": [60.43, -21.45]}                                                          # kâr şartıyla, 26 Aralık 2026'dan beri geçerli kural
 
 
 # ---------------------------------------------------------------- ölçüm
@@ -215,12 +216,13 @@ def main():
     print(f"Veri: {V.m} hisse, {V.cal[0].date()} – {V.cal[-1].date()} ({time.time() - t0:.0f} sn)")
     taban = {MASRAF: kos(V, M.Kural(V)), ZOR: kos(V, M.Kural(V), ZOR), "gec": kos(V, M.Kural(V).geciktir())}
     b = fark(V, taban[MASRAF], taban[MASRAF])
-    k3 = kos(V, fikirler.kat3(V))
-    g, d, _, _ = bilinen(V, taban[MASRAF], taban[MASRAF])
-    _, _, kg, kd = bilinen(V, k3, taban[MASRAF])
+    k3, eski = kos(V, fikirler.kat3(V)), kos(V, M.eski_kural(V))
+    g, d, _, _ = bilinen(V, eski, eski)
+    yg, yd, _, _ = bilinen(V, taban[MASRAF], taban[MASRAF])
+    _, _, kg, kd = bilinen(V, k3, eski)
     print(f"Mevcut kural: yılda reel %{b['reel']:.1f}, en derin düşüş %{b['dus']:.1f}")
-    print(f"Denetim, {REF['gun']} gününe kadar: yılda TL %{g:.2f} / {d:.2f}; 3 kat önlemi {kg:+.2f} / {kd:+.2f}")
-    if max(abs(g - REF["yil"]) - 2.0, abs(d - REF["dusus"]) - 3.0, abs(kg - REF["kat3"][0]) - 1.0, abs(kd - REF["kat3"][1]) - 3.0) > 0:
+    print(f"Denetim, {REF['gun']} gününe kadar: yılda TL %{yg:.2f} / {yd:.2f}; kâr şartı olmadan %{g:.2f} / {d:.2f}, 3 kat önlemi {kg:+.2f} / {kd:+.2f}")
+    if max(abs(g - REF["yil"]) - 2.0, abs(d - REF["dusus"]) - 3.0, abs(kg - REF["kat3"][0]) - 1.0, abs(kd - REF["kat3"][1]) - 3.0, abs(yg - REF["yeni"][0]) - 2.0, abs(yd - REF["yeni"][1]) - 3.0) > 0:
         sys.exit("DUR: bilinen sonuçlar tutmuyor; veri ya da program bozulmuş olabilir. Ölçütü değil, nedeni ara.")
     onceki = ONCEKI + sum(1 for r in D["L"] if r.get("s"))
     S = {}
@@ -228,7 +230,7 @@ def main():
         S[kim] = s = sina(V, kim, taban, onceki + len(L))
         F = s["F"]
         print(f"{kim:16s} {s['karar'].upper():6s} Δg {F['g']:+5.2f}  Δd {F['d']:+5.2f}  | 10-17 {F['g1']:+5.2f}  18- {F['g2']:+5.2f} | {F['ng']:2d}/22 {F['nd']:2d}/22 | kötü yıl {F['kotu']:+5.2f} | en iyi yıl ({F['enyil']}) çıkınca {F['eny']:+5.2f}"
-              f" | komşu {', '.join(f'{a:g}: {x['g']:+.2f}/{x['d']:+.2f}' for a, x in s['kom'])} | zor {s['zor']['g']:+.2f}/{s['zor']['d']:+.2f}, geç {s['gec']['g']:+.2f}/{s['gec']['d']:+.2f}"
+              f" | komşu {', '.join(f'{a}: {x['g']:+.2f}/{x['d']:+.2f}' for a, x in s['kom'])} | zor {s['zor']['g']:+.2f}/{s['zor']['d']:+.2f}, geç {s['gec']['g']:+.2f}/{s['gec']['d']:+.2f}"
               f" | p {s['p']:.3f} → {s['pd']:.2f} | koruma {s['kor'][0]}/5, o yıl çıkınca {s['kor'][1]:+.1f} | yok: {','.join(s['yok']) or '-'}", flush=True)
     if yaz:
         sonuc_yaz(S, V, taban, imza)

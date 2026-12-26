@@ -9,7 +9,7 @@ PAY, LIM, ALINAMAZ, PARCA, DILIM, aksam…) aynı dosyadaki Kural sınıfında."
 import numpy as np
 import pandas as pd
 
-from motor_sinav import FON_GIDER, STOPAJ, YER_DEGIS, Kural, kar_geriledi
+from motor_sinav import FON_GIDER, STOPAJ, YER_DEGIS, Kural, eski_kural, kar_geriledi
 
 FIKIR = {}                                                        # kimlik → (işlev, ana ayar, komşular)
 
@@ -31,11 +31,11 @@ def _puan(x, icinde):
 
 # ---------------------------------------------------------------- denetim: sonucu bilinen kural, programın bozulmadığını gösterir
 def kat3(V, a=3.0):
-    """3 kat önlemi: son bir yılda (son ay hariç) BIST100'e göre 3 kattan fazla değerlenen hisse alınmaz."""
-    K = Kural(V)
+    """3 kat önlemi, kâr şartından önceki kuralla: son bir yılda (son ay hariç) BIST100'e göre 3 kattan fazla değerlenen hisse alınmaz."""
+    K = eski_kural(V)
     endeks = (V.xu.shift(21) / V.xu.shift(252)).values[:, None]
     with np.errstate(invalid="ignore"):
-        K.EL = V.EL & ~((1 + V.MOM.values) / endeks > a)
+        K.EL = V.EL0 & ~((1 + V.MOM.values) / endeks > a)
     return K
 
 

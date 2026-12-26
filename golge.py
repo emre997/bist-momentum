@@ -1,6 +1,7 @@
-"""Sanal (parasız) portföyler. Üçü de aynı gün, aynı emir kurallarıyla, kâğıt üstünde yürür:
+"""Sanal (parasız) portföyler. Dördü de aynı gün, aynı emir kurallarıyla, kâğıt üstünde yürür:
 
 sistem  uygulamanın bugünkü kuralları (telefondaki "Sistem" karşılaştırması budur)
+eski    26 Aralık 2026'ya kadarki kurallar: kâr şartı yok, gerisi sistemle aynı. Yeni kuralın gerçekte ne kattığı bununla görülür
 kat3    aynı kurallar + son bir yılda BIST100'e göre 3 kattan fazla değerlenen hisse alınmaz, karar günü elde tutulmaz
 hizli   2010-2026 testinde en çok kazandıran kural takımı (EK 14b); görmediği yıllarda sistemi geçemedi, bu yüzden yalnız izlenir
 
@@ -21,6 +22,7 @@ SAKLA = 8                # kaç günlük ara durum tutulur
 KAT_SINIR = 3.0
 KURALLAR = {
     "sistem": {"ad": "Mevcut sistem", "n": 10},
+    "eski": {"ad": "Eski kural", "n": 10},
     "kat3": {"ad": "3 kat önlemi", "n": 10},
     "hizli": {"ad": "En iyi model", "n": 5, "iz": 0.10, "kar": 1.0},
 }
@@ -69,10 +71,10 @@ def hizli_sirali(c, g):
     return [k for k in m12[u].sort_values(ascending=False, kind="stable").index if (td.get(k) or {}).get("lv", 0) < c["ayar"]["tedbirMinLevel"]]
 
 
-def sistem_listesi(c, t, elde, kat3):
-    """Uygulamanın listesindeki ilk 10; kat3 ise BIST100'e göre 3 kattan fazla değerlenenler atlanır."""
+def sistem_listesi(c, t, elde, kat3, kar=True):
+    """Uygulamanın listesindeki ilk 10; kat3 ise BIST100'e göre 3 kattan fazla değerlenenler atlanır. kar=False: kâr şartı olmayan eski liste."""
     out, kat = [], c["KAT"].loc[t]
-    for s in c["liste"](t)["ranked"]:
+    for s in (c["liste"](t) if kar else c["liste"](t, kar=False))["ranked"]:
         k = s["code"]
         if s["beats"] is False or (s.get("td", 0) >= c["ayar"]["tedbirMinLevel"] and k not in elde):
             continue
@@ -167,8 +169,9 @@ def adim(kim, s, g, g0, c):
 
     # ---- akşam: çıkış işaretleri
     hiz, yav = (c["EMA5"], c["EMA20"]) if kim == "hizli" else (c["EMA9"], c["EMA21"])
+    geriledi = c["kar"](g) if kim in ("sistem", "kat3") else {}      # kâr şartı bozulan hisse ertesi gün satılır
     for k, p in P.items():
-        p["sat"] = bool(p["bek"] or hiz.at[g, k] < yav.at[g, k] or ("iz" in K and p["x"] / p["tepe"] - 1 <= -K["iz"]) or ("kar" in K and p["x"] - 1 >= K["kar"]))
+        p["sat"] = bool(p["bek"] or k in geriledi or hiz.at[g, k] < yav.at[g, k] or ("iz" in K and p["x"] / p["tepe"] - 1 <= -K["iz"]) or ("kar" in K and p["x"] - 1 >= K["kar"]))
     # ---- akşam: karar
     aysonu = g in c["AY_SONLARI"]
     if aysonu or g0 is None:                                     # boştaki paranın yeri herkes için ay sonunda belirlenir
@@ -204,7 +207,7 @@ def adim(kim, s, g, g0, c):
     if karar:
         s["acik"], s["cikan"] = bool(c["xu_ust"](kt)) if karar != "erken" else True, []
         if s["acik"]:
-            lst = sistem_listesi(c, kt, set(P), kim == "kat3")
+            lst = sistem_listesi(c, kt, set(P), kim == "kat3", kim != "eski")
             for k, p in P.items():
                 if k not in lst:
                     p["sat"] = True

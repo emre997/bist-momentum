@@ -111,7 +111,7 @@ function srkSinav() {
 }
 function srkTartKart(k) {
   const { a, s } = srkTart(k), L = (ad, c, i, X, bos) => `<div class="srk-t ${c}"><h3>${ad}</h3>${X.length ? X.map((m) => `<p><i aria-hidden="true">${i}</i><span>${m}</span></p>`).join('') : `<p class="bos"><i aria-hidden="true">–</i><span>${bos}</span></p>`}</div>`;
-  const not = `<p>Bütün hisselere aynı kurallar uygulanır; bir madde, ölçüsü eşiği geçerse kendiliğinden yazılır. Eşikte kalan şey iki tarafa da yazılmaz.</p><p><b>Hangisi işe yaradı?</b> Kâr, satış, değer ve borcun geçmişteki sonucu kartın altındaki listede. Son 12 ayın gücü, İvme'nin al sat kuralının dayandığı ölçü. Göstergelerin çoğunluğu, sonraki 3 ayı BIST 30’da anlatamadı.</p><p>Maddelerin sayısı da bir şey söylemez: bir tek neden, öbürlerinin hepsinden ağır basabilir.</p>`;
+  const not = `<p>Bütün hisselere aynı kurallar uygulanır; bir madde, ölçüsü eşiği geçerse kendiliğinden yazılır. Eşikte kalan şey iki tarafa da yazılmaz.</p><p><b>Hangisi işe yaradı?</b> Kâr, satış, değer ve borcun geçmişteki sonucu kartın altındaki listede. Son 12 ayın gücü ve son bilançonun kârı, İvme'nin al sat kuralına giren iki ölçü. Göstergelerin çoğunluğu, sonraki 3 ayı BIST 30’da anlatamadı.</p><p>Maddelerin sayısı da bir şey söylemez: bir tek neden, öbürlerinin hepsinden ağır basabilir.</p>`;
   return `<div class="card" id="srkTart">${kb('Lehine ve aleyhine', { i: bi('srk_tart', 'Bu maddeler nasıl seçiliyor?', not) })}${L('Lehine', 'a', '+', a, 'Ölçülen şeylerde lehine bir işaret yok.')}${L('Aleyhine', 's', '−', s, 'Ölçülen şeylerde aleyhine bir işaret yok.')}<div class="note" style="margin-top:12px">Puan vermez, al ya da sat demez. İki tarafı görüp kendin tartarsın.</div>${srkSinav()}</div>`;
 }
 

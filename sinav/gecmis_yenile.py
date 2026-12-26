@@ -2,6 +2,7 @@
 
   python3 sinav/gecmis_yenile.py                   yenile: fiyatlar yeniden indirilir, kural 2010'dan bugüne çalıştırılır (2-3 dakika)
   python3 sinav/gecmis_yenile.py --kabul "neden"   geçmiş farklı çıktı ve nedeni bulundu: yeni rakamlar yazılır, fark ve nedeni düzeltmelere eklenir
+  python3 sinav/gecmis_yenile.py --kural "neden"   al sat kuralı kullanıcının onayıyla değişti: bütün geçmiş yeni kuralla baştan yazılır, eskisi eskiKural'da kalır
   python3 sinav/gecmis_yenile.py --denetle         gecmis.json ve yanilgi.json yayımlanabilir mi?
   --ham dosya                                      indirilen fiyatları bu dosyada saklar, varsa oradan okur
 
@@ -28,13 +29,15 @@ from kontrol import son_gun_tamamla  # noqa: E402
 
 warnings.filterwarnings("ignore")
 GECMIS, YANILGI, ISLEM = (os.path.join(M.DEPO, "gecmis.json"), os.path.join(M.DEPO, "yanilgi.json"), os.path.join(M.BURASI, "gecmis_islem.csv"))
+KURAL_GUNU = "2026-12-26"                                         # kâr şartının kurala girdiği gün
 ANA = 0.002                                                       # yanılgılar ve karşılaştırma bu masrafla
 YIL_PAY, REEL_PAY = 1.0, 0.3                                      # yayımlananla fark (puan): bir yılın TL getirisi, bütün dönemin yıllık reeli
 KILIT_GUN = 3                                                     # satış bu kadar iş günü beklediyse «kilitlendi»
 KAT, YUKSELEN, DUZGUN = 3.0, 0.65, 0.95                           # kilit uyarısının üç işareti (uyari.py ile aynı)
 AYLAR = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
 VARSAYIM = [
-    "Ay sonu kapanışında karar, ertesi iş günü işlem (kural sürümü: v4 + reel faiz kuralı).",
+    "Ay sonu kapanışında karar, ertesi iş günü işlem (kural sürümü: v4, reel faiz kuralı ve kâr şartı).",
+    "Kâr şartı KAP'taki raporun yayımlandığı günden sonra uygulanır. Raporu bulunamayan ya da geçen yılı olmayan hisse şarttan etkilenmemiş sayılır.",
     "Boştaki para PPF ya da altın fonunda (12 ay getiri karşılaştırması + reel faiz kuralı), TL net getirisi.",
     "İşlem maliyeti her alış ve satışta ayrı uygulanır (komisyon + fiyat farkı).",
     "Tavanda kapanan hisse alınamaz, tabanda kilitlenen hisse satılamaz sayılır; satış emri ertesi güne kalır (23 Aralık 2026 düzeltmesi).",
@@ -57,9 +60,9 @@ def y(x, n=1):
 
 
 # ---------------------------------------------------------------- benzetim
-def kosu(V, k=0, masraf=ANA, izle=False):
+def kosu(V, k=0, masraf=ANA, izle=False, kural=M.Kural):
     """Günlük getiriler; izle ise işlemler ve her akşam eldekiler: gün → {hisse: (tutar, alıştan beri kat, satılamadı mı)}."""
-    K, iz, el = M.Kural(V), [], {}
+    K, iz, el = kural(V), [], {}
     if izle:
         def aksam(i, P):
             el[i] = {j: (p[0], p[5], p[4]) for j, p in P.items()}
@@ -190,6 +193,11 @@ def gecmis_kur(V, eski, zincir=True):
         reel, e = [(1 + a) / (1 + b) - 1 for a, b in zip(nom, enf)], np.cumprod(1 + R[c][V.s0:])
         yillik.append({"reel": [y(x * 100) for x in reel], "nom": [y(x * 100) for x in nom], "reel_cagr": y(((s[-1] / tu[-1]) ** (1 / sure) - 1) * 100),
                        "nom_cagr": y((s[-1] ** (1 / sure) - 1) * 100), "mdd": y((e / np.maximum.accumulate(e) - 1).min() * 100), "enk": y(min(reel) * 100)})
+    e0, z0 = kosu(V, kural=M.eski_kural), {}                       # kâr şartından önceki kural: yeni kuralın farkı hep görünsün (canlı deneme karışmaz)
+    s0 = al(kum(e0))
+    for ad, s, r in (("eski", s0, e0), ("yeni", al(kum(ana)), ana)):
+        e = np.cumprod(1 + r[V.s0:])
+        z0[ad] = {"reel": [y(((1 + a) / (1 + b) - 1) * 100) for a, b in zip(yil(s), enf)], "reel_cagr": y(((s[-1] / tu[-1]) ** (1 / sure) - 1) * 100), "mdd": y((e / np.maximum.accumulate(e) - 1).min() * 100)}
     b = [M.olc(V, R[ANA] if k == 0 else kosu(V, k)) for k in range(22)]
     kr, kd = np.array([float(M.yillik(V, x["yil"])) for x in b]), np.array([x["dusus"] for x in b])
     dus, ozet = dususler(V, R[ANA])
@@ -197,6 +205,9 @@ def gecmis_kur(V, eski, zincir=True):
          "yillik_xu100": [y(x * 100) for x in yil(xu)], "yillik_ppf": [y(x * 100) for x in yil(pp)], "tufe_yillik": [y(x * 100) for x in enf], "tufe_endeks": tu,
          "karar_gunu_reel": {"min": y(kr.min()), "max": y(kr.max()), "ort": y(kr.mean()), "ay_sonu": y(kr[0])}, "mdd_k": {"ort": y(kd.mean()), "en_kotu": y(kd.min())},
          "dususler": dus, "dusus_ozet": ozet, "varsayim": VARSAYIM, "rejim": {**eski["rejim"], "veri_sonu": son.date().isoformat(), "sum": {**eski["rejim"]["sum"], **zayif_donemler(V)}}}
+    G["eskiKural"] = {"t": KURAL_GUNU, "sistem": [round(v, 4) for v in s0], **z0}
+    if eski.get("kural"):
+        G["kural"] = eski["kural"]
     if L:
         G["canli"] = V.cal[min(L) - 1].date().isoformat()
     return G, ham
@@ -412,15 +423,18 @@ def veri(ham):
 def main():
     ham = sys.argv[sys.argv.index("--ham") + 1] if "--ham" in sys.argv else None
     kabul = sys.argv[sys.argv.index("--kabul") + 1] if "--kabul" in sys.argv else None
-    if kabul is not None and len(kabul) < 20:
-        sys.exit("DUR: --kabul'den sonra farkın nedenini bir cümleyle yaz (en az 20 karakter).")
+    yeni_kural = sys.argv[sys.argv.index("--kural") + 1] if "--kural" in sys.argv else None
+    if any(x is not None and len(x) < 20 for x in (kabul, yeni_kural)):
+        sys.exit("DUR: --kabul ya da --kural'dan sonra nedeni bir cümleyle yaz (en az 20 karakter).")
     t0 = time.time()
     eski = M.oku("gecmis.json")
     V = M.kur(veri(ham))
     print(f"Veri: {V.m} hisse, son gün {V.cal[-1].date()} ({time.time() - t0:.0f} sn)")
     if V.cal[-1].date().isoformat() < eski["veri_sonu"]:
         sys.exit("DUR: indirilen veri yayımlanandan eski. Hiçbir dosya değişmedi.")
-    G, hesap = gecmis_kur(V, eski, zincir=kabul is None)
+    G, hesap = gecmis_kur(V, eski, zincir=kabul is None and yeni_kural is None)
+    if yeni_kural:
+        G["kural"] = {"t": date.today().isoformat(), "m": yeni_kural}
     F, buy = karsilastir(eski, hesap)
     kotu = max(F, key=lambda x: abs(x[2] - x[1]))
     enb, tuttu = abs(kotu[2] - kotu[1]), abs(kotu[2] - kotu[1]) <= YIL_PAY and abs(buy) <= REEL_PAY
@@ -428,18 +442,20 @@ def main():
     Y0 = M.oku("yanilgi.json") if os.path.exists(YANILGI) and os.path.getsize(YANILGI) else {}
     Y, T = yanilgi_kur(V, Y0)
     D = islem_farki(V, T)
+    if yeni_kural:
+        D = []
     if D:
         print(f"Değişen işlem: {len(D)} (yayımlanan → şimdi)")
         for k, a, b in D[:15]:
             print("  ", *k, "|", a, "→", b)
-    if tuttu or kabul:
+    if tuttu or kabul or yeni_kural:
         islem_yaz(V, T)
     if kabul and not tuttu:
         Y["D"] = Y["D"] + [{"t": date.today().isoformat(), "k": "veri", "ad": f"Sistemin {kotu[0]} getirisi", "e": f"%{kotu[1]:.1f}".replace(".", ","), "y": f"%{kotu[2]:.1f}".replace(".", ","), "once": f"{kotu[0]} yılında TL olarak %{kotu[1]:.1f} yazıyordu.".replace(".", ",", 1),
                             "dogru": f"Doğrusu %{kotu[2]:.1f}.".replace(".", ",", 1), "neden": kabul, "g": "#gecmis/getiri"}]
     n = len(F)
-    G["saglama"] = {"t": date.today().isoformat(), "s": 0 if tuttu or kabul else 1, "yil": n, "fark": y(enb, 2),
-                    "m": f"Baştan hesaplandı: {n} yılın hepsi aynı çıktı." if tuttu else f"Baştan hesaplandı ve {kotu[0]} yılı düzeltildi: {kabul}" if kabul
+    G["saglama"] = {"t": date.today().isoformat(), "s": 0 if tuttu or kabul or yeni_kural else 1, "yil": n, "fark": y(0 if yeni_kural else enb, 2),
+                    "m": "Al sat kuralı değişti; bütün geçmiş yeni kuralla baştan hesaplandı." if yeni_kural else f"Baştan hesaplandı: {n} yılın hepsi aynı çıktı." if tuttu else f"Baştan hesaplandı ve {kotu[0]} yılı düzeltildi: {kabul}" if kabul
                     else f"Baştan hesaplanınca {kotu[0]} yılı {enb:.1f} puan farklı çıktı; nedeni bulunana kadar eski rakam duruyor.".replace(".", ",", 1)}
     yaz(GECMIS, G, True)
     yaz(YANILGI, Y, False)
@@ -484,8 +500,9 @@ def denetle():
         if G["veri_sonu"] < E["veri_sonu"]:
             H.append("gecmis.json: veri eskiye dönmüş")
         k = len(E["ay"]) - 1
-        if any(abs(a / b - 1) > 1e-9 for s, e in zip(G["sistem"], E["sistem"]) for a, b in zip(s[:k], e[:k])) and not (N["D"] and N["D"][-1]["t"] == bugun and N["D"][-1]["ad"].startswith("Sistemin 20")):
-            H.append("gecmis.json: kapanmış bir ay değişmiş; bunu yalnız --kabul \"neden\" yapabilir")
+        if any(abs(a / b - 1) > 1e-9 for s, e in zip(G["sistem"], E["sistem"]) for a, b in zip(s[:k], e[:k])) and (G.get("kural") or {}).get("t") != bugun \
+                and not (N["D"] and N["D"][-1]["t"] == bugun and N["D"][-1]["ad"].startswith("Sistemin 20")):
+            H.append("gecmis.json: kapanmış bir ay değişmiş; bunu yalnız --kabul \"neden\" ya da onaylı kural değişikliğinde --kural \"neden\" yapabilir")
     if G.get("saglama", {}).get("s"):
         U.append("geçmiş baştan hesaplanınca tutmadı; nedenini ara")
     if N.get("son") != G["veri_sonu"]:

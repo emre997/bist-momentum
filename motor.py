@@ -14,13 +14,15 @@ Kurallar
 - Erken giriş: ay sonunda şart yoksa ve XU100 ay içinde SMA200 üstünde kapanırsa, o günün listesiyle alım
 - Hisse şartları: kapanış > SMA200, EMA9 > EMA21, son 60 günde ±%9,5 hareketli gün <= 1,
   12-1 aylık getiri > aynı dönemde PPF'nin net getirisi
+- Kâr şartı (26 Aralık 2026'da eklendi, bilanco.py): son bilançosunda çeyrek kârı, enflasyon düşülünce, geçen yılın aynı
+  çeyreğinin altındaysa hisse rapordan sonraki 42 işlem akşamı (yaklaşık 60 gün) alınmaz; elde varsa ertesi gün satılır
 - Sıralama: 12-1 momentum = kapanış[t-21] / kapanış[t-252] - 1, ilk 10 hisse
-- Günlük çıkış: EMA9 < EMA21
+- Günlük çıkış: EMA9 < EMA21 ya da kâr şartının bozulması
 - Tavan: ay sonunda listede kalan bir hisse portföyün %15'ini aşarsa %10'a indirilir
 - Satış: ertesi gün önceki kapanışın %0,5 üstüne limitli emir; dolmazsa kapanışa yakın piyasa emri
 - Boştaki para: altın fonunun 12 aylık net getirisi (ücret ve stopaj sonrası) PPF'nin 12 aylık net
   getirisini en az 5 puan geçerse altına geçilir, 5 puan geride kalırsa PPF'ye dönülür, arada kalırsa yer değişmez
-- Gölge: golge.py üç kural takımını (bu kurallar, 3 kat önlemi, en iyi model) parasız yürütür; karara etkisi yoktur
+- Gölge: golge.py dört kural takımını (bu kurallar, kâr şartı olmayan eski kural, 3 kat önlemi, en iyi model) parasız yürütür; karara etkisi yoktur
 
 Bu bir hesaplama aracıdır, yatırım tavsiyesi değildir.
 """
@@ -60,12 +62,14 @@ import mercek
 import arastir
 import kimlik
 import sirket
+import bilanco
 import duzen
 import kriz
 from yfinance import EquityQuery
 
 HISSE_SAYISI = 10
 YEDEK_SAYISI = 5
+KAR_ILK = "2026-12-25"      # kâr şartının uygulandığı ilk akşam; daha eski bilançonun satışı gecikmiş sayılmasın
 SIRALI_LISTE = 40          # uygulamaya gönderilen sıralı aday sayısı (PPF eşiği uygulamada da uygulanabilsin diye)
 TAVAN_ESIK = 0.095
 TAVAN_PENCERE = 60
@@ -85,6 +89,7 @@ VARSAYILAN_AYAR = {
     "goldFeePct": 0.35, "goldStopajPct": 17.5, "idleMarginPts": 5.0,
     "idleStart": {"date": "2026-09-30", "pick": "PPF"},
     "realRateRule": True, "realRateThresholdPct": 0.0,
+    "karRule": True,
 }
 TEDBIR_ADI = {1: "Açığa satış ve kredili işlem yasağı", 2: "Brüt takas", 3: "Emir paketi", 4: "Tek fiyat",
               5: "İnternet emir yasağı"}
@@ -860,10 +865,11 @@ def bosta_secim(onceki, altin12_net, ppf12_net, pay_puan):
 
 
 # ---------------------------------------------------------------- liste
-def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar, PD_SIRA, izinli, tedbirler):
+def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar, PD_SIRA, izinli, tedbirler, kar=None):
     """esik: PPF'nin aynı 12-1 aylık penceredeki net getirisi (ondalık). None ise şart uygulanmaz.
     izinli: Yıldız/Ana Pazar'daki kodlar (None ise pazar süzgeci uygulanmaz).
-    tedbirler: {kod: {lv, ad, son}}; brüt takas ve üstü yeni alıma girmez (elde ise uygulama/gölge karar verir)."""
+    tedbirler: {kod: {lv, ad, son}}; brüt takas ve üstü yeni alıma girmez (elde ise uygulama/gölge karar verir).
+    kar: {kod: {d, g, b, …}} son bilançosunda kârı gerileyenler (bilanco.durum); listeye girmez, karDis'te nedeniyle durur."""
     tablo = pd.DataFrame({
         "fiyat": C.loc[gun],
         "hacim_sira": IS_HACMI.loc[gun].where(C.loc[gun].notna()).rank(ascending=False),
@@ -881,15 +887,20 @@ def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar,
         tablo = tablo[tablo.index.isin(izinli)]
     trend = tablo[(tablo.fiyat > tablo.sma200) & (tablo.ema9 > tablo.ema21)
                   & (tablo.tavan <= TAVAN_EN_FAZLA) & tablo.mom.notna()].sort_values("mom", ascending=False)
-    sirali = []
-    for sira, (kod, x) in enumerate(trend.head(SIRALI_LISTE).iterrows(), 1):
+    gerileyen = trend[trend.index.isin(list(kar or {}))]
+    trend = trend[~trend.index.isin(list(kar or {}))]
+
+    def satir(sira, kod, x):
         s = {"rank": sira, "code": kod, "mom": r2(x.mom * 100, 1), "price": r2(x.fiyat),
              "volRank": int(x.hacim_sira), "mcapRank": None if pd.isna(x.pd_sira) else int(x.pd_sira),
              "volMn": r2(x.hacim_mn, 0), "limitDays": int(x.tavan), "beats": None if esik is None else bool(x.mom > esik)}
         t = tedbirler.get(kod)
         if t:
             s.update({"td": t["lv"], "tdAd": t["ad"], "tdSon": t.get("son")})
-        sirali.append(s)
+        return s
+    sirali = [satir(sira, kod, x) for sira, (kod, x) in enumerate(trend.head(SIRALI_LISTE).iterrows(), 1)]
+    alt = trend.mom.iloc[SIRALI_LISTE - 1] if len(trend) >= SIRALI_LISTE else -np.inf
+    kar_disi = [{**satir(None, kod, x), "kg": kar[kod]} for kod, x in gerileyen[gerileyen.mom >= alt].iterrows()]
     gecen = [s for s in sirali if s["beats"] is not False and s.get("td", 0) < ayar["tedbirMinLevel"]]
     for i, s in enumerate(gecen, 1):
         s["fRank"] = i
@@ -897,7 +908,7 @@ def liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, esik, ayar,
             "eligible": int(len(trend) if esik is None else (trend.mom > esik).sum()),
             "ppfThr": r2(esik * 100, 1) if esik is not None else None,
             "excl": {"turnover": n_hacim, "mcap": [str(k) for k in pd_disi], "segment": [str(k) for k in pazar_disi]},
-            "ranked": sirali, "top": gecen[:HISSE_SAYISI], "reserve": gecen[HISSE_SAYISI:HISSE_SAYISI + YEDEK_SAYISI]}
+            "ranked": sirali, "karDis": kar_disi, "top": gecen[:HISSE_SAYISI], "reserve": gecen[HISSE_SAYISI:HISSE_SAYISI + YEDEK_SAYISI]}
 
 
 def son_fiyatlar(C, H, O, kodlar, pay_pct, n=10):
@@ -1349,15 +1360,43 @@ def main():
                 return d
         return m
 
+    # ---- kâr şartı: KAP'taki yeni bilançolar okunur; KAP cevap vermezse son kayıtla sürer (bilanco.py)
+    kar_kayit, kar_onbellek = {"v": {}, "kuyruk": [], "alindi": None}, {}
+    if ayar["karRule"]:
+        try:
+            hs_ = IS_HACMI.loc[gun].where(C.loc[gun].notna()).rank(ascending=False)
+            aday_ = [x["code"] for x in liste_hesapla(gun, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, ppf_esik(gun), ayar, PD_SIRA, izinli, tedbir_simdi)["ranked"]]
+            oncelik = aday_ + [k for k in hs_[hs_ <= 260].sort_values().index if k not in aday_]
+            kar_kayit, n_, u_ = bilanco.guncelle(list(C.columns), oncelik, bugun)
+            okunmadi = bilanco.okunmayan(kar_kayit, pd.Timestamp(bugun) + pd.Timedelta(days=1))
+            eksik_ = [k for k in aday_[:HISSE_SAYISI + YEDEK_SAYISI] if k in bilanco.okunmayan(kar_kayit, gun)]
+            kaynaklar["bilanco"] = {"ok": not any(x.startswith("KAP") for x in u_) and not eksik_, "msg": "; ".join(u_)[:160] or None, "date": kar_kayit["alindi"],
+                                    "n": len(kar_kayit["v"]), "yeni": n_, "kalan": sum(k in oncelik for k in okunmadi)}
+            if eksik_:
+                uyarilar.append("Yeni bilançosu henüz okunamayan hisseler var, kâr şartı bunlara uygulanamadı: " + ", ".join(eksik_) + ". Almadan önce KAP'tan bak.")
+            if kar_kayit["alindi"] and (bugun - date.fromisoformat(kar_kayit["alindi"])).days > 3:
+                uyarilar.append(f"Bilançolar {kar_kayit['alindi']} gününden beri yenilenemedi; kâr şartı eski bilgiyle çalışıyor.")
+            print("Bilanço:", kaynaklar["bilanco"])
+        except Exception as e:
+            print("Bilançolar okunamadı:", type(e).__name__, e)
+            kar_kayit, kaynaklar["bilanco"] = bilanco.oku(), {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+
+    def kar_kotu(t):
+        """t akşamı kârı gerilemiş sayılan hisseler; kural kapalıysa boş."""
+        t = pd.Timestamp(t)
+        if t not in kar_onbellek:
+            kar_onbellek[t] = bilanco.durum(kar_kayit, t, C.index, sonraki_is_gunu)
+        return kar_onbellek[t]
+
     liste_onbellek = {}
 
-    def liste(t, guncel=False):
+    def liste(t, guncel=False, kar=True):
         t = pd.Timestamp(t)
-        anahtar = (t, guncel)
+        anahtar = (t, guncel, kar)
         if anahtar not in liste_onbellek:
             td = tedbir_simdi if guncel else tedbir_tarihte(t)
             liste_onbellek[anahtar] = liste_hesapla(t, C, IS_HACMI, MOM, SMA200, EMA9, EMA21, TAVAN, ppf_esik(t),
-                                                    ayar, PD_SIRA, izinli, td)
+                                                    ayar, PD_SIRA, izinli, td, kar_kotu(t) if kar else None)
         return liste_onbellek[anahtar]
 
     K = karar_tarihi_bul(gun)
@@ -1378,7 +1417,7 @@ def main():
     except Exception as e:
         print("Kilit işaretleri hesaplanamadı:", type(e).__name__, e)
         isaret, kaynaklar["uyari"] = {}, {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
-    hisseler = {}
+    hisseler, geriledi = {}, kar_kotu(gun)
     onceki_gun = C.index[-2]
     for kod in C.columns:
         p = C.loc[gun, kod]
@@ -1400,6 +1439,10 @@ def main():
             a = alt[kod].values[-120:]
             n_alt = int(np.argmin(a[::-1])) if not a.all() else len(a)
             h["xs"] = C.index[-n_alt].date().isoformat() if n_alt else None
+        if kod in geriledi:                          # kâr şartı bozuldu: x satış işaretidir, xe yalnız kısa vadeli trendinki
+            h["kg"], h["xe"] = geriledi[kod], bool(h["x"])
+            h["x"], h["xs"] = True, min(h.get("xs") or "9", max(geriledi[kod]["i"], KAR_ILK))
+            h.pop("sf", None)
         try:  # likidite uyarısı için 60 günlük ortalama günlük işlem hacmi (milyon TL); hata ana akışı bozmaz
             vm = float(IS_HACMI.loc[gun, kod])
             if np.isfinite(vm):
@@ -1473,7 +1516,7 @@ def main():
            "EMA9": EMA9, "EMA21": EMA21, "IS_HACMI": IS_HACMI, "MOM": MOM, "SMA200": SMA200, "TAVAN": TAVAN, "PD_SIRA": PD_SIRA,
            "izinli": izinli, "tedbir": lambda t: tedbir_simdi if t == gun else tedbir_tarihte(t), "ayar": ayar, "limit_fiyat": limit_fiyat,
            "xu_ust": xu_ust, "altin_secimi": altin_secimi, "liste": liste, "ara_karar": ara_karar,
-           "karar_tarihi_bul": karar_tarihi_bul, "son_ay_sonu": son_ay_sonu}
+           "karar_tarihi_bul": karar_tarihi_bul, "son_ay_sonu": son_ay_sonu, "kar": kar_kotu}
     try:
         if yedek is not None:
             raise RuntimeError("Yahoo yok, gün içi fiyat eksik")
@@ -1642,7 +1685,7 @@ def main():
         def iv_sart(k):                              # İvme'nin alım şartlarından tutmayanlar (bit) ve 12 aylık getiri (son ay hariç)
             m, x = MOM.loc[gun, k], C.loc[gun, k]
             yok = [not hs[k] <= ayar["universeTurnover"], PD_SIRA.loc[gun, k] > ayar["universeMcap"], izinli is not None and k not in izinli, not x > SMA200.loc[gun, k], not EMA9.loc[gun, k] > EMA21.loc[gun, k],
-                   not TAVAN.loc[gun, k] <= TAVAN_EN_FAZLA, not m == m or (es is not None and not m > es), tedbir_simdi.get(k, {}).get("lv", 0) >= ayar["tedbirMinLevel"]]
+                   not TAVAN.loc[gun, k] <= TAVAN_EN_FAZLA, not m == m or (es is not None and not m > es), tedbir_simdi.get(k, {}).get("lv", 0) >= ayar["tedbirMinLevel"], k in geriledi]
             return [sum(1 << i for i, y in enumerate(yok) if y), None if m != m else r2(m * 100, 1)]
         ar_cikti, kaynaklar["arastir"] = arastir.uret(gun, bugun, C, xu, usdtry, lambda a, b: ppf_getiri(ppf_net, pd.Timestamp(a), pd.Timestamp(b), ayar["stopajPct"] / 100),
                                                       lambda g: arastir.uyelik(g, http_al), iv_sart, json_oku("arastir.json", {}), (json_oku(CIKTI, {}).get("ppf") or {}).get("idx"))
@@ -1757,7 +1800,7 @@ def main():
         "config": {k: ayar[k] for k in ("ppfCode", "goldCodes", "ppfFeePct", "ppfSpreadPct", "stopajPct", "costPct", "shadowStart",
                                        "universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct",
                                        "sellLimitPct", "goldFeePct", "goldStopajPct", "idleMarginPts", "idleStart",
-                                       "realRateRule", "realRateThresholdPct")},
+                                       "realRateRule", "realRateThresholdPct", "karRule")},
         "market": piyasa,
         "nabiz": nabiz_cikti, "duzen": duzen_cikti, "kriz": kriz_cikti, "donem": donem_cikti, "bek": bek_cikti, "tahmin": tahmin_cikti, "harita": harita_cikti,
         "ppf": {"source": "evds" if ppf_net is not None else None, "rate1m": r2(ppf_oran, 2), "basis": ppf_kaynak,

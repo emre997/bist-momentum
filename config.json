@@ -19,5 +19,6 @@
   "goldFeePct": 0.35,
   "goldStopajPct": 17.5,
   "idleMarginPts": 5.0,
+  "karRule": true,
   "idleStart": {"date": "2026-09-30", "pick": "PPF"}
 }

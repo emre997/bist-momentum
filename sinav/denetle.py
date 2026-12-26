@@ -12,7 +12,7 @@ import motor_sinav as M
 ALAN = {"masraf", "emir", "risk", "sira", "piyasa", "para"}
 DURUM = {"bekliyor", "veri", "sende", "gecti", "umut", "kaldi", "deneme", "kullanimda", "vazgecildi"}
 GECIS = {("bekliyor", "gecti"), ("bekliyor", "umut"), ("bekliyor", "kaldi"), ("veri", "bekliyor"), ("bekliyor", "veri"), ("sende", "kullanimda"),
-         ("gecti", "deneme"), ("umut", "deneme"), ("gecti", "vazgecildi"), ("umut", "vazgecildi"), ("deneme", "kullanimda"), ("deneme", "vazgecildi")}
+         ("gecti", "deneme"), ("umut", "deneme"), ("umut", "kullanimda"), ("gecti", "kullanimda"), ("gecti", "vazgecildi"), ("umut", "vazgecildi"), ("deneme", "kullanimda"), ("deneme", "vazgecildi")}
 ONAYLI = {"deneme", "kullanimda", "vazgecildi"}                    # bu durumlara yalnız kullanıcının sohbetteki açık onayıyla geçilir
 KONTROL = ["motor", "kaynak", "liste", "karar", "kural", "gecmis", "deneme", "canli", "vergi", "borsa"]
 

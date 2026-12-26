@@ -7,7 +7,7 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - `sinav.py` fikirleri mevcut kuralla yan yana sınar; ölçütler dosyanın başında yazılıdır ve değiştirilmez.
 - `kontrol.py` 15 günde bir: canlı liste ayrı bir hesapla karşılaştırılır, motorun ve verilerin aksayıp aksamadığına bakılır.
 - `gecmis_yenile.py` 15 günde bir: sistem geçmişini baştan hesaplayıp yeni günleri ekler (`gecmis.json`), yanlış çıkan kararları nedenleriyle yazar
-  (`yanilgi.json`). Kapanmış aylar sessizce değişmez: tutmazsa eski rakam kalır, değişen işlemler listelenir; `--kabul "neden"` yalnız neden bulununca.
+  (`yanilgi.json`). Kapanmış aylar sessizce değişmez: tutmazsa eski rakam kalır, değişen işlemler listelenir; `--kabul "neden"` yalnız neden bulununca; `--kural "neden"` yalnız kullanıcının onayıyla kural değişince.
 - `gecmis_islem.csv` geçmişteki bütün alış satışların dökümü; geçmiş farklı çıkarsa neden buradan aranır.
 - `denetle.py` fikir.json yayımlanabilir mi? (`kontrol.py --denetle`): biçim, uzunluk, silinen ya da elle değiştirilen kayıt.
 - Mercek ekranındaki asgari ücret tablosu elle tutulur (`mercek.js`, `MR_ASG`): net ücret ocakta, ara zam olursa temmuzda bir satır eklenir; `kontrol.py` yeni yıl eksikse uyarır.
@@ -15,6 +15,7 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - Araştır ekranının uzun fiyat dosyaları `seri/` klasöründedir (motor: `arastir.py`); `kontrol.py` dosyaların birbirini tutup tutmadığına bakar.
 - Hisse kimliği (`../kimlik.py`, `../kimlik.json`): sayıları motor her akşam yeniler, haber bölümü aşağıdaki tarifle elle eklenir; `kontrol.py` 24 gündür eklenmediyse uyarır.
 - Şirket bilançoları (`../sirket.py`): motor her akşam KAP'taki yeni finansal raporları okur (`../sirket_ham.json`), uygulamanın gösterdiği kârı, F/K'yı ve bilanço günlerini hesaplar (`../sirket.json`). `python3 sirket.py denetle` eksik ve tutarsız kaydı yazar, `python3 sirket.py tazele 40` sırada bekleyen raporları okur. KAP dakikada 15-20 istekten sonrasını geri çevirir; aradaki bekleme kısaltılmaz. BIST 100'e giren hissenin raporları kendiliğinden eklenir. Sıradaki bilançonun günü, şirketin «Finansal Takvim» bildiriminden (KAP, sınıf DG) okunur; yoksa geçen yılın aynı dönemine bakan tahmindir. Eski yılların rakamları gerekirse KAP'ın «Kalem Karşılaştırma» ekranı 2016'dan beri veriyor: istek başına en çok 10 şirket ve 2 yıl, bu sınır aşılmaz.
+- Kâr şartı (`../bilanco.py`, `../bilanco.json`): 26 Aralık 2026'da kullanıcının onayıyla kurala girdi. Son bilançosunda çeyrek kârı, enflasyon düşülünce, geçen yılın aynı çeyreğinden düşük olan hisse rapordan sonraki 42 işlem akşamı alınmaz, elde varsa ertesi gün satılır. Motor her akşam KAP'taki yeni raporları okur; `python3 bilanco.py` eksiği yazar, `python3 bilanco.py tazele 60` sırada bekleyenleri okur. Geçmişi `kar_gecmis.json` (2010 – 26 Aralık 2026, elle değiştirilmez), sonrası `bilanco.json`. `motor_sinav.eski_kural(V)` bu şarttan önceki kuraldır; parasız denemede «eski» adıyla sürer.
 - `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 

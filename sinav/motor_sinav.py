@@ -244,7 +244,8 @@ def kur(H, bas=BAS, tam=True):
     V.PPF_USTU = d(V.MOM.gt(pd.Series(V.b["pp121"], cal), axis=0))
     V.EL = V.EVREN & V.GECERLI & V.PPF_USTU & d(V.SINIRDA < 2) & d(V.EMA9 > V.EMA21) & d(C > V.SMA200)   # alınabilir
     V.EX = d(V.EMA9 < V.EMA21)                                                                           # satış işareti
-    V.EL0, V.EX0, V.KAR = V.EL, V.EX, kar_geriledi(cal, kod)                                             # kâr şartından önceki kural (26 Aralık 2026'ya kadar)
+    V.EL0, V.EX0, V.KAR = V.EL, V.EX, kar_geriledi(cal, kod)                                             # EL0, EX0: kâr şartından önceki kural (26 Aralık 2026'ya kadar)
+    V.EL, V.EX = V.EL0 & ~V.KAR, V.EX0 | V.KAR                                                           # son bilançosunda kârı gerileyen alınmaz, elde varsa satılır
     V.MK = d(V.xu > V.XU200)                                                                             # borsa güçlü
     V.karar = _karar_takvimi(cal)                                                                        # karar(k): ay sonundan k iş günü önceki günler
     V.yil = cal.year.values
@@ -317,6 +318,13 @@ class Kural:
         if s.PAY is not None:
             s.PAY = kay(s.PAY, 1.0)
         return s
+
+
+def eski_kural(V):
+    """26 Aralık 2026'ya kadarki kural: kâr şartı yok."""
+    K = Kural(V)
+    K.EL, K.EX = V.EL0, V.EX0
+    return K
 
 
 def _sira(K, i, bellek):

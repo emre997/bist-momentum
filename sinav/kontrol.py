@@ -115,12 +115,21 @@ def sirket_eksik():
     return f"KAP'tan {len(H['kuyruk'])} rapor okunmayı bekliyor." if len(H["kuyruk"]) > 60 else None
 
 
+def bilanco_eksik():
+    """Kâr şartının verisi (bilanco.json) yenileniyor mu, bekleyen rapor birikti mi? Sorun varsa cümlesi, yoksa None."""
+    H = json.loads(metin("bilanco.json"))
+    if not H["alindi"] or (date.today() - date.fromisoformat(H["alindi"])).days > 4:
+        return f"Kâr şartının bilançoları {tr(H['alindi'])} gününden beri yenilenemedi."
+    esk = [q for q in H["kuyruk"] if (date.today() - date.fromisoformat(q[2][:10])).days > 6]
+    return f"Kâr şartı için {len(esk)} bilanço altı günden uzun süredir okunmayı bekliyor." if len(esk) > 60 else None
+
+
 def k_kaynak(D):
     S = D["health"]["sources"]
     bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
     if bozuk:
         return 2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}."
-    eksik = mercek_eksik() or arastir_eksik(D) or kimlik_eksik() or sirket_eksik()
+    eksik = bilanco_eksik() or mercek_eksik() or arastir_eksik(D) or kimlik_eksik() or sirket_eksik()
     return (1, eksik) if eksik else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 
@@ -166,7 +175,7 @@ def k_liste(D, H=None):
     A = M.oku("hisse_adet.json")
     pd_ = pd.Series({k: V.C[k].iloc[i] * A[k]["n"] for k in V.kod if k in A}).rank(ascending=False)
     sg, td, mn = D["config"]["segments"], D.get("tedbir", {}), D["config"]["tedbirMinLevel"]
-    ok = [k for q, k in enumerate(V.kod) if V.EL[i, q] or (V.HS.iat[i, q] <= 200 and V.GECERLI[i, q] and V.PPF_USTU[i, q] and V.SINIRDA.iat[i, q] < 2 and V.EMA9.iat[i, q] > V.EMA21.iat[i, q] and V.C.iat[i, q] > V.SMA200.iat[i, q])]
+    ok = [k for q, k in enumerate(V.kod) if V.EL[i, q] or (V.HS.iat[i, q] <= 200 and V.GECERLI[i, q] and V.PPF_USTU[i, q] and V.SINIRDA.iat[i, q] < 2 and V.EMA9.iat[i, q] > V.EMA21.iat[i, q] and V.C.iat[i, q] > V.SMA200.iat[i, q] and not V.KAR[i, q])]
     ok = [k for k in ok if not pd_.get(k, 1) > 300 and (D["stocks"].get(k) or {}).get("pz") in sg and (td.get(k) or {}).get("lv", 0) < mn]
     benim = sorted(ok, key=lambda k: -V.MOM[k].iloc[i])[:10]
     ortak = len(set(benim) & set(canli))
@@ -198,8 +207,13 @@ def kural_imza():
         b = s.index(f"def {ad}(")
         e = min(x for x in (s.find("\ndef ", b + 1), s.find("\n# ------", b + 1), len(s)) if x > 0)
         sab[ad] = re.sub(r"\s+", " ", re.sub(r"#[^\n]*", "", s[b:e])).strip()
+    b = metin("bilanco.py")                                                              # kâr şartı: süresi ve tanımı
+    sab["SURE"] = re.search(r"^SURE = ([^\n#]+)", b, re.M).group(1).strip()
+    for ad in ("ceyrek", "durum"):
+        i = b.index(f"def {ad}(")
+        sab[f"kâr {ad}"] = re.sub(r"\s+", " ", re.sub(r"#[^\n]*", "", b[i:b.index("\ndef ", i + 1)])).strip()
     C = json.loads(metin("config.json"))
-    sab.update({f"ayar {k}": json.dumps(C[k]) for k in ("universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct", "sellLimitPct", "idleMarginPts")})
+    sab.update({f"ayar {k}": json.dumps(C[k]) for k in ("universeTurnover", "universeMcap", "segments", "tedbirMinLevel", "capPct", "trimToPct", "sellLimitPct", "idleMarginPts", "karRule")})
     return sab
 
 
