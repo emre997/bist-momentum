@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 
+import kalem
 import sirket as S
 
 DOSYA = "bilanco.json"
@@ -118,12 +119,13 @@ def guncelle(kodlar, oncelik, bugun=None, en_cok=80, sure=330, ek=8):
         if yok:
             H["oid"].update(S.uyeler(set(yok)))
         a = max(date.fromisoformat(H["alindi"] or str(bugun - timedelta(days=20))) - timedelta(days=3), bugun - timedelta(days=120))
+        okunan = {(x[0], x[3]) for x in kalem.oku()}                         # konsolidesi varken gelen tek başına rapor her akşam yeniden okunmasın
         while a <= bugun:                                                    # üye süzgeçsiz kısa aralık KAP'ta en hızlısı
             b = min(a + timedelta(days=3), bugun)
             for x in S.raporlar(a, b, []):
                 d = f"{x['yil']}/{x['ceyrek']}"
                 for k in x["kod"]:
-                    if k in H["oid"] and not x["eski"] and not any(o["no"] == x["no"] for o in H["v"].get(k, [])) and not any(q[0] == x["no"] and q[1] == k for q in H["kuyruk"]):
+                    if k in H["oid"] and not x["eski"] and (k, x["no"]) not in okunan and not any(o["no"] == x["no"] for o in H["v"].get(k, [])) and not any(q[0] == x["no"] and q[1] == k for q in H["kuyruk"]):
                         H["kuyruk"].append([x["no"], k, x["t"], d])
             a = b + timedelta(days=1)
             time.sleep(1.5)
@@ -131,7 +133,7 @@ def guncelle(kodlar, oncelik, bugun=None, en_cok=80, sure=330, ek=8):
     except Exception as e:
         uyari.append(f"KAP listesi: {type(e).__name__} {e}"[:90])
     sira = {k: i for i, k in enumerate(oncelik)}
-    E, n, m, kalan, dur, okundu = S.tufe_dizi(), 0, 0, [], False, {}
+    E, n, m, kalan, dur, okundu, arsiv = S.tufe_dizi(), 0, 0, [], False, {}, []
     for no, k, t, d in sorted(H["kuyruk"], key=lambda q: (sira.get(q[1], 9999), q[2])):
         ana = k in sira
         if dur or (ana and (n >= en_cok or time.time() - bas > sure)) or (not ana and (m >= ek or n > 20 or time.time() - bas > sure / 3)):
@@ -144,6 +146,7 @@ def guncelle(kodlar, oncelik, bugun=None, en_cok=80, sure=330, ek=8):
                 okundu[no] = S.ozet(S.SAYFA[no])
                 n, m = n + ana, m + (not ana)
             ekle(H, k, t, no, d, okundu[no], E)
+            arsiv.append((k, d, t, no, S.SAYFA.get(no)))
         except Exception as e:
             dur = "429" in str(e)
             if ana:
@@ -152,6 +155,12 @@ def guncelle(kodlar, oncelik, bugun=None, en_cok=80, sure=330, ek=8):
                 kalan.append([no, k, t, d])
     H["kuyruk"] = sorted(kalan, key=lambda q: q[2])
     yaz(H)
+    try:                                                                     # bütün kalemler test arşivine; al sat kuralını etkilemez
+        a, h = kalem.ekle(arsiv)
+        if arsiv:
+            print("Bilanço arşivi:", a, "rapor eklendi" + (f", {len(h)} okunamadı: {h[:3]}" if h else ""))
+    except Exception as e:
+        print("Bilanço arşivi yazılamadı:", type(e).__name__, str(e)[:100])
     return H, n + m, uyari
 
 
@@ -196,6 +205,13 @@ def denetle():
         for x in L:
             if not re.fullmatch(r"20\d\d/[1-4]", x["d"]) or not re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", x["t"]):
                 o.append(f"{k}: bozuk satır {x['d']} {x['t']}")
+    try:
+        K = {(x[0], x[3]) for x in kalem.oku()}
+        ek_ = [f"{k} {x['d']}" for k, L in H["v"].items() for x in L if x["t"] >= "2026-12-27" and (k, x["no"]) not in K]
+        if len(ek_) > 10:
+            o.append(f"test arşivinde {len(ek_)} raporun kalemleri eksik: {', '.join(ek_[:3])}")
+    except ValueError as e:
+        o.append(f"{kalem.DOSYA} bozuk: {e}")
     esk = [q for q in H["kuyruk"] if (bugun - date.fromisoformat(q[2][:10])).days > 6]
     if len(esk) > 60:
         o.append(f"{len(esk)} rapor altı günden uzun süredir okunmadı")
