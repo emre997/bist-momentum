@@ -392,7 +392,11 @@
    },
    "y": "Getiri aynı kaldı; sonuç karar gününün şansına daha az bağlı.",
    "sn": "Karşılığında ayda bir yerine üç liste ve üç emir günü olur. İstersen Claude’a “parayı üç karar gününe böl” yaz.",
-   "k": "Ortalama getiri aynı kalır, karar gününün şansına bağlı aralık daralır."
+   "k": "Ortalama getiri aynı kalır, karar gününün şansına bağlı aralık daralır.",
+   "yk": [
+    30.1,
+    36.0
+   ]
   },
   {
    "id": "oynak-ceza",
@@ -1060,6 +1064,23 @@
    32.9
   ],
   "tanim": "564aa46"
+ },
+ "kural": {
+  "t": "2026-12-26",
+  "g": 32.2,
+  "d": -21.48,
+  "a": [
+   28.1,
+   37.1
+  ],
+  "eski": {
+   "g": 25.7,
+   "d": -34.4,
+   "a": [
+    19.3,
+    32.9
+   ]
+  }
  },
  "sinavGec": [
   {
