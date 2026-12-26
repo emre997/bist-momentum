@@ -9,7 +9,7 @@ PAY, LIM, ALINAMAZ, PARCA, DILIM, aksam…) aynı dosyadaki Kural sınıfında."
 import numpy as np
 import pandas as pd
 
-from motor_sinav import FON_GIDER, STOPAJ, YER_DEGIS, Kural
+from motor_sinav import FON_GIDER, STOPAJ, YER_DEGIS, Kural, kar_geriledi
 
 FIKIR = {}                                                        # kimlik → (işlev, ana ayar, komşular)
 
@@ -148,4 +148,13 @@ def sicrama(V, a):
     w = np.where((gram / gram.shift(a[0]) - 1).values > a[1], 0.0, V.b["w0"])                       # akşam istenen altın payı
     w = pd.Series(w).shift(2).fillna(0.0)                                                           # işlem ertesi gün, getiri ondan sonraki günden
     K.rc = ((1 - w) * V.b["ppf"] + w * V.b["altin"] - w.diff().abs().fillna(0) * YER_DEGIS).values
+    return K
+
+
+# ---------------------------------------------------------------- şirketin kârı (26 Aralık 2026; ön denemeleri görüldü: 113 çeşidin en iyisi, 2010'dan beri KAP raporlarıyla)
+@fikir("kar-60", 42, 31, 53)
+def kar60(V, a):
+    """Son bilançosunda çeyrek kârı (enflasyon düşülünce) geçen yılın aynı çeyreğinden düşük olan hisse, rapordan sonraki a işlem akşamı alınmaz; elde varsa satılır."""
+    K, k = Kural(V), kar_geriledi(V.cal, V.kod, a)
+    K.EL, K.EX = V.EL0 & ~k, V.EX0 | k                                                              # EL0, EX0: bu şart kurala girmeden önceki kural
     return K

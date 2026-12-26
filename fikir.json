@@ -591,6 +591,16 @@
    "y": "Geçmiş yılların dolaşım oranları elimizde yok, SPK hesabın yöntemini de 2026’da değiştirdi. Veri bulununca sınanır."
   },
   {
+   "id": "kar-60",
+   "ad": "Kârı gerileyen hisseyi almamak",
+   "a": "sira",
+   "d": "bekliyor",
+   "ilk": "2026-12-26",
+   "f": "Son bilançosunda çeyrek kârı enflasyon düşülünce gerileyen hisse 60 gün alınmaz, eldeyse satılır.",
+   "n": "Kârı büyüyen şirketin hissesi bilançodan sonra bir süre daha güçlü kalıyor; gerileyeninki zayıf.",
+   "u": "https://www.kap.org.tr/tr/kalem-karsilastirma"
+  },
+  {
    "id": "kat3",
    "ad": "3 kat önlemi",
    "a": "risk",

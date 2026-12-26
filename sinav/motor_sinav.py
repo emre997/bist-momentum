@@ -188,6 +188,30 @@ class Veri:
     """Bütün ölçüler [gün, hisse] dizileridir; o günün kapanışında bilinen veriyle hesaplanır."""
 
 
+KAR_SURE = 42                                                     # kâr şartı: rapordan sonraki işlem akşamı sayısı (../bilanco.py ile aynı)
+
+
+def kar_geriledi(cal, kod, sure=KAR_SURE):
+    """[gün, hisse]: o akşam, son yayımlanan çeyrek kârı geçen yılın gerisinde mi ve rapor sure akşamdan yeni mi? Eski raporlar kar_gecmis.json'dan,
+    sonrakiler motorun her akşam yenilediği bilanco.json'dan. Rapor yayımlandığı günü izleyen ilk işlem akşamı geçerli olur."""
+    K, X, ix = oku("sinav/kar_gecmis.json"), np.zeros((len(cal), len(kod)), bool), {k: j for j, k in enumerate(kod)}
+    R = {k: list(zip(*v)) for k, v in K["v"].items()}
+    try:
+        for k, L in oku("bilanco.json")["v"].items():
+            R[k] = R.get(k, []) + [(t[:10], "-" if q is None or qg is None else str(int(q < qg))) for _, t, _, q, qg, *_ in L if t[:10] > K["t"]]
+    except (OSError, KeyError):
+        pass
+    for k, L in R.items():
+        if k not in ix:
+            continue
+        L = sorted(L, key=lambda x: x[0])                          # aynı gün iki rapor varsa dosyadaki sıra (yayın saati) korunur
+        g = [int(cal.searchsorted(pd.Timestamp(t) + pd.Timedelta(days=1))) for t, _ in L]
+        for a, (i, (_, d)) in enumerate(zip(g, L)):
+            if d == "1":
+                X[i:min(i + sure, g[a + 1] if a + 1 < len(g) else len(cal)), ix[k]] = True
+    return X
+
+
 def kur(H, bas=BAS, tam=True):
     """tam=False: yalnız liste ölçüleri (15 günlük kontrol için, kısa geçmişle)."""
     V, Z = Veri(), temizle(H, 260 if tam else 30)
@@ -220,6 +244,7 @@ def kur(H, bas=BAS, tam=True):
     V.PPF_USTU = d(V.MOM.gt(pd.Series(V.b["pp121"], cal), axis=0))
     V.EL = V.EVREN & V.GECERLI & V.PPF_USTU & d(V.SINIRDA < 2) & d(V.EMA9 > V.EMA21) & d(C > V.SMA200)   # alınabilir
     V.EX = d(V.EMA9 < V.EMA21)                                                                           # satış işareti
+    V.EL0, V.EX0, V.KAR = V.EL, V.EX, kar_geriledi(cal, kod)                                             # kâr şartından önceki kural (26 Aralık 2026'ya kadar)
     V.MK = d(V.xu > V.XU200)                                                                             # borsa güçlü
     V.karar = _karar_takvimi(cal)                                                                        # karar(k): ay sonundan k iş günü önceki günler
     V.yil = cal.year.values
