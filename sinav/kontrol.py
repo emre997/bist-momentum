@@ -99,12 +99,28 @@ def kimlik_eksik():
     return f"Hisse kimliklerine {tr(K['t'])} gününden beri yenisi eklenmedi, {len(b30)} hisse bekliyor." if b30 and (date.today() - date.fromisoformat(K["t"])).days > 24 else None
 
 
+def sirket_eksik():
+    """Şirket bilançoları (sirket.json) her akşam yenileniyor mu, son günü geçen rapor okunmuş mu? Sorun varsa cümlesi, yoksa None."""
+    A, X, H = (json.loads(metin(y)) for y in ("arastir.json", "sirket.json", "sirket_ham.json"))
+    b30 = [k for k, v in A["v"].items() if v.get("b") == 30]
+    yok = [k for k in b30 if k not in X["v"]]
+    if yok:
+        return f"Hisse kartında {len(yok)} şirketin bilançosu yok: {', '.join(yok[:4])}."
+    if X["t"] != A["t"]:
+        return "Şirket oranları kartlardaki fiyatla aynı günde değil."
+    sinir = str(date.today() - timedelta(days=4))
+    gec = [k for k in b30 if X["v"][k]["s"][2] and X["v"][k]["s"][2] < sinir]
+    if gec:
+        return f"{len(gec)} şirketin yeni bilançosu okunamadı: {', '.join(gec[:4])}."
+    return f"KAP'tan {len(H['kuyruk'])} rapor okunmayı bekliyor." if len(H["kuyruk"]) > 60 else None
+
+
 def k_kaynak(D):
     S = D["health"]["sources"]
     bozuk = [k for k, v in S.items() if isinstance(v, dict) and v.get("ok") is False]
     if bozuk:
         return 2 if len(bozuk) > 3 else 1, f"{len(bozuk)} kaynak son akşam alınamadı: {', '.join(bozuk[:4])}."
-    eksik = mercek_eksik() or arastir_eksik(D) or kimlik_eksik()
+    eksik = mercek_eksik() or arastir_eksik(D) or kimlik_eksik() or sirket_eksik()
     return (1, eksik) if eksik else (0, f"{len(S)} veri kaynağının hepsi çalışıyor.")
 
 

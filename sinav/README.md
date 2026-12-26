@@ -14,6 +14,7 @@ Al sat kuralını daha iyi yapabilecek fikirler burada sınanır. Buradaki hiçb
 - `karne.js` Araştır ekranındaki hisse karnesini ve şans oranlarını yeniden hesaplar (`node sinav/karne.js`). `--denetle` «YENİLE» derse satırlar `arastir.js`'e geçirilir; yılda bir, ocakta bakmak yeter.
 - Araştır ekranının uzun fiyat dosyaları `seri/` klasöründedir (motor: `arastir.py`); `kontrol.py` dosyaların birbirini tutup tutmadığına bakar.
 - Hisse kimliği (`../kimlik.py`, `../kimlik.json`): sayıları motor her akşam yeniler, haber bölümü aşağıdaki tarifle elle eklenir; `kontrol.py` 24 gündür eklenmediyse uyarır.
+- Şirket bilançoları (`../sirket.py`): motor her akşam KAP'taki yeni finansal raporları okur (`../sirket_ham.json`), uygulamanın gösterdiği kârı, F/K'yı ve bilanço günlerini hesaplar (`../sirket.json`). `python3 sirket.py denetle` eksik ve tutarsız kaydı yazar, `python3 sirket.py tazele 40` sırada bekleyen raporları okur. KAP dakikada 15-20 istekten sonrasını geri çevirir; aradaki bekleme kısaltılmaz. BIST 100'e giren hissenin raporları kendiliğinden eklenir.
 - `kural.json` onaylanmış kuralın kaydı; kod bundan ayrılırsa kontrol uyarır.
 - `pay.json` hisselerin geçmiş pay adetleri (Yahoo), yalnız piyasa değeri sıralaması için.
 

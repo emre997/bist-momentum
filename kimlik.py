@@ -2,7 +2,8 @@
 
 Sayılar her akşam motorla yenilenir ve arastir.json'a yazılır:
     v[KOD].x   borsa payı, beta, en çok benzediği hisseler, dolar ve altınla bağı (son 5 yılın haftaları; 2 yıldan daha kalıcı çıktı, EK 69)
-    v[KOD].k   yalnız BIST 30: oynaklık, sıradan gün, en derin düşüş, kötü haftalarda yanındakiler, paya göre getiri ve düşüş
+    v[KOD].k   oynaklık, sıradan gün, en derin düşüş; kimliği hazır olanlarda ayrıca kötü haftalarda yanındakiler, paya göre getiri ve düşüş
+    v[KOD].z, g12   TL ve dolar zirvesinden uzaklık, son 12 ayın getirisi (hisse kartının başındaki özet)
 Sert günlerin nedenleri ve «neyle oynuyor» bölümü elle araştırılır, kimlik.json'da kaynağıyla durur; ayın 1'inde ve 16'sında beş hisse eklenir.
 
     python3 kimlik.py sirada [5]        sıradaki hisselerin taslağı → kimlik_taslak.json (sayılar dolu, nedenler boş)
@@ -206,7 +207,20 @@ def isle(ar, klasor="seri"):
     ham = {k: float(np.log(S["C"][k].dropna()).diff().iloc[-504:].std()) for k in H}                              # sıra yuvarlanmamış oynaklıktan: %33 yazan iki hisse eşit olmayabilir
     for k, v in H.items():
         v["sr"] = 1 + sum(ham[a] < ham[k] for a in H if a in b30 and a != k)
-        ar["v"][k]["k"] = v if k in hazir else {"o": v["o"][:1], "sr": v["sr"]}                                 # kimliği hazır olmayanın yalnız oynaklığı gerekir
+        ar["v"][k]["k"] = v if k in hazir else {"o": v["o"][:1], "g": v["g"], "dd": v["dd"], "sr": v["sr"]}     # kimliği hazır olmayanın yalnız bugünkü huyu gerekir
+    for k in kod:                                                            # hisse kartındaki «Bir bakışta»: bütün hisseler
+        try:
+            c = S["C"][k].dropna()
+            u = (c / S["USD"].reindex(c.index).ffill()).dropna()
+            ar["v"][k]["z"] = [round((float(x.iloc[-1] / x.max()) - 1) * 100) + 0 for x in (c, u)]               # TL ve dolar zirvesinden uzaklık, %; temettü dahil
+            e = c.asof(c.index[-1] - pd.DateOffset(years=1))
+            ar["v"][k]["g12"] = None if e != e else yuz(c.iloc[-1] / e - 1)
+            if k not in H and len(c) > 120:
+                r = np.log(c).diff().dropna().iloc[-504:]
+                g, h = np.abs(np.exp(r) - 1), float(r.std())
+                ar["v"][k]["k"] = {"o": [yuz(h * 252 ** .5, 0)], "g": [yuz(g.median()), yuz(g.quantile(1 - 1 / 21))], "dd": en_derin(c), "sr": 1 + sum(ham[a] < h for a in H if a in b30)}
+        except Exception as e:
+            eksik.append(f"{k}: {type(e).__name__}: {e}"[:60])
     return {"ok": not eksik and len(H) >= 25, "msg": "; ".join(eksik)[:160] or None, "date": S["XU"].index[-1].date().isoformat(), "n": len(H)}
 
 

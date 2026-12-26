@@ -16,7 +16,7 @@ if (CFG && CFG.apiKey) {
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
   let kul = null, zamanlayici = null, durum = '', yaziliyor = false;
-  const YEREL = ['pf', 'kom', 'ppfAd', 'altinAd', 'ppfElle', 'tavsiye', 'altinStopaj', 'gunlukGoster', 'tedbirElle', 'bakim', 'arsDefter', 'arsNot'];
+  const YEREL = ['pf', 'kom', 'ppfAd', 'altinAd', 'ppfElle', 'tavsiye', 'altinStopaj', 'gunlukGoster', 'tedbirElle', 'bakim', 'arsDefter', 'arsNot', 'arsKarar', 'arsTutar'];
   const sayi = (k) => Number(localStorage.getItem('bm.' + k) || 0);
   const ham = (k) => localStorage.getItem('bm.' + k);
   const saat = (ms) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

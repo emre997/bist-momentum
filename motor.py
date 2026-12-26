@@ -59,6 +59,7 @@ import tahmin
 import mercek
 import arastir
 import kimlik
+import sirket
 import duzen
 import kriz
 from yfinance import EquityQuery
@@ -1652,10 +1653,15 @@ def main():
             print("Kimlik hesaplanamadı:", type(e).__name__, e)
             kaynaklar["kimlik"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
             for k_, v_ in (json_oku("arastir.json", {}).get("v") or {}).items():
-                if "k" in v_ and k_ in ar_cikti["v"]:
-                    ar_cikti["v"][k_]["k"] = v_["k"]                     # dünkü sayılar kalır
+                if k_ in ar_cikti["v"]:
+                    ar_cikti["v"][k_].update({a: v_[a] for a in ("k", "z", "g12") if a in v_ and a not in ar_cikti["v"][k_]})   # dünkü sayılar kalır
         json_yaz("arastir.json", ar_cikti)
-        print("Araştır:", len(ar_cikti["v"]), "kart | liste", ar_cikti["liste"], "|", kaynaklar["arastir"], "| kimlik", kaynaklar["kimlik"])
+        try:                                                             # şirket bilançoları (KAP): yeni raporlar okunur, oranlar bugünkü fiyatla yenilenir; aksarsa dünkü dosya kalır
+            kaynaklar["sirket"] = sirket.isle(ar_cikti)
+        except Exception as e:
+            print("Şirket verisi hesaplanamadı:", type(e).__name__, e)
+            kaynaklar["sirket"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
+        print("Araştır:", len(ar_cikti["v"]), "kart | liste", ar_cikti["liste"], "|", kaynaklar["arastir"], "| kimlik", kaynaklar["kimlik"], "| şirket", kaynaklar["sirket"])
     except Exception as e:
         print("Araştır hesaplanamadı:", type(e).__name__, e)
         kaynaklar["arastir"] = {"ok": False, "msg": f"{type(e).__name__}: {e}"[:120]}
