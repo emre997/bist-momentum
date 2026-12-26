@@ -1,5 +1,5 @@
 {
- "t": "2026-12-25",
+ "t": "2026-12-26",
  "L": [
   {
    "id": "komisyon",
@@ -594,11 +594,51 @@
    "id": "kar-60",
    "ad": "Kârı gerileyen hisseyi almamak",
    "a": "sira",
-   "d": "bekliyor",
+   "d": "umut",
    "ilk": "2026-12-26",
    "f": "Son bilançosunda çeyrek kârı enflasyon düşülünce gerileyen hisse 60 gün alınmaz, eldeyse satılır.",
    "n": "Kârı büyüyen şirketin hissesi bilançodan sonra bir süre daha güçlü kalıyor; gerileyeninki zayıf.",
-   "u": "https://www.kap.org.tr/tr/kalem-karsilastirma"
+   "u": "https://www.kap.org.tr/tr/kalem-karsilastirma",
+   "s": {
+    "t": "2026-12-26",
+    "g": 6.5,
+    "d": 12.9,
+    "g1": 4.4,
+    "g2": 8.3,
+    "n": 22,
+    "nd": 22,
+    "kotu": 7.4,
+    "zor": 6.4,
+    "gec": 5.5,
+    "kom": [
+     [
+      31,
+      5.6,
+      13.1
+     ],
+     [
+      53,
+      6.1,
+      12.6
+     ]
+    ],
+    "p": 0.56,
+    "kor": [
+     4,
+     0.6
+    ],
+    "enyil": 2026,
+    "eny": 4.5,
+    "a": [
+     28.1,
+     37.1
+    ],
+    "yok": [
+     "K6"
+    ],
+    "tanim": "564aa46"
+   },
+   "y": "Sekiz ölçütün yedisi tamam. Kazancı 2010–2017’de de 2018 sonrasında da var; yalnız şans ölçütünü geçemedi, çünkü elliden çok fikir denendi."
   },
   {
    "id": "kat3",
@@ -1007,18 +1047,18 @@
   ]
  },
  "sinav": {
-  "t": "2026-12-24",
-  "son": "2026-12-24",
-  "n": 10,
+  "t": "2026-12-26",
+  "son": "2026-12-25",
+  "n": 1,
   "gecti": 0,
-  "umut": 0,
+  "umut": 1,
   "g": 25.7,
   "d": -34.4,
   "a": [
    19.3,
    32.9
   ],
-  "tanim": "5637fd6"
+  "tanim": "564aa46"
  },
  "sinavGec": [
   {
@@ -1034,6 +1074,20 @@
     32.9
    ],
    "tanim": "5637fd6"
+  },
+  {
+   "t": "2026-12-26",
+   "son": "2026-12-25",
+   "n": 1,
+   "gecti": 0,
+   "umut": 1,
+   "g": 25.7,
+   "d": -34.4,
+   "a": [
+    19.3,
+    32.9
+   ],
+   "tanim": "564aa46"
   }
  ],
  "kontrolGec": [
